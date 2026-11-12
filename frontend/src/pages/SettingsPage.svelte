@@ -73,12 +73,11 @@
         footerText: '',
     });
 
-    // --- Vista previa del recibo con lupa ---
+    // --- Vista previa del recibo con zoom al pasar el mouse ---
     let zoomContainer = $state<HTMLDivElement | undefined>(undefined);
-    let isZoomActive = $state(false);
+    let isHovering = $state(false);
     let mousePosition = $state({ x: 50, y: 50 });
-    let zoomLevel = $state(1);
-    let lastSavedZoom = $state(1);
+    let zoomLevel = $state(1.8);
 
     // --- Editor del mensaje de recordatorio (textarea simple) ---
     let reminderTextarea = $state<HTMLTextAreaElement | undefined>(undefined);
@@ -163,8 +162,8 @@
     );
 
     const receiptStyle = $derived(
-        `width: 550px; max-width: 100%; transform: scale(${isZoomActive ? zoomLevel : 1}); transform-origin: ${
-            isZoomActive ? `${mousePosition.x}% ${mousePosition.y}%` : 'center center'
+        `width: 550px; max-width: 100%; transform: scale(${isHovering ? zoomLevel : 1}); transform-origin: ${
+            isHovering ? `${mousePosition.x}% ${mousePosition.y}%` : 'center center'
         };`,
     );
 
@@ -187,22 +186,13 @@
     });
 
     // El sub-componente ReceiptPreviewWithZoom se desmontaba al salir de la pestaña,
-    // así que su estado de lupa volvía a cero: se reproduce al cambiar de tab.
+    // así que su estado de zoom volvía a cero: se reproduce al cambiar de tab.
     $effect(() => {
         const tab = activeTab;
         void tab;
         if (tab !== 'receipt') {
-            isZoomActive = false;
-            zoomLevel = 1;
-            lastSavedZoom = 1;
+            isHovering = false;
             mousePosition = { x: 50, y: 50 };
-        }
-    });
-
-    // Reset zoom when toggling off
-    $effect(() => {
-        if (!isZoomActive) {
-            zoomLevel = 1;
         }
     });
 
@@ -376,7 +366,7 @@
     }
 
     function handleZoomMouseMove(event: MouseEvent & { currentTarget: HTMLDivElement }) {
-        if (!isZoomActive || !zoomContainer) return;
+        if (!isHovering || !zoomContainer) return;
 
         const rect = zoomContainer.getBoundingClientRect();
         const x = ((event.clientX - rect.left) / rect.width) * 100;
@@ -386,26 +376,11 @@
     }
 
     function handleZoomIn() {
-        const newZoom = Math.min(zoomLevel + 0.25, 3);
-        zoomLevel = newZoom;
-        lastSavedZoom = newZoom;
-        if (!isZoomActive) isZoomActive = true;
+        zoomLevel = Math.min(zoomLevel + 0.25, 3);
     }
 
     function handleZoomOut() {
-        const newZoom = Math.max(zoomLevel - 0.25, 0.5);
-        zoomLevel = newZoom;
-        lastSavedZoom = newZoom;
-    }
-
-    function toggleZoom() {
-        // En React el `if (!isZoomActive)` leía el valor ANTERIOR al toggle
-        const wasActive = isZoomActive;
-        isZoomActive = !wasActive;
-        if (!wasActive) {
-            // When enabling zoom, use the last saved zoom level
-            zoomLevel = lastSavedZoom;
-        }
+        zoomLevel = Math.max(zoomLevel - 0.25, 1);
     }
 
     /**
@@ -1166,32 +1141,20 @@
                                             type="button"
                                             onclick={handleZoomOut}
                                             class="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
-                                            title="Alejar"
+                                            title="Menos zoom"
                                         >
                                             <ZoomOut size={16} />
                                         </button>
-                                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 min-w-[40px] text-center">
+                                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 min-w-[44px] text-center">
                                             {Math.round(zoomLevel * 100)}%
                                         </span>
                                         <button
                                             type="button"
                                             onclick={handleZoomIn}
                                             class="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
-                                            title="Acercar"
+                                            title="Más zoom"
                                         >
                                             <ZoomIn size={16} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onclick={toggleZoom}
-                                            class={`p-1.5 rounded-lg transition-colors ${
-                                                isZoomActive
-                                                    ? 'bg-indigo-600 text-white'
-                                                    : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600'
-                                            }`}
-                                            title={isZoomActive ? 'Desactivar lupa' : 'Activar lupa'}
-                                        >
-                                            <MousePointer2 size={16} />
                                         </button>
                                     </div>
                                 </div>
@@ -1199,11 +1162,9 @@
                                 <!-- Instrucciones -->
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     <span class="hidden sm:inline">
-                                        {isZoomActive
-                                            ? 'Mueve el mouse sobre el recibo para ver más detalles'
-                                            : 'Activa la lupa para ver más detalles'}
+                                        Pasa el mouse sobre el recibo para hacer zoom en la zona seleccionada
                                     </span>
-                                    <span class="sm:hidden">Toca y mantén para ver más detalles</span>
+                                    <span class="sm:hidden">Toca y mantén para hacer zoom</span>
                                 </p>
 
                                 <!-- Contenedor del recibo - altura fija con scroll -->
@@ -1213,6 +1174,8 @@
                                     class="relative bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 p-4 rounded-2xl border border-slate-300 dark:border-slate-700 overflow-auto custom-scrollbar shadow-inner"
                                     style="height: 450px"
                                     onmousemove={handleZoomMouseMove}
+                                    onmouseenter={() => (isHovering = true)}
+                                    onmouseleave={() => (isHovering = false)}
                                 >
                                     <!-- Fondo con patrón -->
                                     <div
@@ -1228,14 +1191,14 @@
                                         <Receipt logo={app.logo} settings={receiptForm} />
                                     </div>
 
-                                    <!-- Indicador de lupa cuando está activo -->
-                                    {#if isZoomActive}
+                                    <!-- Indicador de zoom cuando el mouse está sobre el recibo -->
+                                    {#if isHovering}
                                         <div
                                             class="fixed top-4 right-4 bg-indigo-600/90 text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-sm z-50"
                                         >
-                                            <MousePointer2 size={14} />
-                                            <span class="hidden sm:inline">Lupa activa</span>
-                                            <span class="sm:hidden">Lupa</span>
+                                            <ZoomIn size={14} />
+                                            <span class="hidden sm:inline">Zoom activo</span>
+                                            <span class="sm:hidden">Zoom</span>
                                         </div>
                                     {/if}
                                 </div>
