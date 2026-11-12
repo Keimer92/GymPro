@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymPro — Lista de fuentes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f7;color:#1c1c1e;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.app{height:900px;display:grid;grid-template-columns:220px 238px 1fr}.global{background:#ededf0;border-right:1px solid #d1d1d6;padding:22px 12px}.brand{font-size:17px;font-weight:650;padding:6px 12px 22px}.nav{padding:9px 12px;border-radius:8px;color:#444;margin:2px 0}.nav.active{background:#dcecff;color:#0066cc}.sources{background:#f7f7f9;border-right:1px solid #d1d1d6;padding:20px 10px}.caption{font-size:11px;color:#77777c;font-weight:600;padding:5px 10px 9px}.source{padding:9px 10px;border-radius:8px;margin:2px 0;color:#444}.source.active{background:#007aff;color:#fff}.main{min-width:0}.toolbar{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;background:#fff;border-bottom:1px solid #d1d1d6}.content{padding:28px}.heading{display:flex;align-items:center;justify-content:space-between}.heading h1{font-size:26px;margin:0;font-weight:650;letter-spacing:-.4px}.sub{color:#77777c;margin-top:5px}.actions{display:flex;gap:8px}.btn{border:1px solid #d1d1d6;background:white;border-radius:8px;padding:8px 12px}.primary{background:#007aff;border-color:#007aff;color:white}.filter{display:flex;gap:8px;margin:24px 0 14px}.tag{border:1px solid #d1d1d6;border-radius:7px;padding:6px 11px;background:#fff;color:#5d5d63}.tag.active{background:#e5f1ff;color:#0066cc;border-color:#bad9ff}.table{background:#fff;border:1px solid #dedee3;border-radius:11px;overflow:hidden}.thead,.row{display:grid;grid-template-columns:1.4fr 1fr 1fr .8fr;padding:12px 16px;align-items:center}.thead{background:#f8f8fa;color:#77777c;font-size:12px;border-bottom:1px solid #e5e5e9}.row{border-bottom:1px solid #eeeef1}.row:last-child{border:0}.selected{background:#eef6ff}.name{font-weight:550}.muted{color:#77777c;font-size:12px}.badge{display:inline-block;background:#e8f7ed;color:#267942;border-radius:14px;padding:4px 8px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="global"><div class="brand">GymPro</div><div class="nav">Resumen</div><div class="nav active">Clientes</div><div class="nav">Pagos</div><div class="nav">Asistencia</div><div class="nav">Punto de venta</div><div class="nav">Inventario</div><div class="nav">Reportes</div></aside>
+  <aside class="sources"><div class="caption">CLIENTES</div><div class="source active">Todos <span>218</span></div><div class="source">Activos</div><div class="source">Por vencer</div><div class="source">Vencidos</div><div class="caption" style="margin-top:24px">VISTAS GUARDADAS</div><div class="source">Membresía mensual</div><div class="source">Sin asistencia reciente</div></aside>
+  <main class="main">
+    <div class="toolbar"><span>Clientes / Todos</span><button class="btn">Gimnasio Central ▾</button></div>
+    <section class="content">
+      <div class="heading"><div><h1>Clientes</h1><div class="sub">218 registros · Datos de ejemplo</div></div><div class="actions"><button class="btn">Exportar</button><button class="btn primary">Agregar cliente</button></div></div>
+      <div class="filter"><span class="tag active">Todos</span><span class="tag">Activos</span><span class="tag">Por vencer</span><span class="tag">Vencidos</span></div>
+      <div class="table"><div class="thead"><span>Nombre</span><span>Membresía</span><span>Vencimiento</span><span>Estado</span></div>
+        <div class="row selected"><span class="name">María López</span><span>Mensual</span><span>12 nov 2026</span><span class="badge">Activa</span></div>
+        <div class="row"><span class="name">Daniel Ruiz</span><span>Mensual</span><span>13 nov 2026</span><span class="badge">Activa</span></div>
+        <div class="row"><span class="name">Andrea Cruz</span><span>Trimestral</span><span>15 nov 2026</span><span class="badge">Activa</span></div>
+        <div class="row"><span class="name">José Martínez</span><span>Mensual</span><span>18 nov 2026</span><span class="badge">Activa</span></div>
+      </div>
+      <div class="sub" style="margin-top:12px">Datos demostrativos; los valores finales provienen de GymPro.</div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
