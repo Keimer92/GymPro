@@ -14,14 +14,14 @@ the source engine and the rebuilt app bundle. Windows release builds copy
 `resources\node.exe` and that bundle beside `bin\gympro.exe`; the installer
 uses the NSIS package path to include both under `resources\`.
 
-## Activación para desarrollo y pruebas
+## Acceso de pruebas desde activación
 
-En modo desarrollo, `Ctrl+Shift+K` abre el acceso de pruebas desde cualquier
-pantalla. Las credenciales locales son usuario `Keimer` y contraseña
-`Keimer92`; se configuran en `frontend\.env.development.local`, archivo ignorado
-por Git. Al validar, la app guarda el bypass de prueba en `localStorage`.
+En la pantalla `/activation`, `Ctrl+Shift+K` abre el acceso de pruebas en builds
+de desarrollo y release. Las credenciales son usuario `Keimer` y contraseña
+`Keimer92`. Al validarlas, la app guarda el bypass en `localStorage`; el
+reinicio de los datos de activación lo elimina.
 
-Este flujo solo se habilita con Vite en modo `development` y con
-`VITE_GYMPRO_DEV_ACTIVATION_TEST=true`. El build de producción no carga esas
-credenciales ni acepta el indicador de bypass; no trasladar esta lógica a un
-release. El reinicio de los datos de activación también elimina el bypass local.
+Las credenciales se incluyen en el frontend compilado para que funcione en
+release, por lo que este mecanismo no es seguro frente a quien pueda inspeccionar
+el bundle o el ejecutable. No debe usarse como sustituto de una activación
+segura ni ampliarse a otras pantallas.

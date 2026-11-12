@@ -8,7 +8,6 @@
     import BackgroundSync from './components/managers/BackgroundSync.svelte';
     import WhatsappManager from './components/managers/WhatsappManager.svelte';
     import GoogleDriveBackupManager from './components/managers/GoogleDriveBackupManager.svelte';
-    import DevActivationShortcut from './components/activation/DevActivationShortcut.svelte';
 
     const routes: RouteDefinition = {
         '/activation': ActivationPage,
@@ -22,6 +21,5 @@
 <BackgroundSync />
 <WhatsappManager />
 <GoogleDriveBackupManager />
-<DevActivationShortcut />
 
 <Router {routes} />

@@ -3,15 +3,15 @@
     import { onMount } from 'svelte';
     import { replace } from 'svelte-spa-router';
     import { LicenseService } from '../../../bindings/gympro';
-    import { devActivationTestEnabled, hasDevActivationBypass } from '../../lib/dev-activation';
+    import { hasActivationBypass } from '../../lib/activation-bypass';
 
     let { children }: { children?: Snippet } = $props();
 
     // null = verificando, true = activado, false = falta activar
     let activated = $state<boolean | null>(null);
 
-    // En desarrollo se omite el gate salvo cuando se prueba el flujo de activación.
-    const devBypassGate = import.meta.env.MODE === 'development' && !devActivationTestEnabled;
+    // En desarrollo se omite el gate para poder recorrer la app sin licencia.
+    const devBypassGate = import.meta.env.MODE === 'development';
 
     onMount(() => {
         checkActivation();
@@ -27,7 +27,7 @@
             return;
         }
         try {
-            if (hasDevActivationBypass()) {
+            if (hasActivationBypass()) {
                 activated = true;
                 return;
             }

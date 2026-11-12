@@ -1,12 +1,11 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { replace, router } from 'svelte-spa-router';
+    import { replace } from 'svelte-spa-router';
     import { toast } from 'svelte-sonner';
     import {
-        devActivationBypassStorageKey,
-        devActivationTestEnabled,
-        matchesDevActivationCredentials,
-    } from '../../lib/dev-activation';
+        activationBypassStorageKey,
+        matchesActivationBypassCredentials,
+    } from '../../lib/activation-bypass';
 
     let isOpen = $state(false);
     let username = $state('');
@@ -15,14 +14,12 @@
     let dialogElement = $state<HTMLDialogElement | undefined>();
 
     onMount(() => {
-        if (!devActivationTestEnabled) return;
-
         window.addEventListener('keydown', handleKeydown, true);
         return () => window.removeEventListener('keydown', handleKeydown, true);
     });
 
     $effect(() => {
-        if (!devActivationTestEnabled || !dialogElement) return;
+        if (!dialogElement) return;
         if (isOpen && !dialogElement.open) dialogElement.showModal();
         else if (!isOpen && dialogElement.open) dialogElement.close();
     });
@@ -70,13 +67,13 @@
     function handleSubmit(event: SubmitEvent) {
         event.preventDefault();
 
-        if (!matchesDevActivationCredentials(username, password)) {
+        if (!matchesActivationBypassCredentials(username, password)) {
             errorMessage = 'Usuario o contraseña incorrectos.';
             return;
         }
 
         try {
-            localStorage.setItem(devActivationBypassStorageKey, 'true');
+            localStorage.setItem(activationBypassStorageKey, 'true');
         } catch (error) {
             console.error('Error al habilitar el acceso de pruebas:', error);
             errorMessage = 'No se pudo guardar el acceso de prueba en este equipo.';
@@ -85,11 +82,11 @@
 
         closeModal();
         toast.success('Acceso de pruebas habilitado');
-        if (router.location === '/activation') replace('/login');
+        replace('/login');
     }
 </script>
 
-{#if devActivationTestEnabled && isOpen}
+{#if isOpen}
     <dialog
         bind:this={dialogElement}
         class="fixed inset-0 m-auto w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-xl border border-slate-700 bg-slate-900 p-0 text-left text-white shadow-2xl shadow-black/40"
@@ -101,7 +98,7 @@
         <header class="border-b border-slate-800 px-5 py-4">
             <h2 id="dev-activation-title" class="text-lg font-semibold text-white">Acceso de pruebas</h2>
             <p id="dev-activation-description" class="mt-1 text-sm text-slate-400">
-                Función disponible únicamente en modo de desarrollo.
+                Disponible únicamente en esta pantalla de activación.
             </p>
         </header>
 
