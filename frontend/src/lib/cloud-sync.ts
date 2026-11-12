@@ -22,7 +22,7 @@ async function run(call: () => Promise<Result | null>): Promise<Result | null> {
     try {
         const result = await call();
         await refreshCloudStatus();
-        app.triggerRefresh();
+        app.triggerRefresh(false);
         return result;
     } finally {
         app.setIsSyncing(false);

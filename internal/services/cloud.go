@@ -1,9 +1,16 @@
 package services
 
 import (
+	"context"
 	"database/sql"
+	"encoding/json"
+	"log"
+	"net/url"
 	"strings"
+	"sync"
+	"time"
 
+	"github.com/coder/websocket"
 	"gympro/internal/apperr"
 	"gympro/internal/syncschema"
 	"gympro/internal/whatsapp"
@@ -22,6 +29,13 @@ type CloudService struct {
 	db   *sql.DB
 	reg  *syncengine.Registry
 	emit syncengine.Emitter
+
+	realtimeMu         sync.Mutex
+	realtimeStarted    bool
+	realtimeParent     context.Context
+	realtimeCancel     context.CancelFunc
+	realtimeGeneration uint64
+	realtimeConnected  bool
 }
 
 func NewCloudService(database *sql.DB, emit whatsapp.Emit) *CloudService {
@@ -32,18 +46,229 @@ func NewCloudService(database *sql.DB, emit whatsapp.Emit) *CloudService {
 	}
 }
 
+func (s *CloudService) emitEvent(name string, data any) {
+	if s.emit != nil {
+		s.emit(name, data)
+	}
+}
+
+// StartRealtimeWatcher listens for remote changes. Local writes are signaled
+// separately by the UI and pushed immediately through SyncAuto.
+func (s *CloudService) StartRealtimeWatcher(ctx context.Context) {
+	s.realtimeMu.Lock()
+	defer s.realtimeMu.Unlock()
+	if s.realtimeStarted {
+		return
+	}
+	s.realtimeStarted = true
+	s.realtimeParent = ctx
+	s.startRealtimeLocked()
+}
+
+func (s *CloudService) startRealtimeLocked() {
+	s.realtimeGeneration++
+	generation := s.realtimeGeneration
+	ctx, cancel := context.WithCancel(s.realtimeParent)
+	s.realtimeCancel = cancel
+	go s.watchRealtime(ctx, generation)
+}
+
+func (s *CloudService) restartRealtimeWatcher() {
+	s.realtimeMu.Lock()
+	defer s.realtimeMu.Unlock()
+	if !s.realtimeStarted {
+		return
+	}
+	s.realtimeCancel()
+	s.startRealtimeLocked()
+}
+
+func (s *CloudService) setRealtimeConnected(generation uint64, connected bool) {
+	s.realtimeMu.Lock()
+	if generation != s.realtimeGeneration || s.realtimeConnected == connected {
+		s.realtimeMu.Unlock()
+		return
+	}
+	s.realtimeConnected = connected
+	s.realtimeMu.Unlock()
+	s.emitEvent("d1-realtime-status", map[string]bool{"connected": connected})
+}
+
+func (s *CloudService) isRealtimeConnected() bool {
+	s.realtimeMu.Lock()
+	defer s.realtimeMu.Unlock()
+	return s.realtimeConnected
+}
+
+func (s *CloudService) watchRealtime(ctx context.Context, generation uint64) {
+	defer s.setRealtimeConnected(generation, false)
+	backoff := time.Second
+
+	for {
+		if ctx.Err() != nil {
+			return
+		}
+
+		cfg, err := syncengine.ReadConfig(s.db)
+		if err != nil {
+			if !waitRealtimeRetry(ctx, backoff, err) {
+				return
+			}
+			backoff = nextRealtimeBackoff(backoff)
+			continue
+		}
+		if cfg == nil || strings.TrimSpace(cfg.WorkerURL) == "" || strings.TrimSpace(cfg.SchoolKey) == "" {
+			return
+		}
+
+		endpoint, err := realtimeEndpoint(cfg)
+		if err != nil {
+			if !waitRealtimeRetry(ctx, backoff, err) {
+				return
+			}
+			backoff = nextRealtimeBackoff(backoff)
+			continue
+		}
+
+		conn, _, err := websocket.Dial(ctx, endpoint, nil)
+		if err != nil {
+			if !waitRealtimeRetry(ctx, backoff, err) {
+				return
+			}
+			backoff = nextRealtimeBackoff(backoff)
+			continue
+		}
+
+		conn.SetReadLimit(64 * 1024)
+		connectedAt := time.Now()
+		s.setRealtimeConnected(generation, true)
+		err = s.readRealtime(ctx, conn, cfg.DeviceID)
+		conn.CloseNow()
+		s.setRealtimeConnected(generation, false)
+		if ctx.Err() != nil {
+			return
+		}
+		if time.Since(connectedAt) >= 30*time.Second {
+			backoff = time.Second
+		}
+		if !waitRealtimeRetry(ctx, backoff, err) {
+			return
+		}
+		backoff = nextRealtimeBackoff(backoff)
+	}
+}
+
+func (s *CloudService) readRealtime(ctx context.Context, conn *websocket.Conn, deviceID string) error {
+	readCtx, cancelRead := context.WithCancel(ctx)
+	defer cancelRead()
+
+	readErr := make(chan error, 1)
+	go func() {
+		for {
+			messageType, message, err := conn.Read(readCtx)
+			if err != nil {
+				readErr <- err
+				return
+			}
+			if messageType == websocket.MessageText {
+				s.handleRealtimeMessage(message, deviceID)
+			}
+		}
+	}()
+
+	heartbeat := time.NewTicker(30 * time.Second)
+	defer heartbeat.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case err := <-readErr:
+			return err
+		case <-heartbeat.C:
+			writeCtx, cancelWrite := context.WithTimeout(ctx, 10*time.Second)
+			err := conn.Write(writeCtx, websocket.MessageText, []byte("ping"))
+			cancelWrite()
+			if err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func (s *CloudService) handleRealtimeMessage(message []byte, deviceID string) {
+	var change struct {
+		Type string `json:"type"`
+		From string `json:"from"`
+		TS   int64  `json:"ts"`
+	}
+	if err := json.Unmarshal(message, &change); err != nil || change.Type != "changes" {
+		return
+	}
+	if deviceID != "" && change.From == deviceID {
+		return
+	}
+	s.emitEvent("d1-remote-change", change)
+}
+
+func realtimeEndpoint(cfg *syncengine.Config) (string, error) {
+	endpoint, err := url.Parse(strings.TrimSpace(cfg.WorkerURL))
+	if err != nil {
+		return "", err
+	}
+	switch endpoint.Scheme {
+	case "https":
+		endpoint.Scheme = "wss"
+	case "http":
+		endpoint.Scheme = "ws"
+	default:
+		return "", apperr.Validation("La URL del worker debe usar http o https")
+	}
+	if endpoint.Host == "" {
+		return "", apperr.Validation("La URL del worker no es válida")
+	}
+	endpoint.Path = "/ws"
+	endpoint.RawPath = ""
+	query := endpoint.Query()
+	query.Set("key", cfg.SchoolKey)
+	endpoint.RawQuery = query.Encode()
+	return endpoint.String(), nil
+}
+
+func waitRealtimeRetry(ctx context.Context, delay time.Duration, err error) bool {
+	if err != nil && ctx.Err() == nil {
+		log.Printf("Cloudflare WebSocket: %v (reintentando)", err)
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}
+
+func nextRealtimeBackoff(backoff time.Duration) time.Duration {
+	backoff *= 2
+	if backoff > 30*time.Second {
+		return 30 * time.Second
+	}
+	return backoff
+}
+
 // CloudStatus es lo que la UI necesita para hablar de la nube sin conocer el
 // motor. La clave de conexión NUNCA se devuelve: sólo dice si está puesta.
 type CloudStatus struct {
-	Configured     bool     `json:"configured"`
-	WorkerURL      string   `json:"workerUrl"`
-	DeviceID       string   `json:"deviceId"`
-	LastSync       *string  `json:"lastSync"`
-	LastPushSync   *string  `json:"lastPushSync"`
-	PendingRows    int64    `json:"pendingRows"`
-	PendingDeletes int64    `json:"pendingDeletes"`
-	Brake          string   `json:"brake"`
-	Tables         []string `json:"tables"`
+	Configured        bool     `json:"configured"`
+	RealtimeConnected bool     `json:"realtimeConnected"`
+	WorkerURL         string   `json:"workerUrl"`
+	DeviceID          string   `json:"deviceId"`
+	LastSync          *string  `json:"lastSync"`
+	LastPushSync      *string  `json:"lastPushSync"`
+	PendingRows       int64    `json:"pendingRows"`
+	PendingDeletes    int64    `json:"pendingDeletes"`
+	Brake             string   `json:"brake"`
+	Tables            []string `json:"tables"`
 }
 
 func (s *CloudService) client() (*syncengine.Client, *syncengine.Config, error) {
@@ -69,6 +294,7 @@ func (s *CloudService) GetStatus() (*CloudStatus, error) {
 	}
 	out.WorkerURL = cfg.WorkerURL
 	out.DeviceID = cfg.DeviceID
+	out.RealtimeConnected = s.isRealtimeConnected()
 	out.LastSync = cfg.LastSync
 	out.LastPushSync = cfg.LastPushSync
 	out.Configured = strings.TrimSpace(cfg.WorkerURL) != "" && strings.TrimSpace(cfg.SchoolKey) != ""
@@ -133,6 +359,7 @@ func (s *CloudService) SaveConnection(workerURL string, key string) (*CloudStatu
 	if err := syncengine.WriteConfig(s.db, cfg); err != nil {
 		return nil, apperr.Database(err)
 	}
+	s.restartRealtimeWatcher()
 
 	return s.GetStatus()
 }
@@ -164,7 +391,11 @@ func (s *CloudService) ClearConnection() error {
 	cfg.SchoolKey = ""
 	cfg.LastSync = nil
 	cfg.LastPushSync = nil
-	return apperr.Database(syncengine.WriteConfig(s.db, cfg))
+	if err := syncengine.WriteConfig(s.db, cfg); err != nil {
+		return apperr.Database(err)
+	}
+	s.restartRealtimeWatcher()
+	return nil
 }
 
 // SyncNow es el botón manual: empuja los cambios locales y trae los de la nube.
@@ -182,13 +413,16 @@ func (s *CloudService) SyncAuto() (*syncengine.Result, error) {
 func (s *CloudService) sync(opts syncengine.Options) (*syncengine.Result, error) {
 	client, _, err := s.client()
 	if err != nil {
+		s.emitEvent("d1-sync-error", map[string]string{"message": err.Error()})
 		return nil, err
 	}
 	res, err := syncengine.SyncAll(s.reg, s.db, client, opts, s.emit)
 	if err != nil {
+		s.emitEvent("d1-sync-error", map[string]string{"message": err.Error()})
 		return nil, apperr.InternalText(err.Error())
 	}
-	s.emit("data-updated", map[string]any{"source": "sync", "synced": res.OK})
+	s.emitEvent("d1-sync-complete", res)
+	s.emitEvent("data-updated", map[string]any{"source": "sync", "synced": res.OK})
 	return res, nil
 }
 
@@ -203,7 +437,8 @@ func (s *CloudService) RestoreFromCloud() (map[string]any, error) {
 	if err != nil {
 		return nil, apperr.InternalText(err.Error())
 	}
-	s.emit("data-updated", map[string]any{"source": "restore"})
+	s.restartRealtimeWatcher()
+	s.emitEvent("data-updated", map[string]any{"source": "restore"})
 	return res, nil
 }
 

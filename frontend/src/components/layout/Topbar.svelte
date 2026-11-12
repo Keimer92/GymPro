@@ -39,7 +39,6 @@
         type GoogleDriveFile,
     } from '../../lib/google-drive';
     import {
-        LicenseService,
         WhatsappService,
         UserService,
         PrinterService,
@@ -47,31 +46,6 @@
     } from '../../../bindings/gympro';
     import type { LoginRequest, PrinterInfo } from '../../../bindings/gympro/internal/models/models.js';
     import type { UserSwitchInfo } from '../../../bindings/gympro/internal/services/models.js';
-
-    // ---- Licencia ----
-    let licenseStatus = $state<'unknown' | 'not_activated' | 'offline' | 'online' | 'activated'>('unknown');
-
-    async function refreshLicenseStatus() {
-        try {
-            const key = typeof window !== 'undefined' ? localStorage.getItem('license_key') : null;
-            if (!key) {
-                licenseStatus = 'not_activated';
-                return;
-            }
-            let hwid = '';
-            try {
-                hwid = await LicenseService.GetHWID();
-            } catch {}
-            try {
-                const valid = await LicenseService.VerifyLicense(hwid, key);
-                licenseStatus = valid ? 'activated' : 'not_activated';
-            } catch {
-                licenseStatus = 'not_activated';
-            }
-        } catch {
-            licenseStatus = 'unknown';
-        }
-    }
 
     // ---- Menús desplegables ----
     let showAccentMenu = $state(false);
@@ -501,12 +475,98 @@
         records: number;
     }
 
+    interface CloudSyncSummary {
+        pushed?: Record<string, number> | null;
+        pulled?: Record<string, number> | null;
+        deletedApplied?: number;
+        pushOmitido?: boolean;
+    }
+
+    const syncTableLabels: Record<string, string> = {
+        members: 'Clientes',
+        payments: 'Pagos',
+        attendance: 'Asistencias',
+        sales: 'Ventas',
+        sale_items: 'Detalle de ventas',
+        products: 'Productos',
+        categories: 'Categorías',
+        users: 'Usuarios',
+        roles: 'Roles',
+        pricing_plans: 'Planes',
+        audit_logs: 'Auditoría',
+    };
+
     let syncLogs = $state<SyncLogEntry[]>([]);
     let prevIsSyncing = app.isSyncing;
     let isManualSync = $state(false);
     // Hora local del equipo (PC) en que terminó el último sync, en lugar de la
     // marca de tiempo del servidor (UTC) que trae cloudStatus.lastSync.
     let lastSyncLocal = $state<string | null>(null);
+
+    function addSyncLogs(entries: SyncLogEntry[]) {
+        syncLogs = [...entries, ...syncLogs].slice(0, 50);
+    }
+
+    function addSyncSummary(summary: CloudSyncSummary) {
+        const time = new Date().toLocaleTimeString('es-ES', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+        });
+        const entries: SyncLogEntry[] = [];
+
+        for (const [action, rows] of [['push', summary.pushed], ['pull', summary.pulled]] as const) {
+            for (const [table, records] of Object.entries(rows ?? {})) {
+                if (!Number.isFinite(records) || records <= 0) continue;
+                const label = syncTableLabels[table] ?? table;
+                const singular = records === 1;
+                const direction = action === 'push' ? (singular ? 'subido' : 'subidos') : singular ? 'descargado' : 'descargados';
+                entries.push({
+                    time,
+                    status: 'success',
+                    details: `${label}: ${records} ${singular ? 'registro' : 'registros'} ${direction}`,
+                    table,
+                    action,
+                    records,
+                });
+            }
+        }
+
+        if (summary.deletedApplied && summary.deletedApplied > 0) {
+            entries.push({
+                time,
+                status: 'success',
+                details: `${summary.deletedApplied} ${summary.deletedApplied === 1 ? 'registro eliminado' : 'registros eliminados'}`,
+                table: 'sync',
+                action: 'delete',
+                records: summary.deletedApplied,
+            });
+        }
+
+        if (summary.pushOmitido) {
+            entries.push({
+                time,
+                status: 'info',
+                details: 'Subida omitida por el freno de reintentos',
+                table: 'sync',
+                action: 'sync',
+                records: 0,
+            });
+        }
+
+        if (entries.length === 0) {
+            entries.push({
+                time,
+                status: 'success',
+                details: 'Todo al día',
+                table: 'sync',
+                action: 'sync',
+                records: 0,
+            });
+        }
+
+        addSyncLogs(entries);
+    }
 
     // Sincronización manual contra el Worker + D1 de Cloudflare.
     async function handleManualSync() {
@@ -659,15 +719,10 @@
     ];
 
     onMount(() => {
-        refreshLicenseStatus();
         loadGdData();
         loadUsers();
         // Refleja de inmediato el estado de Cloudflare (URL/dispositivo/configurado).
         refreshCloudStatus().catch(() => {});
-
-        const offLicense = onEvent('license-updated', () => {
-            refreshLicenseStatus();
-        });
 
         const offSync = onEvent<{
             message: string;
@@ -681,7 +736,7 @@
                 second: '2-digit',
             });
 
-            syncLogs = [
+            addSyncLogs([
                 {
                     time,
                     status: 'info',
@@ -690,14 +745,32 @@
                     action: 'sync',
                     records: 0,
                 },
-                ...syncLogs,
-            ].slice(0, 50);
+            ]);
+        });
+
+        const offSyncComplete = onEvent<CloudSyncSummary>('d1-sync-complete', addSyncSummary);
+        const offSyncError = onEvent<{ message?: string }>('d1-sync-error', (payload) => {
+            addSyncLogs([
+                {
+                    time: new Date().toLocaleTimeString('es-ES', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                    }),
+                    status: 'error',
+                    details: payload?.message || 'Error en la sincronización con Cloudflare',
+                    table: 'sync',
+                    action: 'sync',
+                    records: 0,
+                },
+            ]);
         });
 
         window.addEventListener('focus', loadGdData);
         return () => {
-            offLicense();
             offSync();
+            offSyncComplete();
+            offSyncError();
             window.removeEventListener('focus', loadGdData);
         };
     });
@@ -828,24 +901,6 @@
     </div>
 
     <div class="flex items-center gap-2 md:gap-3 lg:gap-4">
-        <span
-            class="px-3 py-1 rounded-full text-xs font-semibold {licenseStatus ===
-            'online'
-                ? 'bg-green-100 text-green-800'
-                : licenseStatus === 'activated'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : licenseStatus === 'not_activated'
-                    ? 'bg-gray-200 text-gray-800'
-                    : 'bg-gray-100 text-gray-800'}"
-        >
-            Licencia: {licenseStatus === 'online'
-                ? 'ONLINE'
-                : licenseStatus === 'activated'
-                  ? 'ACTIVADA'
-                  : licenseStatus === 'not_activated'
-                    ? 'NO ACTIVADA'
-                    : 'VERIFICANDO'}
-        </span>
         <!-- WhatsApp Status and History Indicator -->
         <div class="relative">
             <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -1511,14 +1566,14 @@
                             <div class="grid grid-cols-3 gap-2">
                                 {#each [
                                     {
-                                        label: 'Subidas',
-                                        value: syncLogs.filter((l) => l.details.includes('Subiendo')).length,
+                                        label: 'Filas subidas',
+                                        value: syncLogs.filter((l) => l.action === 'push').reduce((total, log) => total + log.records, 0),
                                         icon: '↑',
                                         color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
                                     },
                                     {
-                                        label: 'Bajadas',
-                                        value: syncLogs.filter((l) => l.details.includes('Descargando')).length,
+                                        label: 'Filas bajadas',
+                                        value: syncLogs.filter((l) => l.action === 'pull').reduce((total, log) => total + log.records, 0),
                                         icon: '↓',
                                         color: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
                                     },
@@ -1552,7 +1607,8 @@
                         {:else}
                             <div class="divide-y divide-slate-800">
                                 {#each syncLogs as log}
-                                    {@const isExpanded = expandedLogId === `${log.table}-${log.time}`}
+                                    {@const logId = `${log.table}-${log.action}-${log.time}`}
+                                    {@const isExpanded = expandedLogId === logId}
                                     <div class="p-3 hover:bg-slate-800/50 transition-colors">
                                         <!-- svelte-ignore a11y_click_events_have_key_events -->
                                         <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -1560,7 +1616,7 @@
                                             role="button"
                                             tabindex="0"
                                             class="flex items-start gap-3 cursor-pointer"
-                                            onclick={() => (expandedLogId = isExpanded ? null : `${log.table}-${log.time}`)}
+                                            onclick={() => (expandedLogId = isExpanded ? null : logId)}
                                         >
                                             <div
                                                 class="mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 {log.status ===
@@ -1593,7 +1649,7 @@
                                                     <div class="mt-2 p-2 bg-slate-800/50 rounded-lg border border-slate-700">
                                                         <div class="grid grid-cols-2 gap-1 text-[10px]">
                                                             <span class="text-slate-500">Tabla:</span>
-                                                            <span class="text-slate-300 font-mono">{log.table}</span>
+                                                            <span class="text-slate-300 font-mono">{syncTableLabels[log.table] ?? log.table}</span>
                                                             <span class="text-slate-500">Acción:</span>
                                                             <span class="text-slate-300 font-mono capitalize">
                                                                 {log.action === 'push'

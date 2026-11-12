@@ -35,6 +35,7 @@ export interface Notification {
 /** Espejo de services.CloudStatus: la credencial vive en la BD, nunca aquí. */
 export interface CloudStatus {
     configured: boolean;
+    realtimeConnected: boolean;
     workerUrl: string;
     deviceId: string;
     lastSync: string | null;
@@ -47,6 +48,7 @@ export interface CloudStatus {
 
 export const emptyCloudStatus = (): CloudStatus => ({
     configured: false,
+    realtimeConnected: false,
     workerUrl: "",
     deviceId: "",
     lastSync: null,
@@ -222,8 +224,11 @@ class AppStore {
         this.user = null;
     }
 
-    triggerRefresh() {
+    localDbChangeTrigger = $state(0);
+
+    triggerRefresh(localDatabaseChanged = true) {
         this.refreshTrigger = Date.now();
+        if (localDatabaseChanged) this.localDbChangeTrigger += 1;
     }
 
     setIsSyncing(isSyncing: boolean) {

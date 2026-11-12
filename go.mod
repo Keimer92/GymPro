@@ -11,7 +11,6 @@ require (
 
 require (
 	github.com/adrg/xdg v0.5.3 // indirect
-	github.com/coder/websocket v1.8.14 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
@@ -26,7 +25,10 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-require synckit/syncengine v0.0.0
+require (
+	github.com/coder/websocket v1.8.14
+	synckit/syncengine v0.0.0
+)
 
 // El kit vive fuera del repo: ruta con espacios, por eso va entre comillas.
 replace synckit/syncengine => "../../Core Station/Cloudflare D1/go/syncengine"

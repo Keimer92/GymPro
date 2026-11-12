@@ -1,22 +1,87 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { app } from '../../lib/app-store.svelte';
+    import { onEvent } from '../../lib/events';
     import { performCloudSyncAuto, refreshCloudStatus } from '../../lib/cloud-sync';
 
-    onMount(() => {
-        const tick = async () => {
-            if (app.syncPaused || app.isSyncing) return;
-            const status = await refreshCloudStatus();
-            if (!status.configured) return;
-            try {
-                await performCloudSyncAuto();
-            } catch (error) {
-                console.error('❌ Error en sincronización automática:', error);
-            }
-        };
+    let disposed = false;
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    let pendingSync = false;
+    let wasSyncing = app.isSyncing;
+    let wasSyncPaused = app.syncPaused;
 
-        tick();
-        const intervalId = setInterval(tick, 30000);
-        return () => clearInterval(intervalId);
+    function scheduleSync(delayMs = 250) {
+        if (disposed) return;
+        if (syncTimer) clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+            syncTimer = null;
+            void syncNow();
+        }, delayMs);
+    }
+
+    async function syncNow() {
+        if (disposed || app.syncPaused) return;
+        if (app.isSyncing) {
+            pendingSync = true;
+            return;
+        }
+
+        const status = await refreshCloudStatus();
+        if (disposed || app.syncPaused || !status.configured) return;
+        if (app.isSyncing) {
+            pendingSync = true;
+            return;
+        }
+
+        pendingSync = false;
+        try {
+            await performCloudSyncAuto();
+        } catch (error) {
+            console.error('Error en sincronización automática:', error);
+        } finally {
+            if (pendingSync && !app.syncPaused) {
+                pendingSync = false;
+                scheduleSync(150);
+            }
+        }
+    }
+
+    $effect(() => {
+        if (app.localDbChangeTrigger > 0) scheduleSync(350);
+    });
+
+    $effect(() => {
+        const syncing = app.isSyncing;
+        if (wasSyncing && !syncing && pendingSync && !app.syncPaused) {
+            pendingSync = false;
+            scheduleSync(100);
+        }
+        wasSyncing = syncing;
+    });
+
+    $effect(() => {
+        const paused = app.syncPaused;
+        if (wasSyncPaused && !paused) scheduleSync(0);
+        wasSyncPaused = paused;
+    });
+
+    onMount(() => {
+        const offRemoteChange = onEvent('d1-remote-change', () => {
+            if (!app.syncPaused) scheduleSync(150);
+        });
+        const offRealtimeStatus = onEvent<{ connected?: boolean }>('d1-realtime-status', (payload) => {
+            app.setCloudStatus({
+                ...app.cloudStatus,
+                realtimeConnected: Boolean(payload?.connected),
+            });
+        });
+
+        scheduleSync(0);
+        return () => {
+            disposed = true;
+            if (syncTimer) clearTimeout(syncTimer);
+            offRemoteChange();
+            offRealtimeStatus();
+        };
     });
 </script>

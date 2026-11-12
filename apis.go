@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -70,6 +71,8 @@ func apiServices(database *sql.DB, emit whatsapp.Emit) []application.Service {
 	bio.SetEmitter(emit)
 	services.SetBiometricMatcher(bio)
 	services.SetFingerprintCache(invalidator{bio})
+	cloud := services.NewCloudService(database, emit)
+	cloud.StartRealtimeWatcher(context.Background())
 
 	return []application.Service{
 		application.NewService(&MemberService{services.NewMemberService(database)}),
@@ -85,7 +88,7 @@ func apiServices(database *sql.DB, emit whatsapp.Emit) []application.Service {
 		application.NewService(&DashboardService{services.NewDashboardService(database)}),
 		application.NewService(&BiometricService{services.NewBiometricService(database)}),
 		application.NewService(&WhatsappService{services.NewWhatsappService(emit)}),
-		application.NewService(&CloudService{services.NewCloudService(database, emit)}),
+		application.NewService(&CloudService{cloud}),
 		application.NewService(&LicenseService{services.NewLicenseService()}),
 		application.NewService(&PrinterService{services.NewPrinterService()}),
 		application.NewService(&BackupService{services.NewBackupService()}),

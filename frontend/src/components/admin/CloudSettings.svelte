@@ -80,7 +80,7 @@
 
     const status = $derived(app.cloudStatus);
     const syncPaused = $derived(app.syncPaused);
-    const online = $derived(status.configured && !syncPaused);
+    const online = $derived(status.configured && status.realtimeConnected && !syncPaused);
 
     onMount(async () => {
         const current = await refreshCloudStatus();
@@ -171,7 +171,7 @@
                 .map(([t, n]) => `${TABLE_LABELS[t] ?? t}: ${n}`)
                 .join(', ');
             await refreshCloudStatus();
-            app.triggerRefresh();
+            app.triggerRefresh(false);
             toast.success(total ? `Nube restaurada (${total} filas) — ${detalle}` : 'La nube estaba vacía: no hay nada que restaurar');
         } catch (error: unknown) {
             toast.error(`No se pudo restaurar: ${errMessage(error)}`);
@@ -220,16 +220,18 @@
             ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
             : online
             ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+            : status.configured
+            ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
             : 'bg-rose-500/10 border-rose-500/30 text-rose-500'}">
             {#if syncPaused}
                 <Pause size={14} class="text-amber-500 shrink-0" />
                 <span>Pausado</span>
             {:else if online}
-                <span class="relative flex h-2.5 w-2.5">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                </span>
-                <span>Conectado</span>
+                <Wifi size={14} class="shrink-0" />
+                <span>Tiempo real</span>
+            {:else if status.configured}
+                <WifiOff size={14} class="shrink-0" />
+                <span>Reconectando</span>
             {:else}
                 <WifiOff size={14} class="text-rose-500 shrink-0" />
                 <span>Sin configurar</span>
@@ -356,8 +358,18 @@
                         </div>
                         <div class="flex justify-between items-center text-xs p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm">
                             <span class="text-slate-500 font-medium">Sincronización automática:</span>
-                            <span class="font-bold tracking-tight {syncPaused ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">
-                                {syncPaused ? '⏸ Pausada' : 'Activa (30s)'}
+                            <span class="font-bold tracking-tight {syncPaused || (status.configured && !status.realtimeConnected)
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : status.realtimeConnected
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-500 dark:text-slate-400'}">
+                                {syncPaused
+                                    ? 'Pausada'
+                                    : online
+                                      ? 'Activa · WebSocket'
+                                      : status.configured
+                                        ? 'Reconectando WebSocket'
+                                        : 'Sin configurar'}
                             </span>
                         </div>
                         <div class="flex justify-between items-center text-xs p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm gap-2">

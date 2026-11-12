@@ -148,7 +148,7 @@
                 message: editingUser ? `Usuario "${formData.username}" actualizado exitosamente` : `Usuario "${formData.username}" creado exitosamente`
             };
 
-            // El tick de fondo sube el cambio; sólo refrescamos la UI
+            // El cambio local dispara la sincronización automática.
             app.triggerRefresh();
 
             loadUsers();
@@ -183,7 +183,7 @@
             await UserService.DeleteUser(deleteConfirm.user.id, actor);
             deleteConfirm = { open: false, user: null };
 
-            // El tick de fondo sube el borrado; sólo refrescamos la UI
+            // El borrado local dispara la sincronización automática.
             app.triggerRefresh();
 
             loadUsers();
