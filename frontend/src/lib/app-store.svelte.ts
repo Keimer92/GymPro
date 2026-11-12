@@ -146,7 +146,7 @@ class AppStore {
 
     /** Estado de la nube leído del backend (`CloudService.GetStatus`). */
     cloudStatus = $state<CloudStatus>(emptyCloudStatus());
-    /** Sólo apaga el tick de fondo; la conexión en sí vive en la BD. */
+    /** Pausa las sincronizaciones automáticas, no la conexión WebSocket. */
     cloudEnabled = $state(true);
 
     navigationMode = $state<NavigationMode>("tabs");

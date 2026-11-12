@@ -1469,7 +1469,9 @@
                 title={app.isSyncing
                     ? 'Sincronización con Cloudflare en curso...'
                     : app.cloudStatus.configured
-                      ? 'Conectado a Cloudflare D1 - Clic para ver historial'
+                      ? app.cloudStatus.realtimeConnected
+                          ? 'WebSocket conectado - Clic para ver historial de sincronización'
+                          : 'Nube configurada; WebSocket reconectando - Clic para ver historial'
                       : 'Cloudflare sin configurar - Clic para ver historial'}
                 onclick={() => {
                     showSyncHistory = !showSyncHistory;

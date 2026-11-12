@@ -111,7 +111,8 @@ func (s *CloudService) watchRealtime(ctx context.Context, generation uint64) {
 
 		cfg, err := syncengine.ReadConfig(s.db)
 		if err != nil {
-			if !waitRealtimeRetry(ctx, backoff, err) {
+			s.setRealtimeConnected(generation, false)
+			if !waitRealtimeRetry(ctx, backoff, err, "") {
 				return
 			}
 			backoff = nextRealtimeBackoff(backoff)
@@ -123,7 +124,8 @@ func (s *CloudService) watchRealtime(ctx context.Context, generation uint64) {
 
 		endpoint, err := realtimeEndpoint(cfg)
 		if err != nil {
-			if !waitRealtimeRetry(ctx, backoff, err) {
+			s.setRealtimeConnected(generation, false)
+			if !waitRealtimeRetry(ctx, backoff, err, cfg.SchoolKey) {
 				return
 			}
 			backoff = nextRealtimeBackoff(backoff)
@@ -132,7 +134,8 @@ func (s *CloudService) watchRealtime(ctx context.Context, generation uint64) {
 
 		conn, _, err := websocket.Dial(ctx, endpoint, nil)
 		if err != nil {
-			if !waitRealtimeRetry(ctx, backoff, err) {
+			s.setRealtimeConnected(generation, false)
+			if !waitRealtimeRetry(ctx, backoff, err, cfg.SchoolKey) {
 				return
 			}
 			backoff = nextRealtimeBackoff(backoff)
@@ -151,7 +154,7 @@ func (s *CloudService) watchRealtime(ctx context.Context, generation uint64) {
 		if time.Since(connectedAt) >= 30*time.Second {
 			backoff = time.Second
 		}
-		if !waitRealtimeRetry(ctx, backoff, err) {
+		if !waitRealtimeRetry(ctx, backoff, err, cfg.SchoolKey) {
 			return
 		}
 		backoff = nextRealtimeBackoff(backoff)
@@ -234,9 +237,14 @@ func realtimeEndpoint(cfg *syncengine.Config) (string, error) {
 	return endpoint.String(), nil
 }
 
-func waitRealtimeRetry(ctx context.Context, delay time.Duration, err error) bool {
+func waitRealtimeRetry(ctx context.Context, delay time.Duration, err error, schoolKey string) bool {
 	if err != nil && ctx.Err() == nil {
-		log.Printf("Cloudflare WebSocket: %v (reintentando)", err)
+		message := err.Error()
+		if schoolKey != "" {
+			message = strings.ReplaceAll(message, schoolKey, "[redactada]")
+			message = strings.ReplaceAll(message, url.QueryEscape(schoolKey), "[redactada]")
+		}
+		log.Printf("Cloudflare WebSocket: %s (reintentando)", message)
 	}
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
@@ -405,7 +413,7 @@ func (s *CloudService) SyncNow(full *bool) (*syncengine.Result, error) {
 	return s.sync(syncengine.Options{Source: "manual", Full: full != nil && *full, Force: true})
 }
 
-// SyncAuto es el tick de fondo (arranque + intervalo).
+// SyncAuto sincroniza al iniciar, ante cambios locales o avisos del Worker.
 func (s *CloudService) SyncAuto() (*syncengine.Result, error) {
 	return s.sync(syncengine.Options{Source: "auto"})
 }
