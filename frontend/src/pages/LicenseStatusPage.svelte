@@ -17,7 +17,7 @@
     let loading = $state<boolean>(false);
     let lastVerification = $state<string>('');
 
-    const activated = $derived(status.includes('ACTIVADA'));
+    const activated = $derived(status === 'ACTIVADA');
 
     const statusConfig = $derived(
         activated

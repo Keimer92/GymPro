@@ -3,16 +3,15 @@
     import { onMount } from 'svelte';
     import { replace } from 'svelte-spa-router';
     import { LicenseService } from '../../../bindings/gympro';
+    import { devActivationTestEnabled, hasDevActivationBypass } from '../../lib/dev-activation';
 
     let { children }: { children?: Snippet } = $props();
 
     // null = verificando, true = activado, false = falta activar
     let activated = $state<boolean | null>(null);
 
-    // TEMPORAL (revisión de la Fase 3): en desarrollo se omite el gate para poder
-    // recorrer la app sin licencia. `wails3 build` compila con DEV=false y el
-    // gate queda intacto.
-    const devBypassGate = import.meta.env.DEV;
+    // En desarrollo se omite el gate salvo cuando se prueba el flujo de activación.
+    const devBypassGate = import.meta.env.MODE === 'development' && !devActivationTestEnabled;
 
     onMount(() => {
         checkActivation();
@@ -28,6 +27,11 @@
             return;
         }
         try {
+            if (hasDevActivationBypass()) {
+                activated = true;
+                return;
+            }
+
             const storedKey = localStorage.getItem('license_key');
             if (!storedKey) {
                 activated = false;

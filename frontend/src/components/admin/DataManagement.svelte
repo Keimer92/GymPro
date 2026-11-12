@@ -21,6 +21,7 @@
     import { Dialogs } from '@wailsio/runtime';
     import { BackupService, CloudService, WhatsappService } from '../../../bindings/gympro';
     import { errMessage } from '../../lib/errors';
+    import { devActivationBypassStorageKey } from '../../lib/dev-activation';
 
     // Tablas importables con su etiqueta visible
     const IMPORT_TABLES = [
@@ -68,6 +69,7 @@
         try {
             localStorage.removeItem('license_key');
             localStorage.removeItem('hwid_check');
+            localStorage.removeItem(devActivationBypassStorageKey);
         } catch (e) {
             console.error('Error limpiando datos de activación:', e);
         }
@@ -78,6 +80,7 @@
         try {
             localStorage.removeItem('license_key');
             localStorage.removeItem('hwid_check');
+            localStorage.removeItem(devActivationBypassStorageKey);
             toast.info('🔄 Activación reiniciada. Por favor ingrese una nueva clave en la pantalla de Activación.');
             push('/activation');
         } catch (e) {
