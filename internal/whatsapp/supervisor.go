@@ -250,8 +250,8 @@ func (s *Supervisor) run(generation uint64, runDone chan struct{}) {
 		})
 	}()
 
-	err = cmd.Wait()
 	streams.Wait()
+	err = cmd.Wait()
 	code := -1
 	if cmd.ProcessState != nil {
 		code = cmd.ProcessState.ExitCode()

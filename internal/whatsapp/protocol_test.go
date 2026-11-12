@@ -341,6 +341,23 @@ func TestLogoutKillsAndClearsAuth(t *testing.T) {
 	}
 }
 
+func TestShutdownPreventsFurtherStarts(t *testing.T) {
+	sup, _ := newRecorder(t)
+	if err := sup.Shutdown(); err != nil {
+		t.Fatalf("Shutdown: %v", err)
+	}
+
+	force := true
+	sup.Start(nil)
+	sup.Start(&force)
+	if !sup.closed || sup.starting || sup.cmd != nil {
+		t.Fatalf("estado tras cierre y reinicio: closed=%v starting=%v cmd=%v", sup.closed, sup.starting, sup.cmd)
+	}
+	if err := sup.Shutdown(); err != nil {
+		t.Fatalf("segundo Shutdown: %v", err)
+	}
+}
+
 func TestRotateLogKeepsThreeHistorical(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("APPDATA", dir)
