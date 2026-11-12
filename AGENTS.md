@@ -10,4 +10,6 @@ After changing the canonical engine, run `node bundle.mjs --asset` from that sou
 directory, then copy the complete `out\whatsapp-engine-bundle\` output into
 `D:\Mis Proyectos\Go + Wails v3\GymPro\resources\whatsapp-engine-bundle\`.
 Keep Go integration and lifecycle changes in this repository, and validate both
-the source engine and the rebuilt app bundle.
+the source engine and the rebuilt app bundle. Windows release builds copy
+`resources\node.exe` and that bundle beside `bin\gympro.exe`; the installer
+uses the NSIS package path to include both under `resources\`.
