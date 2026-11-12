@@ -15,8 +15,8 @@
         Database,
         Lock,
         ZoomIn,
-        ZoomOut,
         MousePointer2,
+        X,
         Calendar,
         Clock,
         CircleCheck as CheckCircle2,
@@ -73,16 +73,17 @@
         footerText: '',
     });
 
-    // --- Vista previa del recibo con zoom al pasar el mouse ---
-    let zoomContainer = $state<HTMLDivElement | undefined>(undefined);
+    // --- Vista previa del recibo (clic para ampliar en portal) ---
     let cardEl = $state<HTMLDivElement | undefined>(undefined);
     let receiptEl = $state<HTMLDivElement | undefined>(undefined);
-    let isHovering = $state(false);
-    let pan = $state({ x: 0, y: 0 });
-    let zoomLevel = $state(2.5); // factor de zoom relativo al hacer hover
-    let fitScale = $state(0.4); // escala de ajuste para mostrar el recibo completo
+    let showReceiptModal = $state(false);
+    let modalScale = $state(1);
+    let fitScale = $state(0.5); // escala de ajuste para mostrar el recibo completo en la vista previa
     let receiptW = $state(550); // ancho natural del recibo
     let receiptH = $state(0); // alto natural del recibo
+
+    const MAX_PREVIEW_W = 480; // ancho máximo de la vista previa
+    const MAX_PREVIEW_H = 600; // alto máximo de la vista previa
 
     // --- Editor del mensaje de recordatorio (textarea simple) ---
     let reminderTextarea = $state<HTMLTextAreaElement | undefined>(undefined);
@@ -166,15 +167,19 @@
             .replace(/{daysText}/g, 'en 2 días'),
     );
 
-    // Tarjeta dimensionada al recibo ya escalado (ajuste) para que el fondo/shadow coincida.
+    // Tarjeta dimensionada al recibo ya escalado (ajuste) para que el marco coincida con la imagen.
     const cardStyle = $derived(`width: ${receiptW * fitScale}px; height: ${receiptH * fitScale}px;`);
 
-    // Recibo escalado y desplazado (pan) dentro de la tarjeta: sin followers de layout.
+    // Recibo escalado (ajuste) dentro de la tarjeta.
     const receiptStyle = $derived(
-        `width: 550px; transform: translate(${pan.x}px, ${pan.y}px) scale(${
-            isHovering ? fitScale * zoomLevel : fitScale
-        }); transform-origin: top left;`,
+        `width: 550px; transform: scale(${fitScale}); transform-origin: top left;`,
     );
+
+    // Recibo dentro del portal (escala mayor).
+    const modalReceiptStyle = $derived(
+        `width: 550px; transform: scale(${modalScale}); transform-origin: top left;`,
+    );
+    const modalCardStyle = $derived(`width: ${receiptW * modalScale}px; height: ${receiptH * modalScale}px;`);
 
     // Check if we need to warn about password setup (useSearchParams en React)
     $effect(() => {
@@ -194,29 +199,28 @@
         }
     });
 
-    // El sub-componente ReceiptPreviewWithZoom se desmontaba al salir de la pestaña,
-    // así que su estado de zoom volvía a cero: se reproduce al cambiar de tab.
-    $effect(() => {
-        const tab = activeTab;
-        void tab;
-        if (tab !== 'receipt') {
-            isHovering = false;
-            pan = { x: 0, y: 0 };
-        }
-    });
-
-    // Calcula la escala de ajuste para mostrar el recibo COMPLETO dentro del contenedor.
+    // Calcula la escala de ajuste para mostrar el recibo COMPLETO en la vista previa.
     function computeFit() {
-        if (!zoomContainer || !receiptEl || activeTab !== 'receipt') return;
-        const availW = zoomContainer.clientWidth - 32; // padding p-4 (16px * 2)
-        const availH = zoomContainer.clientHeight - 32;
+        if (!receiptEl || activeTab !== 'receipt') return;
         const rw = receiptEl.offsetWidth || 550;
         const rh = receiptEl.offsetHeight;
-        if (availW <= 0 || availH <= 0 || rw <= 0 || rh <= 0) return;
+        if (rw <= 0 || rh <= 0) return;
         receiptW = rw;
         receiptH = rh;
-        // Ajustar al tamaño disponible (sin agrandar más allá del tamaño natural).
-        fitScale = Math.min(availW / rw, availH / rh, 1);
+        // Ajustar al tamaño máximo de la vista previa (sin agrandar más allá del tamaño natural).
+        fitScale = Math.min(MAX_PREVIEW_W / rw, MAX_PREVIEW_H / rh, 1);
+    }
+
+    // Abre el portal con el recibo mucho más grande.
+    function openReceiptModal() {
+        const availW = window.innerWidth * 0.92;
+        const availH = window.innerHeight * 0.86;
+        modalScale = Math.min(availW / Math.max(receiptW, 1), availH / Math.max(receiptH, 1), 1.6);
+        showReceiptModal = true;
+    }
+
+    function closeReceiptModal() {
+        showReceiptModal = false;
     }
 
     // Recalcula cuando cambian los ajustes del recibo o el tamaño del contenedor.
@@ -241,6 +245,16 @@
             ro.disconnect();
             window.removeEventListener('resize', onResize);
         };
+    });
+
+    // Cerrar el portal del recibo con Escape.
+    $effect(() => {
+        if (!showReceiptModal) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') closeReceiptModal();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
     });
 
     $effect(() => {
@@ -410,30 +424,6 @@
     function selectTemplate(body: string) {
         app.setReminderMessage(body);
         queueMicrotask(() => reminderTextarea?.focus());
-    }
-
-    function handleZoomMouseMove(event: MouseEvent & { currentTarget: HTMLDivElement }) {
-        if (!isHovering || !cardEl) return;
-        const rect = cardEl.getBoundingClientRect();
-        const mx = event.clientX - rect.left;
-        const my = event.clientY - rect.top;
-        // Centrar la zona bajo el cursor dentro de la tarjeta al hacer zoom.
-        let tx = rect.width / 2 - zoomLevel * mx;
-        let ty = rect.height / 2 - zoomLevel * my;
-        // Limitar el desplazamiento para no mostrar fuera del recibo.
-        const minX = rect.width - rect.width * zoomLevel;
-        const minY = rect.height - rect.height * zoomLevel;
-        tx = Math.min(0, Math.max(minX, tx));
-        ty = Math.min(0, Math.max(minY, ty));
-        pan = { x: tx, y: ty };
-    }
-
-    function handleZoomIn() {
-        zoomLevel = Math.min(zoomLevel + 0.5, 5);
-    }
-
-    function handleZoomOut() {
-        zoomLevel = Math.max(zoomLevel - 0.5, 1);
     }
 
     /**
@@ -1181,92 +1171,107 @@
                                 </div>
                             </div>
 
-                            <!-- Preview Section with Zoom -->
+                            <!-- Preview Section -->
                             <div class="flex flex-col gap-3">
-                                <!-- Controles de zoom -->
                                 <div class="flex items-center justify-between">
                                     <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                                         <FileText size={20} />
                                         Vista Previa
                                     </h3>
-                                    <div class="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onclick={handleZoomOut}
-                                            class="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
-                                            title="Menos zoom"
-                                        >
-                                            <ZoomOut size={16} />
-                                        </button>
-                                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 min-w-[44px] text-center">
-                                            {zoomLevel.toFixed(1)}×
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onclick={handleZoomIn}
-                                            class="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
-                                            title="Más zoom"
-                                        >
-                                            <ZoomIn size={16} />
-                                        </button>
-                                    </div>
+                                    <span class="text-xs text-slate-500 dark:text-slate-400">
+                                        Haz clic para ampliar
+                                    </span>
                                 </div>
 
-                                <!-- Instrucciones -->
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                                    <span class="hidden sm:inline">
-                                        Pasa el mouse sobre el recibo para hacer zoom en la zona seleccionada
-                                    </span>
-                                    <span class="sm:hidden">Toca y mantén para hacer zoom</span>
+                                    Vista previa ajustada al tamaño del recibo. Haz clic en ella para verla mucho más grande.
                                 </p>
 
-                                <!-- Contenedor del recibo - altura fija -->
-                                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                                <!-- Marco ajustado a la imagen del recibo (clic para abrir el portal) -->
+                                <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
                                 <div
-                                    bind:this={zoomContainer}
-                                    class="relative flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 p-4 rounded-2xl border border-slate-300 dark:border-slate-700 overflow-hidden custom-scrollbar shadow-inner"
-                                    style="height: 450px"
-                                    onmousemove={handleZoomMouseMove}
-                                    onmouseenter={() => (isHovering = true)}
-                                    onmouseleave={() => {
-                                        isHovering = false;
-                                        pan = { x: 0, y: 0 };
+                                    role="button"
+                                    tabindex={0}
+                                    onclick={openReceiptModal}
+                                    onkeydown={(e: KeyboardEvent) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            openReceiptModal();
+                                        }
                                     }}
+                                    class="relative w-fit mx-auto cursor-zoom-in rounded-2xl border border-slate-300 dark:border-slate-700 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 p-4 shadow-inner transition-transform hover:scale-[1.01]"
                                 >
                                     <!-- Fondo con patrón -->
                                     <div
-                                        class="absolute inset-0 opacity-5 pointer-events-none"
+                                        class="absolute inset-0 opacity-5 pointer-events-none rounded-2xl"
                                         style="background-image: radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0); background-size: 20px 20px;"
                                     ></div>
 
-                                    <!-- Tarjeta dimensionada al recibo ya escalado (ajuste) -->
+                                    <!-- Tarjeta dimensionada al recibo ya escalado -->
                                     <div
                                         bind:this={cardEl}
                                         class="relative bg-white rounded-sm shadow-2xl overflow-hidden"
                                         style={cardStyle}
                                     >
-                                        <!-- Recibo escalado dentro de la tarjeta: zoom + paneo al hover -->
                                         <div
                                             bind:this={receiptEl}
-                                            class="absolute left-0 top-0 transition-transform duration-150 ease-out will-change-transform"
+                                            class="absolute left-0 top-0"
                                             style={receiptStyle}
                                         >
                                             <Receipt logo={app.logo} settings={receiptForm} />
                                         </div>
                                     </div>
 
-                                    <!-- Indicador de zoom cuando el mouse está sobre el recibo -->
-                                    {#if isHovering}
-                                        <div
-                                            class="fixed top-4 right-4 bg-indigo-600/90 text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-sm z-50"
-                                        >
-                                            <ZoomIn size={14} />
-                                            <span class="hidden sm:inline">Zoom activo</span>
-                                            <span class="sm:hidden">Zoom</span>
-                                        </div>
-                                    {/if}
+                                    <!-- Indicador de ampliar -->
+                                    <div
+                                        class="absolute bottom-2 right-2 bg-indigo-600/90 text-white px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-sm pointer-events-none"
+                                    >
+                                        <ZoomIn size={14} />
+                                        Ampliar
+                                    </div>
                                 </div>
                             </div>
+
+                            <!-- Portal: recibo mucho más grande -->
+                            {#if showReceiptModal}
+                                <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+                                <div
+                                    class="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+                                    role="presentation"
+                                    onclick={closeReceiptModal}
+                                >
+                                    <button
+                                        type="button"
+                                        class="fixed top-4 right-4 z-[71] p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+                                        title="Cerrar"
+                                        onclick={closeReceiptModal}
+                                    >
+                                        <X size={22} />
+                                    </button>
+
+                                    <div
+                                        class="bg-white rounded-xl shadow-2xl overflow-auto custom-scrollbar"
+                                        style="max-width: 92vw; max-height: 86vh;"
+                                        role="dialog"
+                                        aria-modal="true"
+                                        aria-label="Vista ampliada del recibo"
+                                        onclick={(e) => e.stopPropagation()}
+                                    >
+                                        <!-- Sizer dimensionado al recibo escalado -->
+                                        <div
+                                            class="relative"
+                                            style={`width: ${receiptW * modalScale}px; height: ${receiptH * modalScale}px;`}
+                                        >
+                                            <div
+                                                class="absolute left-0 top-0"
+                                                style={modalReceiptStyle}
+                                            >
+                                                <Receipt logo={app.logo} settings={receiptForm} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {/if}
                         </div>
                     </div>
                 </div>
