@@ -1255,6 +1255,7 @@
                                         role="dialog"
                                         aria-modal="true"
                                         aria-label="Vista ampliada del recibo"
+                                        tabindex={0}
                                         onclick={(e) => e.stopPropagation()}
                                     >
                                         <!-- Sizer dimensionado al recibo escalado -->
