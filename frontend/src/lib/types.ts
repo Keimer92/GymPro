@@ -1,0 +1,48 @@
+// Re-exporta los modelos generados por Wails como tipos del frontend.
+// Los campos de fecha llegan tipados como `any` (el generador no conoce el
+// MarshalJSON de models.DateTime); en runtime son texto SQLite o null.
+export type {
+    AttendanceRecord,
+    AttendanceStats,
+    AuditLog,
+    Category,
+    CommandActor,
+    CreateCategoryDto,
+    CreateMemberDto,
+    CreatePaymentDto,
+    CreateProductDto,
+    CreateRoleDto,
+    CreateSaleDto,
+    CreateSaleItemDto,
+    CreateUserDto,
+    DashboardStats,
+    ExpiringMember,
+    IncomeStats,
+    LoginRequest,
+    LoginResponse,
+    Member,
+    MemberListItem,
+    PaginatedMembers,
+    PaginatedPayments,
+    PaginatedProducts,
+    Payment,
+    PaymentWithMember,
+    PricingPlan,
+    Product,
+    RecentAttendance,
+    Role,
+    Sale,
+    SaleDetails,
+    SaleItemWithProduct,
+    UpdateCategoryDto,
+    UpdateMemberDto,
+    UpdatePaymentDto,
+    UpdatePlanDto,
+    UpdateProductDto,
+    UpdateRoleDto,
+    UpdateUserDto,
+    User,
+} from "../../bindings/gympro/internal/models/models.js";
+
+/** Texto de columna DATETIME tal como lo guarda SQLite (o null si está vacía). */
+export type DateText = string | null;

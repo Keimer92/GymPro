@@ -1,0 +1,893 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --accent-400: #818cf8;
+  --accent-500: #6366f1;
+  --accent-600: #4f46e5;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #0f0f10; /* Match dark theme bg */
+  box-sizing: border-box;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+/* Utility classes for component-level safe area overrides */
+.safe-area-pt {
+  padding-top: env(safe-area-inset-top, 0px) !important;
+}
+
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+}
+
+.safe-area-pl {
+  padding-left: env(safe-area-inset-left, 0px) !important;
+}
+
+.safe-area-pr {
+  padding-right: env(safe-area-inset-right, 0px) !important;
+}
+
+/* Hide print-only elements on screen */
+.print-only {
+  display: none !important;
+}
+
+@media print {
+  /* Hide every direct child of body except the print portal */
+  body > *:not(.print-only) {
+    display: none !important;
+  }
+
+  /* Reset layout for white background and full height */
+  body, html {
+    background-color: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Show only the print container */
+  .print-only {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+  }
+
+  .print-only * {
+    visibility: visible !important;
+  }
+
+  /* Force thermal printer page settings */
+  @page {
+    margin: 0 !important;
+    size: 80mm auto;
+  }
+
+  .receipt-container {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 2mm !important;
+    padding-bottom: 20mm !important; /* Add bottom margin for physical cutter space */
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    transform: none !important;
+    overflow: visible !important;
+    display: block !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Reducción de fuentes para que el recibo quepa en 80mm. La versión de React las
+     tenía en la hoja de PaymentPage, colgada del portal #receipt-print-zone; en el
+     port el recibo se imprime en un iframe que copia esta hoja, así que viven aquí. */
+  .receipt-container img,
+  .receipt-container h1,
+  .receipt-container .text-4xl,
+  .receipt-container .text-center {
+    text-align: center !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    display: block !important;
+  }
+
+  .receipt-container .flex,
+  .receipt-container .justify-between {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    margin-bottom: 1mm !important;
+  }
+
+  .receipt-container h1 { font-size: 16pt !important; margin-bottom: 2mm !important; }
+  .receipt-container .text-7xl { font-size: 16pt !important; }
+  .receipt-container .text-4xl { font-size: 11pt !important; }
+  .receipt-container .text-\[26px\] { font-size: 9pt !important; }
+
+  /* TOTAL: una sola línea de lado a lado */
+  .receipt-container .text-\[52px\] {
+    font-size: 14pt !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    margin: 2mm 0 !important;
+  }
+
+  /* PRÓXIMO PAGO: centrado y compacto */
+  .receipt-container .text-\[76px\],
+  .receipt-container .text-\[64px\] {
+    font-size: 11pt !important;
+    text-align: center !important;
+    width: 100% !important;
+    display: block !important;
+    margin: 0 !important;
+  }
+
+  /* BORDES FINOS */
+  .receipt-container .border-y-\[8px\],
+  .receipt-container .border-t-\[5px\],
+  .receipt-container .border-t-\[3\.5px\] {
+    border-width: 1px !important;
+    margin: 2mm 0 !important;
+  }
+
+  .receipt-container * {
+    font-weight: 700 !important;
+    letter-spacing: normal !important;
+  }
+}
+
+/* --- ANIMATIONS --- */
+
+/* Shake Animation */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    transform: translateX(-4px);
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Shimmer Effect for Text */
+@keyframes shimmer {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.animate-text-shimmer {
+  background-size: 200% auto;
+  animation: shimmer 8s linear infinite;
+}
+
+/* Floating Animation */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* Base floating class (always animating) */
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Hover floating class (animates only on hover) */
+.hover-animate-float {
+  transition: transform 0.3s ease;
+}
+
+/* Glow Ring Animation for Logo */
+@keyframes glow-ring {
+  0%,
+  100% {
+    box-shadow:
+      0 0 5px rgba(99, 102, 241, 0.2),
+      0 0 10px rgba(99, 102, 241, 0.1);
+    border-color: rgba(99, 102, 241, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 20px rgba(99, 102, 241, 0.6),
+      0 0 40px rgba(99, 102, 241, 0.4);
+    border-color: rgba(99, 102, 241, 0.8);
+  }
+}
+
+.animate-glow-ring {
+  animation: glow-ring 3s ease-in-out infinite;
+}
+
+/* Subtle Pulse for Logo */
+@keyframes soft-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.95;
+  }
+}
+
+/* Custom Date Picker Styles */
+input[type="date"] {
+  background-color: #0f172a; /* slate-900 */
+  color: #e2e8f0; /* slate-200 */
+  border: 1px solid #334155; /* slate-700 */
+  border-radius: 0.75rem; /* rounded-xl */
+  padding: 0.5rem 1rem;
+  font-family: inherit;
+  font-size: 0.875rem; /* text-sm */
+  outline: none;
+  transition: all 0.2s;
+  position: relative;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+input[type="date"]:focus {
+  border-color: var(--accent-500);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-500) 25%, transparent);
+}
+
+/* Hide default calendar icon if we use a custom one */
+.custom-date-input::-webkit-calendar-picker-indicator {
+  background: transparent;
+  bottom: 0;
+  color: transparent;
+  cursor: pointer;
+  height: auto;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: auto;
+}
+
+/* Animation for cards */
+.hover-animate-float:hover {
+  animation: float 2s ease-in-out infinite;
+  transform: translateY(-4px);
+}
+
+.animate-soft-pulse {
+  animation: soft-pulse 3s ease-in-out infinite;
+}
+
+/* Accent remapping */
+.text-indigo-400 {
+  color: var(--accent-400) !important;
+}
+.text-indigo-500 {
+  color: var(--accent-500) !important;
+}
+.text-indigo-600 {
+  color: var(--accent-600) !important;
+}
+.bg-indigo-600 {
+  background-color: var(--accent-600) !important;
+}
+.hover\:bg-indigo-700:hover {
+  background-color: var(--accent-500) !important;
+}
+.hover\:bg-indigo-600:hover {
+  background-color: var(--accent-600) !important;
+}
+.border-indigo-500 {
+  border-color: var(--accent-500) !important;
+}
+.focus\:ring-indigo-500:focus {
+  --tw-ring-color: var(--accent-500) !important;
+}
+.focus\:border-indigo-500:focus {
+  border-color: var(--accent-500) !important;
+}
+.hover\:text-indigo-600:hover {
+  color: var(--accent-600) !important;
+}
+.hover\:text-indigo-400:hover {
+  color: var(--accent-400) !important;
+}
+.dark .animate-glow-ring {
+  animation: glow-ring 3s ease-in-out infinite;
+}
+@keyframes glow-ring {
+  0%,
+  100% {
+    box-shadow:
+      0 0 5px color-mix(in oklab, var(--accent-500) 20%, transparent),
+      0 0 10px color-mix(in oklab, var(--accent-500) 10%, transparent);
+    border-color: color-mix(in oklab, var(--accent-500) 20%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 20px color-mix(in oklab, var(--accent-500) 60%, transparent),
+      0 0 40px color-mix(in oklab, var(--accent-500) 40%, transparent);
+    border-color: color-mix(in oklab, var(--accent-500) 80%, transparent);
+  }
+}
+
+/* Darker blacks */
+.dark .bg-slate-950 {
+  background-color: #0a0a0a !important;
+}
+.dark .bg-slate-900 {
+  background-color: #0f0f10 !important;
+}
+.dark .bg-slate-800 {
+  background-color: #141415 !important;
+}
+.dark .hover\:bg-slate-800:hover {
+  background-color: #161616 !important;
+}
+.dark .border-slate-800 {
+  border-color: #1b1b1c !important;
+}
+.dark .border-slate-700 {
+  border-color: #242426 !important;
+}
+.dark .bg-slate-900\/50 {
+  background-color: color-mix(in oklab, #0f0f10 50%, transparent) !important;
+}
+.dark .border-slate-900 {
+  border-color: #141415 !important;
+}
+.dark .bg-slate-950\/50 {
+  background-color: color-mix(in oklab, #0a0a0a 50%, transparent) !important;
+}
+.dark .bg-slate-900\/30 {
+  background-color: color-mix(in oklab, #0f0f10 30%, transparent) !important;
+}
+.dark .bg-slate-950\/30 {
+  background-color: color-mix(in oklab, #0a0a0a 30%, transparent) !important;
+}
+.dark .bg-slate-800\/50 {
+  background-color: color-mix(in oklab, #141415 50%, transparent) !important;
+}
+.dark .bg-slate-800\/30 {
+  background-color: color-mix(in oklab, #141415 30%, transparent) !important;
+}
+.dark .bg-slate-700 {
+  background-color: #1a1a1b !important;
+}
+.dark .hover\:bg-slate-700:hover {
+  background-color: #1a1a1b !important;
+}
+.bg-slate-700 {
+  background-color: #1a1a1b !important;
+}
+.hover\:bg-slate-700:hover {
+  background-color: #1a1a1b !important;
+}
+
+/* Glossy theme */
+.glossy-app {
+  background:
+    radial-gradient(
+      1000px circle at 20% 0%,
+      color-mix(in oklab, var(--accent-500) 6%, transparent) 0,
+      transparent 60%
+    ),
+    radial-gradient(
+      800px circle at 80% 20%,
+      color-mix(in oklab, var(--accent-500) 8%, transparent) 0,
+      transparent 70%
+    ),
+    linear-gradient(180deg, #0a0a0a 0%, #0e0e0f 100%);
+}
+
+.glossy-topbar {
+  background: linear-gradient(180deg, #0b0b0c 0%, #0f0f10 60%, #0a0a0a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 20px 40px rgba(0, 0, 0, 0.25);
+  border-bottom: 1px solid #141415;
+}
+
+.glossy-sidebar {
+  background: linear-gradient(180deg, #0b0b0c 0%, #0f0f10 60%, #0a0a0a 100%);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.03),
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 10px 30px rgba(0, 0, 0, 0.25);
+  border-right: 1px solid #141415;
+}
+
+.glossy-card {
+  background:
+    radial-gradient(
+      300px circle at 20% 0%,
+      rgba(255, 255, 255, 0.03) 0,
+      transparent 60%
+    ),
+    linear-gradient(180deg, #111113 0%, #0c0c0d 100%);
+  border: 1px solid #1b1b1c;
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.logo-badge {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 0.875rem !important;
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.6),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+  position: relative;
+  isolation: isolate;
+}
+
+.logo-img {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+  mix-blend-mode: normal;
+}
+
+/* Logo glow contour */
+.logo-badge::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--accent-500) 65%, transparent) 0,
+    transparent 80%
+  );
+  filter: blur(14px);
+  opacity: 0.8;
+  transform: scale(1);
+  animation: logo-glow-pulse 4s ease-in-out infinite;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.logo-badge::after {
+  content: none;
+}
+
+@keyframes logo-glow-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.55;
+  }
+}
+
+/* Global dark surfaces for pages intentionally dark (e.g., Login) */
+.bg-slate-900 {
+  background-color: #0f0f10 !important;
+}
+.bg-slate-800 {
+  background-color: #141415 !important;
+}
+.bg-slate-950 {
+  background-color: #0a0a0a !important;
+}
+.bg-slate-900\/50 {
+  background-color: color-mix(in oklab, #0f0f10 50%, transparent) !important;
+}
+.bg-slate-950\/50 {
+  background-color: color-mix(in oklab, #0a0a0a 50%, transparent) !important;
+}
+.border-slate-700 {
+  border-color: #242426 !important;
+}
+.border-slate-800 {
+  border-color: #1b1b1c !important;
+}
+
+/* Sheen effect on primary buttons and cards */
+.bg-indigo-600,
+.glossy-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.bg-indigo-600::after,
+.glossy-card::after {
+  content: "";
+  position: absolute;
+  top: -150%;
+  left: -150%;
+  width: 300%;
+  height: 300%;
+  background: linear-gradient(
+    120deg,
+    transparent 45%,
+    color-mix(in oklab, var(--accent-500) 35%, white 18%) 50%,
+    transparent 55%
+  );
+  transform: translateX(-120%) rotate(25deg);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.bg-indigo-600:hover::after,
+.glossy-card:hover::after {
+  animation: sheen-sweep 1.1s ease;
+}
+
+@keyframes sheen-sweep {
+  0% {
+    transform: translateX(-120%) rotate(25deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.22;
+  }
+  35% {
+    opacity: 0.18;
+  }
+  60% {
+    opacity: 0.14;
+  }
+  100% {
+    transform: translateX(120%) rotate(25deg);
+    opacity: 0;
+  }
+}
+
+/* Custom Scrollbar Styles (Global) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.1); /* transparent-ish slate-900 */
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b; /* slate-800 */
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background 0.2s;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-500); /* Use accent color on hover for better UX */
+  background-clip: content-box;
+}
+
+/* For Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #1e293b transparent;
+}
+
+/* Maintain .custom-scrollbar for specific overrides if needed */
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #1e293b;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+/* Bell Ring Animation */
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(15deg);
+  }
+  20%,
+  40% {
+    transform: rotate(-15deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-10deg);
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+  90% {
+    transform: rotate(2deg);
+  }
+}
+
+.animate-bell-ring {
+  animation: bell-ring 1.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+/* Slow Spin & Multi-color Glow Animation (1.5s effect, 3.5s pause) */
+@keyframes slow-spin {
+  0% {
+    transform: rotate(0deg);
+    box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+  }
+  10% {
+    box-shadow: 0 0 25px 8px rgba(99, 102, 241, 0.6), 0 0 45px 12px rgba(168, 85, 247, 0.4);
+  }
+  20% {
+    transform: rotate(360deg);
+    box-shadow: 0 0 35px 12px rgba(236, 72, 153, 0.7), 0 0 60px 20px rgba(99, 102, 241, 0.5);
+  }
+  35% {
+    box-shadow: 0 0 20px 5px rgba(168, 85, 247, 0.5);
+  }
+  50% {
+    transform: rotate(360deg);
+    box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+  }
+  100% {
+    transform: rotate(360deg);
+    box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+  }
+}
+
+.animate-slow-spin {
+  animation: slow-spin 5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ===== Logo effects (topbar banner + sidebar logo) ===== */
+/* Base container is: gradient bg + rounded-xl. Each .logo-effect-* overrides the animation. */
+.logo-effect-none {
+  animation: none;
+}
+
+/* 1. Sheen sweep: static gradient, a light reflection sweeps across periodically */
+.logo-effect-sheen {
+  position: relative;
+  overflow: hidden;
+  animation: none;
+}
+.logo-effect-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    color-mix(in oklab, white 45%, transparent) 50%,
+    transparent 60%
+  );
+  transform: translateX(-150%);
+  animation: logo-sheen-sweep 3.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes logo-sheen-sweep {
+  0% {
+    transform: translateX(-150%) rotate(20deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(150%) rotate(20deg);
+    opacity: 0;
+  }
+}
+
+/* 2. Gradient shift: colors flow continuously */
+.logo-effect-gradient {
+  background-size: 200% 200%;
+  animation: gradient-shift 4s ease infinite;
+}
+
+/* 3. Neon ring: a conic border rotates around the box (mask keeps the center clear) */
+.logo-effect-ring {
+  position: relative;
+  isolation: isolate;
+  animation: none;
+}
+.logo-effect-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(99, 102, 241, 1),
+    rgba(168, 85, 247, 1),
+    rgba(236, 72, 153, 1),
+    rgba(59, 130, 246, 1),
+    rgba(99, 102, 241, 1)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: ring-rotate 3.5s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+.logo-effect-ring > * {
+  position: relative;
+  z-index: 1;
+}
+@keyframes ring-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 4. Float: gentle up/down motion with soft glow */
+.logo-effect-float {
+  animation: logo-float 3.5s ease-in-out infinite;
+}
+@keyframes logo-float {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4);
+  }
+  50% {
+    transform: translateY(-6px);
+    box-shadow: 0 0 25px 8px rgba(99, 102, 241, 0.6), 0 0 45px 12px rgba(168, 85, 247, 0.4);
+  }
+}
+
+/* 5. Nudge: periodic tilt/shake without constant rotation */
+.logo-effect-nudge {
+  animation: logo-nudge 6s ease-in-out infinite;
+}
+@keyframes logo-nudge {
+  0%, 82%, 100% {
+    transform: rotate(0deg);
+  }
+  86% {
+    transform: rotate(-10deg);
+  }
+  90% {
+    transform: rotate(10deg);
+  }
+  94% {
+    transform: rotate(-7deg);
+  }
+  98% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Gradient glow animation for search bar */
+@keyframes gradient-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-gradient-x {
+  background-size: 200% 200%;
+  animation: gradient-shift 3s ease infinite;
+}
+
+@keyframes pulse-slow {
+  0%, 100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 2s ease-in-out infinite;
+}
+
+/* Print styles for reports */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #app, .bg-slate-900, .bg-slate-800 {
+    background: white !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .glossy-card {
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  .print-container {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  table {
+    font-size: 10px !important;
+  }
+
+  th, td {
+    padding: 8px 4px !important;
+  }
+}

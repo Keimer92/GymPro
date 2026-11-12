@@ -1,0 +1,436 @@
+import type { DateText } from "./types";
+
+export type Theme = "light" | "dark";
+export type LogoEffect = "sheen" | "gradient" | "ring" | "float" | "none" | "nudge";
+export type NavigationMode = "sidebar" | "tabs";
+export type SensorMode = "attendance" | "enrollment" | "identification";
+export type WhatsappStatus = "disconnected" | "connecting" | "connected" | "qr";
+
+export interface SessionUser {
+    id: string;
+    username: string;
+    full_name: string;
+    role: string;
+    photo_url?: string;
+    permissions: string[];
+}
+
+export interface ReceiptSettings {
+    gymName: string;
+    address: string;
+    phone: string;
+    headerText: string;
+    footerText: string;
+}
+
+export interface Notification {
+    id: string;
+    title: string;
+    message: string;
+    type: "warning" | "error" | "success" | "info";
+    timestamp: string;
+    read: boolean;
+}
+
+/** Espejo de services.CloudStatus: la credencial vive en la BD, nunca aquí. */
+export interface CloudStatus {
+    configured: boolean;
+    workerUrl: string;
+    deviceId: string;
+    lastSync: string | null;
+    lastPushSync: string | null;
+    pendingRows: number;
+    pendingDeletes: number;
+    brake: string;
+    tables: string[];
+}
+
+export const emptyCloudStatus = (): CloudStatus => ({
+    configured: false,
+    workerUrl: "",
+    deviceId: "",
+    lastSync: null,
+    lastPushSync: null,
+    pendingRows: 0,
+    pendingDeletes: 0,
+    brake: "",
+    tables: [],
+});
+
+export interface WhatsAppLog {
+    id: string;
+    type: "payment" | "reminder" | "test" | "other";
+    recipientName: string;
+    phoneNumber: string;
+    status: "success" | "error";
+    errorMessage?: string;
+    messageText?: string;
+    timestamp: string;
+}
+
+const STORAGE_KEY = "app-storage";
+
+const defaultReminderMessage =
+    "¡Hola {memberName}! 👋\n\nTu membresía *{planName}* está por vencer {daysText} 📅\n\n📆 Fecha: *{expiryDate}*\n\n💪 ¡No pares tu rutina! Renueva pronto y sigue enjoying your progress.\n\n¡Te esperamos en el gimnasio! 🏋️";
+
+const clamp255 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+
+const parseHex = (h: string) => {
+    const c = h.replace("#", "");
+    const n = c.length === 3 ? c.split("").map((x) => x + x).join("") : c;
+    return {
+        r: parseInt(n.substring(0, 2), 16),
+        g: parseInt(n.substring(2, 4), 16),
+        b: parseInt(n.substring(4, 6), 16),
+    };
+};
+
+const toHex = (r: number, g: number, b: number) =>
+    "#" +
+    clamp255(r).toString(16).padStart(2, "0") +
+    clamp255(g).toString(16).padStart(2, "0") +
+    clamp255(b).toString(16).padStart(2, "0");
+
+const adjust = (v: number, amt: number) => clamp255(v + amt);
+
+export function setAccentCSSVars(hex: string) {
+    if (typeof document === "undefined" || !hex) return;
+    const { r, g, b } = parseHex(hex);
+    const root = document.documentElement;
+    root.style.setProperty("--accent-400", toHex(adjust(r, 24), adjust(g, 24), adjust(b, 24)));
+    root.style.setProperty("--accent-500", hex);
+    root.style.setProperty("--accent-600", toHex(adjust(r, -26), adjust(g, -26), adjust(b, -26)));
+}
+
+const getInitialTheme = (): Theme => {
+    if (typeof window !== "undefined") {
+        const storedTheme = localStorage.getItem("theme");
+        if (storedTheme === "light" || storedTheme === "dark") return storedTheme;
+        if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+    }
+    return "dark";
+};
+
+/** Espejo de useAppStore (zustand+persist): mismos campos, misma clave y mismo partialize. */
+class AppStore {
+    hasHydrated = $state(false);
+
+    isSidebarOpen = $state(true);
+    sidebarWidth = $state(280);
+    appName = $state("Malpaisillo Gym");
+    title = $state("Dashboard");
+
+    theme = $state<Theme>(getInitialTheme());
+    logo = $state<string | null>(null);
+    logoEffect = $state<LogoEffect>("sheen");
+    accentColor = $state("#ef4444");
+    receiptSettings = $state<ReceiptSettings>({
+        gymName: "MALPAISILLO GYM",
+        address: "Ferreteria Narvaez 2C. al Oeste.",
+        phone: "Tel.: 8624 - 2306",
+        headerText: "Recibo",
+        footerText: "¡Gracias por tu Preferencia!",
+    });
+
+    user = $state<SessionUser | null>(null);
+    refreshTrigger = $state(0);
+
+    isSyncing = $state(false);
+    syncPaused = $state(false);
+
+    sensorMode = $state<SensorMode>("attendance");
+    defaultPrinter = $state<string | null>(null);
+    notifications = $state<Notification[]>([]);
+
+    /** Estado de la nube leído del backend (`CloudService.GetStatus`). */
+    cloudStatus = $state<CloudStatus>(emptyCloudStatus());
+    /** Sólo apaga el tick de fondo; la conexión en sí vive en la BD. */
+    cloudEnabled = $state(true);
+
+    navigationMode = $state<NavigationMode>("tabs");
+
+    whatsappEnabled = $state(true);
+    whatsappConfig = $state({ apiUrl: "", instance: "GymPro", token: "" });
+    whatsappStatus = $state<WhatsappStatus>("disconnected");
+    whatsappMessage = $state("");
+    whatsappQr = $state<string | null>(null);
+    whatsappClientInfo = $state<string | null>(null);
+    whatsappDisplayName = $state("");
+    sendPaymentConfirmation = $state(true);
+    sendExpirationReminder = $state(true);
+    reminderMessage = $state(defaultReminderMessage);
+    lastReminderCheckDate = $state<string | null>(null);
+    whatsappHistory = $state<WhatsAppLog[]>([]);
+
+    fingerprintSteps = $state(4);
+
+    toggleSidebar() {
+        this.isSidebarOpen = !this.isSidebarOpen;
+    }
+
+    setSidebarWidth(width: number) {
+        this.sidebarWidth = width;
+        this.persist();
+    }
+
+    setAppName(name: string) {
+        this.appName = name;
+    }
+
+    setTitle(title: string) {
+        this.title = title;
+    }
+
+    setTheme(theme: Theme) {
+        this.theme = theme;
+        if (typeof document !== "undefined") {
+            document.documentElement.classList.toggle("dark", theme === "dark");
+        }
+        this.persist();
+    }
+
+    toggleTheme() {
+        this.setTheme(this.theme === "dark" ? "light" : "dark");
+    }
+
+    setLogo(logo: string | null) {
+        this.logo = logo;
+        this.persist();
+    }
+
+    setLogoEffect(effect: LogoEffect) {
+        this.logoEffect = effect;
+        this.persist();
+    }
+
+    setAccentColor(hex: string) {
+        this.accentColor = hex;
+        setAccentCSSVars(hex);
+        this.persist();
+    }
+
+    setReceiptSettings(settings: ReceiptSettings) {
+        this.receiptSettings = settings;
+        this.persist();
+    }
+
+    login(user: SessionUser) {
+        this.user = user;
+    }
+
+    logout() {
+        this.user = null;
+    }
+
+    triggerRefresh() {
+        this.refreshTrigger = Date.now();
+    }
+
+    setIsSyncing(isSyncing: boolean) {
+        this.isSyncing = isSyncing;
+    }
+
+    setSyncPaused(paused: boolean) {
+        this.syncPaused = paused;
+    }
+
+    setSensorMode(mode: SensorMode) {
+        this.sensorMode = mode;
+    }
+
+    setDefaultPrinter(printer: string | null) {
+        this.defaultPrinter = printer;
+        this.persist();
+    }
+
+    addNotification(notification: Omit<Notification, "id" | "read" | "timestamp">) {
+        this.notifications = [
+            {
+                ...notification,
+                id: Math.random().toString(36).substring(7),
+                read: false,
+                timestamp: new Date().toISOString(),
+            },
+            ...this.notifications,
+        ].slice(0, 50);
+        this.persist();
+    }
+
+    markAsRead(id: string) {
+        this.notifications = this.notifications.map((n) => (n.id === id ? { ...n, read: true } : n));
+        this.persist();
+    }
+
+    clearNotifications() {
+        this.notifications = [];
+        this.persist();
+    }
+
+    setCloudStatus(status: CloudStatus) {
+        this.cloudStatus = status;
+    }
+
+    setCloudEnabled(enabled: boolean) {
+        this.cloudEnabled = enabled;
+        this.persist();
+    }
+
+    setNavigationMode(mode: NavigationMode) {
+        this.navigationMode = mode;
+        this.persist();
+    }
+
+    setWhatsappEnabled(enabled: boolean) {
+        this.whatsappEnabled = enabled;
+        this.persist();
+    }
+
+    setWhatsappConfig(config: Partial<{ apiUrl: string; instance: string; token: string }>) {
+        this.whatsappConfig = { ...this.whatsappConfig, ...config };
+        this.persist();
+    }
+
+    setWhatsappStatus(status: WhatsappStatus) {
+        this.whatsappStatus = status;
+    }
+
+    setWhatsappMessage(message: string) {
+        this.whatsappMessage = message;
+    }
+
+    setWhatsappQr(qr: string | null) {
+        this.whatsappQr = qr;
+        this.persist();
+    }
+
+    setWhatsappClientInfo(info: string | null) {
+        this.whatsappClientInfo = info;
+        this.persist();
+    }
+
+    setWhatsappDisplayName(name: string) {
+        this.whatsappDisplayName = name;
+        this.persist();
+    }
+
+    setSendPaymentConfirmation(enabled: boolean) {
+        this.sendPaymentConfirmation = enabled;
+        this.persist();
+    }
+
+    setSendExpirationReminder(enabled: boolean) {
+        this.sendExpirationReminder = enabled;
+        this.persist();
+    }
+
+    setReminderMessage(message: string) {
+        this.reminderMessage = message;
+        this.persist();
+    }
+
+    setLastReminderCheckDate(date: string) {
+        this.lastReminderCheckDate = date;
+        this.persist();
+    }
+
+    addWhatsappLog(log: Omit<WhatsAppLog, "id" | "timestamp">) {
+        this.whatsappHistory = [
+            {
+                ...log,
+                id: Math.random().toString(36).substring(7),
+                timestamp: new Date().toISOString(),
+            },
+            ...this.whatsappHistory,
+        ].slice(0, 100);
+        this.persist();
+    }
+
+    clearWhatsappHistory() {
+        this.whatsappHistory = [];
+        this.persist();
+    }
+
+    setFingerprintSteps(steps: number) {
+        this.fingerprintSteps = steps;
+        this.persist();
+    }
+
+    persist() {
+        if (typeof window === "undefined") return;
+        const state = {
+            theme: this.theme,
+            user: this.user,
+            logo: this.logo,
+            logoEffect: this.logoEffect || "sheen",
+            receiptSettings: this.receiptSettings,
+            accentColor: this.accentColor,
+            defaultPrinter: this.defaultPrinter,
+            sidebarWidth: this.sidebarWidth,
+            notifications: this.notifications,
+            cloudEnabled: this.cloudEnabled,
+            navigationMode: this.navigationMode || "tabs",
+            whatsappEnabled: this.whatsappEnabled,
+            whatsappConfig: this.whatsappConfig,
+            whatsappQr: this.whatsappQr,
+            whatsappClientInfo: this.whatsappClientInfo,
+            whatsappDisplayName: this.whatsappDisplayName,
+            sendPaymentConfirmation: this.sendPaymentConfirmation,
+            sendExpirationReminder: this.sendExpirationReminder,
+            reminderMessage: this.reminderMessage,
+            lastReminderCheckDate: this.lastReminderCheckDate,
+            whatsappHistory: this.whatsappHistory,
+            fingerprintSteps: this.fingerprintSteps || 4,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 0 }));
+    }
+
+    /** Equivalente a onRehydrateStorage: repara el interruptor de nube y aplica el accent. */
+    hydrate() {
+        const raw = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+        if (raw) {
+            try {
+                const parsed = JSON.parse(raw) as { state?: Record<string, unknown> };
+                const s = parsed.state ?? {};
+                const assign = <K extends keyof AppStore>(key: K, value?: unknown) => {
+                    if (value !== undefined && value !== null) (this as any)[key] = value;
+                };
+                assign("theme", s.theme as Theme | undefined);
+                assign("user", s.user as SessionUser | undefined);
+                assign("logo", s.logo as string | undefined);
+                assign("logoEffect", (s.logoEffect as LogoEffect | undefined) ?? "sheen");
+                assign("receiptSettings", s.receiptSettings as ReceiptSettings | undefined);
+                assign("accentColor", s.accentColor as string | undefined);
+                assign("defaultPrinter", s.defaultPrinter as string | undefined);
+                assign("sidebarWidth", s.sidebarWidth as number | undefined);
+                assign("notifications", s.notifications as Notification[] | undefined);
+                assign("navigationMode", (s.navigationMode as NavigationMode | undefined) ?? "tabs");
+                assign("whatsappEnabled", s.whatsappEnabled as boolean | undefined);
+                assign("whatsappConfig", s.whatsappConfig as AppStore["whatsappConfig"] | undefined);
+                assign("whatsappQr", s.whatsappQr as string | undefined);
+                assign("whatsappClientInfo", s.whatsappClientInfo as string | undefined);
+                assign("whatsappDisplayName", s.whatsappDisplayName as string | undefined);
+                assign("sendPaymentConfirmation", s.sendPaymentConfirmation as boolean | undefined);
+                assign("sendExpirationReminder", s.sendExpirationReminder as boolean | undefined);
+                assign("reminderMessage", s.reminderMessage as string | undefined);
+                assign("lastReminderCheckDate", s.lastReminderCheckDate as string | undefined);
+                assign("whatsappHistory", s.whatsappHistory as WhatsAppLog[] | undefined);
+                assign("fingerprintSteps", (s.fingerprintSteps as number | undefined) ?? 4);
+
+                this.cloudEnabled = (s.cloudEnabled as boolean | undefined) ?? true;
+            } catch (error) {
+                console.warn("⚠️ AppStore: no se pudo hidratar el almacenamiento:", error);
+            }
+        }
+
+        if (typeof document !== "undefined") {
+            document.documentElement.classList.toggle("dark", this.theme === "dark");
+            if (this.accentColor) setAccentCSSVars(this.accentColor);
+        }
+        this.hasHydrated = true;
+    }
+}
+
+export const app = new AppStore();
+app.hydrate();
+
+export type { DateText };

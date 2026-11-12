@@ -1,0 +1,64 @@
+# ============================================
+# .gitignore para Go + Wails v3
+# ============================================
+
+# --- Binarios generados ---
+bin/
+/gympro.exe
+
+# --- Archivos locales no necesarios para compilar ---
+/Fingerprint + Thernal Printer Driver.rar
+/resources/whatsapp-engine-bundle.bak-*/
+
+# --- Firma de Android (keystore + contrasenas: NO subir) ---
+android-signing/
+keystore-backups/
+
+# --- Node.js / frontend ---
+frontend/node_modules/
+frontend/dist/
+frontend/bindings/
+
+# --- Android (generado por 'wails3 update build-assets') ---
+build/android/app/build/
+build/android/.gradle/
+build/android/app/src/main/jniLibs/
+build/android/app/src/main/assets/
+build/android/overlay.json
+build/android/local.properties
+build/android/gen/
+*.apk
+*.aab
+
+# --- Go ---
+*.syso
+*.test
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# --- Environment ---
+.env
+.env.example
+.env.local
+.env.*.local
+
+# --- Logs ---
+*.log
+
+# --- Windows ---
+$RECYCLE.BIN/
+ehthumbs.db
+*.lnk
