@@ -266,8 +266,9 @@ func (s *Supervisor) run(generation uint64, runDone chan struct{}) {
 	if s.generation == generation {
 		s.cmd = nil
 		s.stdin = nil
+		shouldEmitDisconnected := !s.closed
 		s.mu.Unlock()
-		if !s.closed {
+		if shouldEmitDisconnected {
 			s.sendStatus("disconnected", "Motor apagado")
 		}
 		return
