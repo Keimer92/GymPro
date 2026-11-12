@@ -114,8 +114,8 @@
         <p class="mt-8 text-slate-300 text-sm font-medium animate-pulse">{message}</p>
     </div>
 {:else}
-    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-4">
-        <div class="w-full max-w-md">
+    <div class="h-screen overflow-y-auto flex flex-col items-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-4">
+        <div class="w-full max-w-md my-auto">
             <!-- Brand Header -->
             <div class="text-center mb-8">
                 <div

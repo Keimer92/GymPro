@@ -241,15 +241,19 @@
     const logo = $derived(app.logo);
 </script>
 
-<div class="min-h-screen bg-[#0f172a] flex items-center justify-center p-4 relative overflow-hidden">
-    <!-- Background Decorative Elements -->
-    <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/20 rounded-full blur-[120px] animate-pulse"></div>
-    <div
-        class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[120px] animate-pulse"
-        style="animation-delay: 2s"
-    ></div>
+<div class="min-h-screen bg-[#0f172a] relative">
+    <!-- Background Decorative Elements (capa recortada para no generar scroll) -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/20 rounded-full blur-[120px] animate-pulse"></div>
+        <div
+            class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[120px] animate-pulse"
+            style="animation-delay: 2s"
+        ></div>
+    </div>
 
-    <div class="relative w-full max-w-[440px] z-10">
+    <!-- Contenido centrado y desplazable en pantallas pequeñas -->
+    <div class="relative z-10 h-screen overflow-y-auto flex flex-col items-center p-4">
+        <div class="w-full max-w-[440px] my-auto">
         <!-- Logo Section -->
         <div class="flex flex-col items-center mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
             {#if logo}
@@ -568,6 +572,7 @@
             <p class="text-slate-500 text-xs font-medium uppercase tracking-[0.2em]">
                 v1.0.0 • Developed with ❤️ for Fitness
             </p>
+        </div>
         </div>
     </div>
 </div>
