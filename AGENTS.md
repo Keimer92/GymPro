@@ -16,8 +16,8 @@ uses the NSIS package path to include both under `resources\`.
 
 ## Activación para desarrollo y pruebas
 
-En modo desarrollo, `Ctrl+Shift+K` abre el acceso de pruebas desde la pantalla
-de activación. Las credenciales locales son usuario `Keimer` y contraseña
+En modo desarrollo, `Ctrl+Shift+K` abre el acceso de pruebas desde cualquier
+pantalla. Las credenciales locales son usuario `Keimer` y contraseña
 `Keimer92`; se configuran en `frontend\.env.development.local`, archivo ignorado
 por Git. Al validar, la app guarda el bypass de prueba en `localStorage`.
 
