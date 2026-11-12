@@ -778,9 +778,9 @@
                     </button>
                 </div>
 
-                <div class="bg-slate-800 p-4 rounded-xl flex justify-center mb-4 mt-4 mx-4 overflow-x-hidden overflow-y-auto max-h-[75vh] custom-scrollbar">
-                    <!-- Scaled wrapper for visual preview -->
-                    <div style="transform: scale(0.45); transform-origin: top center; width: 550px;">
+                <div class="bg-slate-800 p-4 rounded-xl flex justify-start items-start mb-4 mt-4 mx-4 overflow-auto max-h-[75vh] custom-scrollbar">
+                    <!-- Recibo a tamaño natural: el contenedor permite scroll para verlo completo -->
+                    <div class="w-full" style="max-width: 550px; margin: 0 auto;">
                         {@render receiptView(data)}
                     </div>
                 </div>

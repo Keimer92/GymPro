@@ -75,9 +75,14 @@
 
     // --- Vista previa del recibo con zoom al pasar el mouse ---
     let zoomContainer = $state<HTMLDivElement | undefined>(undefined);
+    let cardEl = $state<HTMLDivElement | undefined>(undefined);
+    let receiptEl = $state<HTMLDivElement | undefined>(undefined);
     let isHovering = $state(false);
-    let mousePosition = $state({ x: 50, y: 50 });
-    let zoomLevel = $state(1.8);
+    let pan = $state({ x: 0, y: 0 });
+    let zoomLevel = $state(2.5); // factor de zoom relativo al hacer hover
+    let fitScale = $state(0.4); // escala de ajuste para mostrar el recibo completo
+    let receiptW = $state(550); // ancho natural del recibo
+    let receiptH = $state(0); // alto natural del recibo
 
     // --- Editor del mensaje de recordatorio (textarea simple) ---
     let reminderTextarea = $state<HTMLTextAreaElement | undefined>(undefined);
@@ -161,10 +166,14 @@
             .replace(/{daysText}/g, 'en 2 días'),
     );
 
+    // Tarjeta dimensionada al recibo ya escalado (ajuste) para que el fondo/shadow coincida.
+    const cardStyle = $derived(`width: ${receiptW * fitScale}px; height: ${receiptH * fitScale}px;`);
+
+    // Recibo escalado y desplazado (pan) dentro de la tarjeta: sin followers de layout.
     const receiptStyle = $derived(
-        `width: 550px; max-width: 100%; transform: scale(${isHovering ? zoomLevel : 1}); transform-origin: ${
-            isHovering ? `${mousePosition.x}% ${mousePosition.y}%` : 'center center'
-        };`,
+        `width: 550px; transform: translate(${pan.x}px, ${pan.y}px) scale(${
+            isHovering ? fitScale * zoomLevel : fitScale
+        }); transform-origin: top left;`,
     );
 
     // Check if we need to warn about password setup (useSearchParams en React)
@@ -192,8 +201,46 @@
         void tab;
         if (tab !== 'receipt') {
             isHovering = false;
-            mousePosition = { x: 50, y: 50 };
+            pan = { x: 0, y: 0 };
         }
+    });
+
+    // Calcula la escala de ajuste para mostrar el recibo COMPLETO dentro del contenedor.
+    function computeFit() {
+        if (!zoomContainer || !receiptEl || activeTab !== 'receipt') return;
+        const availW = zoomContainer.clientWidth - 32; // padding p-4 (16px * 2)
+        const availH = zoomContainer.clientHeight - 32;
+        const rw = receiptEl.offsetWidth || 550;
+        const rh = receiptEl.offsetHeight;
+        if (availW <= 0 || availH <= 0 || rw <= 0 || rh <= 0) return;
+        receiptW = rw;
+        receiptH = rh;
+        // Ajustar al tamaño disponible (sin agrandar más allá del tamaño natural).
+        fitScale = Math.min(availW / rw, availH / rh, 1);
+    }
+
+    // Recalcula cuando cambian los ajustes del recibo o el tamaño del contenedor.
+    $effect(() => {
+        const settings = app.receiptSettings;
+        const tab = activeTab;
+        void settings;
+        void tab;
+        if (tab === 'receipt') {
+            requestAnimationFrame(computeFit);
+        }
+    });
+
+    // Observa cambios de tamaño del recibo (carga del logo, contenido) y de la ventana.
+    $effect(() => {
+        if (!receiptEl) return;
+        const ro = new ResizeObserver(() => computeFit());
+        ro.observe(receiptEl);
+        const onResize = () => computeFit();
+        window.addEventListener('resize', onResize);
+        return () => {
+            ro.disconnect();
+            window.removeEventListener('resize', onResize);
+        };
     });
 
     $effect(() => {
@@ -366,21 +413,27 @@
     }
 
     function handleZoomMouseMove(event: MouseEvent & { currentTarget: HTMLDivElement }) {
-        if (!isHovering || !zoomContainer) return;
-
-        const rect = zoomContainer.getBoundingClientRect();
-        const x = ((event.clientX - rect.left) / rect.width) * 100;
-        const y = ((event.clientY - rect.top) / rect.height) * 100;
-
-        mousePosition = { x, y };
+        if (!isHovering || !cardEl) return;
+        const rect = cardEl.getBoundingClientRect();
+        const mx = event.clientX - rect.left;
+        const my = event.clientY - rect.top;
+        // Centrar la zona bajo el cursor dentro de la tarjeta al hacer zoom.
+        let tx = rect.width / 2 - zoomLevel * mx;
+        let ty = rect.height / 2 - zoomLevel * my;
+        // Limitar el desplazamiento para no mostrar fuera del recibo.
+        const minX = rect.width - rect.width * zoomLevel;
+        const minY = rect.height - rect.height * zoomLevel;
+        tx = Math.min(0, Math.max(minX, tx));
+        ty = Math.min(0, Math.max(minY, ty));
+        pan = { x: tx, y: ty };
     }
 
     function handleZoomIn() {
-        zoomLevel = Math.min(zoomLevel + 0.25, 3);
+        zoomLevel = Math.min(zoomLevel + 0.5, 5);
     }
 
     function handleZoomOut() {
-        zoomLevel = Math.max(zoomLevel - 0.25, 1);
+        zoomLevel = Math.max(zoomLevel - 0.5, 1);
     }
 
     /**
@@ -1146,7 +1199,7 @@
                                             <ZoomOut size={16} />
                                         </button>
                                         <span class="text-xs font-medium text-slate-500 dark:text-slate-400 min-w-[44px] text-center">
-                                            {Math.round(zoomLevel * 100)}%
+                                            {zoomLevel.toFixed(1)}×
                                         </span>
                                         <button
                                             type="button"
@@ -1167,15 +1220,18 @@
                                     <span class="sm:hidden">Toca y mantén para hacer zoom</span>
                                 </p>
 
-                                <!-- Contenedor del recibo - altura fija con scroll -->
+                                <!-- Contenedor del recibo - altura fija -->
                                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                                 <div
                                     bind:this={zoomContainer}
-                                    class="relative bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 p-4 rounded-2xl border border-slate-300 dark:border-slate-700 overflow-auto custom-scrollbar shadow-inner"
+                                    class="relative flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 p-4 rounded-2xl border border-slate-300 dark:border-slate-700 overflow-hidden custom-scrollbar shadow-inner"
                                     style="height: 450px"
                                     onmousemove={handleZoomMouseMove}
                                     onmouseenter={() => (isHovering = true)}
-                                    onmouseleave={() => (isHovering = false)}
+                                    onmouseleave={() => {
+                                        isHovering = false;
+                                        pan = { x: 0, y: 0 };
+                                    }}
                                 >
                                     <!-- Fondo con patrón -->
                                     <div
@@ -1183,12 +1239,20 @@
                                         style="background-image: radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0); background-size: 20px 20px;"
                                     ></div>
 
-                                    <!-- Contenedor del recibo con transformación - tamaño natural -->
+                                    <!-- Tarjeta dimensionada al recibo ya escalado (ajuste) -->
                                     <div
-                                        class="relative mx-auto transition-transform duration-150 ease-out shadow-2xl bg-white rounded-sm"
-                                        style={receiptStyle}
+                                        bind:this={cardEl}
+                                        class="relative bg-white rounded-sm shadow-2xl overflow-hidden"
+                                        style={cardStyle}
                                     >
-                                        <Receipt logo={app.logo} settings={receiptForm} />
+                                        <!-- Recibo escalado dentro de la tarjeta: zoom + paneo al hover -->
+                                        <div
+                                            bind:this={receiptEl}
+                                            class="absolute left-0 top-0 transition-transform duration-150 ease-out will-change-transform"
+                                            style={receiptStyle}
+                                        >
+                                            <Receipt logo={app.logo} settings={receiptForm} />
+                                        </div>
                                     </div>
 
                                     <!-- Indicador de zoom cuando el mouse está sobre el recibo -->

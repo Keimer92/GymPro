@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"gympro/internal/appcfg"
 	"gympro/internal/models"
@@ -30,7 +31,9 @@ type Supervisor struct {
 	cmd        *exec.Cmd
 	stdin      io.WriteCloser
 	starting   bool
+	closed     bool
 	generation uint64
+	runDone    chan struct{}
 
 	writeMu sync.Mutex
 
@@ -104,6 +107,11 @@ func (s *Supervisor) Start(force *bool) {
 	waTrace("Iniciando motor de WhatsApp (Modo Sidecar)...")
 
 	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		waLog("Start ignored: WhatsApp supervisor is shutting down")
+		return
+	}
 	if isForce {
 		if s.cmd != nil && s.cmd.Process != nil {
 			_ = s.cmd.Process.Kill()
@@ -140,12 +148,29 @@ func (s *Supervisor) Start(force *bool) {
 	}
 	s.starting = true
 	generation := s.generation
+	runDone := make(chan struct{})
+	s.runDone = runDone
 	s.mu.Unlock()
 
-	go s.run(generation)
+	go s.run(generation, runDone)
 }
 
-func (s *Supervisor) run(generation uint64) {
+func (s *Supervisor) run(generation uint64, runDone chan struct{}) {
+	defer func() {
+		s.mu.Lock()
+		if s.generation == generation {
+			s.starting = false
+		}
+		if s.runDone == runDone {
+			s.runDone = nil
+		}
+		s.mu.Unlock()
+		close(runDone)
+	}()
+
+	if !s.isCurrent(generation) {
+		return
+	}
 	s.sendStatus("connecting", "🚀 Iniciando motor (Bundle)...")
 
 	bundle := findFirst(
@@ -156,8 +181,7 @@ func (s *Supervisor) run(generation uint64) {
 		errMsg := "❌ No se encontró el bundle del motor"
 		waCritical("%s", errMsg)
 		waLog("ERROR: " + errMsg)
-		s.clearStarting()
-		s.sendStatus("error", errMsg)
+		s.failStart(generation, errMsg)
 		return
 	}
 	node := findFirst(
@@ -172,8 +196,7 @@ func (s *Supervisor) run(generation uint64) {
 		errMsg := "❌ Error al preparar el sidecar de Node: no se encontró node.exe"
 		waCritical("%s", errMsg)
 		waLog("ERROR: " + errMsg)
-		s.clearStarting()
-		s.sendStatus("error", errMsg)
+		s.failStart(generation, errMsg)
 		return
 	}
 
@@ -185,11 +208,18 @@ func (s *Supervisor) run(generation uint64) {
 
 	cmd, stdin, stdout, stderr, err := startEngine(node, bundle, appData)
 	if err != nil {
-		s.failStart("❌ Error al lanzar el sidecar de Node: " + err.Error())
+		s.failStart(generation, "❌ Error al lanzar el sidecar de Node: "+err.Error())
 		return
 	}
 
 	s.mu.Lock()
+	if s.closed || s.generation != generation {
+		s.mu.Unlock()
+		_ = stdin.Close()
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return
+	}
 	s.cmd = cmd
 	s.stdin = stdin
 	s.starting = false
@@ -197,22 +227,31 @@ func (s *Supervisor) run(generation uint64) {
 
 	waLog("Sidecar de Node lanzado correctamente")
 
-	readLines(stdout, func(line string) {
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" {
-			return
-		}
-		s.handleMotorLine(trimmed)
-	})
-	readLines(stderr, func(line string) {
-		trimmed := strings.TrimSpace(line)
-		if trimmed != "" {
-			waLog("STDERR: " + trimmed)
-		}
-		fmt.Fprintf(os.Stderr, "WA_SIDECAR_ERR: %s\n", trimmed)
-	})
+	var streams sync.WaitGroup
+	streams.Add(2)
+	go func() {
+		defer streams.Done()
+		readLines(stdout, func(line string) {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == "" {
+				return
+			}
+			s.handleMotorLine(trimmed)
+		})
+	}()
+	go func() {
+		defer streams.Done()
+		readLines(stderr, func(line string) {
+			trimmed := strings.TrimSpace(line)
+			if trimmed != "" {
+				waLog("STDERR: " + trimmed)
+			}
+			fmt.Fprintf(os.Stderr, "WA_SIDECAR_ERR: %s\n", trimmed)
+		})
+	}()
 
 	err = cmd.Wait()
+	streams.Wait()
 	code := -1
 	if cmd.ProcessState != nil {
 		code = cmd.ProcessState.ExitCode()
@@ -228,10 +267,18 @@ func (s *Supervisor) run(generation uint64) {
 		s.cmd = nil
 		s.stdin = nil
 		s.mu.Unlock()
-		s.sendStatus("disconnected", "Motor apagado")
+		if !s.closed {
+			s.sendStatus("disconnected", "Motor apagado")
+		}
 		return
 	}
 	s.mu.Unlock()
+}
+
+func (s *Supervisor) isCurrent(generation uint64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.closed && s.generation == generation
 }
 
 func isExpectedTermination(err error) bool {
@@ -239,17 +286,72 @@ func isExpectedTermination(err error) bool {
 	return errors.As(err, &exitErr)
 }
 
-func (s *Supervisor) clearStarting() {
-	s.mu.Lock()
-	s.starting = false
-	s.mu.Unlock()
-}
-
-func (s *Supervisor) failStart(message string) {
+func (s *Supervisor) failStart(generation uint64, message string) {
 	waCritical("%s", message)
 	waLog("ERROR: " + message)
-	s.clearStarting()
-	s.sendStatus("error", message)
+	if s.isCurrent(generation) {
+		s.sendStatus("error", message)
+	}
+}
+
+// Shutdown solicita el cierre graceful del sidecar y termina el proceso si no
+// responde dentro del plazo. Se invoca al cerrar la aplicación Wails.
+func (s *Supervisor) Shutdown() error {
+	s.mu.Lock()
+	if s.closed {
+		done := s.runDone
+		s.mu.Unlock()
+		if done != nil {
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				return errors.New("timeout esperando el cierre del motor de WhatsApp")
+			}
+		}
+		return nil
+	}
+	s.closed = true
+	s.generation++
+	cmd, stdin, done := s.cmd, s.stdin, s.runDone
+	s.cmd = nil
+	s.stdin = nil
+	s.starting = false
+	s.mu.Unlock()
+
+	if stdin != nil {
+		s.writeMu.Lock()
+		_, writeErr := io.WriteString(stdin, "{\"type\":\"shutdown\"}\n")
+		closeErr := stdin.Close()
+		s.writeMu.Unlock()
+		if writeErr != nil {
+			waLog("No se pudo enviar shutdown al motor: " + writeErr.Error())
+		}
+		if closeErr != nil {
+			waLog("No se pudo cerrar stdin del motor: " + closeErr.Error())
+		}
+	}
+
+	if done == nil {
+		return nil
+	}
+	timer := time.NewTimer(5 * time.Second)
+	defer timer.Stop()
+	select {
+	case <-done:
+		return nil
+	case <-timer.C:
+		if cmd != nil && cmd.Process != nil {
+			if err := cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+				return fmt.Errorf("no se pudo terminar el motor de WhatsApp: %w", err)
+			}
+		}
+		select {
+		case <-done:
+			return nil
+		case <-time.After(2 * time.Second):
+			return errors.New("timeout esperando el cierre del motor de WhatsApp")
+		}
+	}
 }
 
 // readLines escanea un stream de lado del motor. El búfer se amplía porque las

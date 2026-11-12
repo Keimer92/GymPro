@@ -20,6 +20,10 @@ func (s *WhatsappService) StartWhatsApp(force *bool) error {
 	return nil
 }
 
+func (s *WhatsappService) ServiceShutdown() error {
+	return s.sup.Shutdown()
+}
+
 func (s *WhatsappService) LogoutWhatsApp() error {
 	return s.sup.Logout()
 }
