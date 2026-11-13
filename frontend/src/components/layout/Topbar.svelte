@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { push } from 'svelte-spa-router';
+    import { push, router } from 'svelte-spa-router';
     import {
         Bell,
         User,
@@ -123,6 +123,7 @@
             await Window.SetSize(w, h);
             await Window.Center();
             currentWinSize = { width: w, height: h };
+            showResolutionMenu = false;
         } catch (e) {
             console.error('No se pudo redimensionar la ventana:', e);
             toast.error('No se pudo redimensionar la ventana');
@@ -145,6 +146,25 @@
     const currentResolutionLabel = $derived.by(() => {
         if (!currentWinSize) return 'Resolución';
         return `${currentWinSize.width} × ${currentWinSize.height}`;
+    });
+
+    function closeTopbarMenus() {
+        showAccentMenu = false;
+        showLogoEffectMenu = false;
+        showNotifications = false;
+        showWhatsappHistory = false;
+        showUserMenu = false;
+        showSyncHistory = false;
+        showLogoutConfirm = false;
+        showUserSwitcher = false;
+        showGdMenu = false;
+        showResolutionMenu = false;
+    }
+
+    // Los desplegables del topbar no deben sobrevivir a un cambio de página.
+    $effect(() => {
+        void router.location;
+        closeTopbarMenus();
     });
 
     // ---- WhatsApp ----
