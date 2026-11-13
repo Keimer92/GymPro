@@ -970,26 +970,10 @@
                 </div>
             </div>
         {/if}
-    </div>
 
-    <div class="topbar-brand flex items-center justify-center gap-2 md:gap-3 min-w-0">
-        <div class="logo-badge p-1 rounded-md flex-shrink-0">
-            <img src={app.logo || '/logo.png'} alt="" class="logo-img h-12 w-12 object-contain" />
-        </div>
-        <div class="topbar-brand-copy min-w-0">
-            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                <span>GymPro</span>
-                <span aria-hidden="true">/</span>
-                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">{app.title}</span>
-            </div>
-            <p class="hidden md:block text-[11px] text-slate-500 dark:text-slate-400 truncate">{app.appName || 'GymPro'}</p>
-        </div>
-    </div>
-
-    <div class="flex items-center gap-2 md:gap-3 lg:gap-4">
         {#if isDev}
             <!-- Selector de resolución (solo desarrollo) -->
-            <div class="relative">
+            <div class="relative shrink-0">
                 <button
                     type="button"
                     onclick={() => {
@@ -1046,7 +1030,23 @@
                 {/if}
             </div>
         {/if}
+    </div>
 
+    <div class="topbar-brand flex items-center justify-center gap-2 md:gap-3 min-w-0">
+        <div class="logo-badge p-1 rounded-md flex-shrink-0">
+            <img src={app.logo || '/logo.png'} alt="" class="logo-img h-12 w-12 object-contain" />
+        </div>
+        <div class="topbar-brand-copy min-w-0">
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>GymPro</span>
+                <span aria-hidden="true">/</span>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">{app.title}</span>
+            </div>
+            <p class="hidden md:block text-[11px] text-slate-500 dark:text-slate-400 truncate">{app.appName || 'GymPro'}</p>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-2 md:gap-3 lg:gap-4">
         <!-- WhatsApp Status and History Indicator -->
         <div class="relative">
             <!-- svelte-ignore a11y_click_events_have_key_events -->
