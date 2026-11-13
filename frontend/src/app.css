@@ -960,7 +960,7 @@ input[type="date"]:focus {
 
 .topbar-brand {
   position: absolute;
-  left: 50%;
+  left: calc(50vw - var(--sidebar-offset, 0px));
   top: 50%;
   z-index: 1;
   max-width: min(36vw, 420px);
@@ -973,7 +973,7 @@ input[type="date"]:focus {
 }
 
 .topbar-brand .logo-badge {
-  background: var(--app-surface);
+  background: #ffffff;
   opacity: 1;
 }
 
@@ -1210,6 +1210,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator {
   }
 
   .topbar-brand {
+    left: 50vw;
     max-width: 48px;
   }
 

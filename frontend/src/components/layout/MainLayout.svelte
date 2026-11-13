@@ -195,7 +195,10 @@
     });
 </script>
 
-<div class="flex h-screen glossy-app overflow-hidden font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300 print:h-auto print:overflow-visible">
+<div
+    class="flex h-screen glossy-app overflow-hidden font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300 print:h-auto print:overflow-visible"
+    style="--sidebar-offset: {app.navigationMode === 'sidebar' ? (app.isSidebarOpen ? '244px' : '64px') : '0px'}"
+>
     {#if app.navigationMode === 'sidebar'}
         {#if app.isSidebarOpen}
             <button
