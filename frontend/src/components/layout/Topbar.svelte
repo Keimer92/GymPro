@@ -1015,7 +1015,7 @@
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
                     <!-- svelte-ignore a11y_no_static_element_interactions -->
                     <div class="fixed inset-0 z-10" onclick={() => (showResolutionMenu = false)}></div>
-                    <div class="absolute right-0 top-full mt-2 w-56 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                    <div class="absolute left-0 top-full mt-2 w-56 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-150 origin-top-left">
                         <div class="px-3 py-2 border-b border-slate-800">
                             <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Resolución · dev</p>
                         </div>
