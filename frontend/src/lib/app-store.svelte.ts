@@ -168,6 +168,9 @@ class AppStore {
     whatsappQr = $state<string | null>(null);
     whatsappClientInfo = $state<string | null>(null);
     whatsappDisplayName = $state("");
+    // Aviso de sesión corrupta (Bad MAC / fallo de descifrado). El motor puede
+    // seguir "connected" pero inservible para enviar: esto lo hace visible.
+    whatsappSessionError = $state<string | null>(null);
     sendPaymentConfirmation = $state(true);
     sendExpirationReminder = $state(true);
     reminderMessage = $state(defaultReminderMessage);
@@ -325,6 +328,10 @@ class AppStore {
     setWhatsappClientInfo(info: string | null) {
         this.whatsappClientInfo = info;
         this.persist();
+    }
+
+    setWhatsappSessionError(message: string | null) {
+        this.whatsappSessionError = message;
     }
 
     setWhatsappDisplayName(name: string) {

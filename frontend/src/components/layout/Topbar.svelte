@@ -24,6 +24,7 @@
         Monitor,
         ChevronDown,
         WifiOff,
+        TriangleAlert,
     } from 'lucide-svelte';
     import { WhatsAppIcon, GoogleDriveIcon, CloudflareIcon } from '../BrandIcons';
     import { toast } from 'svelte-sonner';
@@ -1113,9 +1114,11 @@
                     showGdMenu = false;
                     showLogoEffectMenu = false;
                 }}
-                title={!connectivity.online
-                    ? 'Sin conexión a internet'
-                    : app.whatsappMessage || 'Historial de WhatsApp'}
+                title={app.whatsappSessionError
+                    ? 'WhatsApp: sesión corrupta, reescanear el QR'
+                    : !connectivity.online
+                      ? 'Sin conexión a internet'
+                      : app.whatsappMessage || 'Historial de WhatsApp'}
             >
                 <div class="relative">
                     <WhatsAppIcon
@@ -1130,23 +1133,27 @@
                     />
                     <!-- Status Dot -->
                     <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                        <span
-                            class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {app.whatsappStatus ===
-                            'connected'
-                                ? 'bg-emerald-400'
-                                : app.whatsappStatus === 'connecting'
-                                  ? 'bg-amber-400'
-                                  : app.whatsappStatus === 'qr'
-                                    ? 'bg-indigo-400'
-                                    : 'bg-slate-500'}"></span>
-                        <span
-                            class="relative inline-flex rounded-full h-2.5 w-2.5 {app.whatsappStatus === 'connected'
-                                ? 'bg-emerald-500'
-                                : app.whatsappStatus === 'connecting'
-                                  ? 'bg-amber-500'
-                                  : app.whatsappStatus === 'qr'
-                                    ? 'bg-indigo-500'
-                                    : 'bg-slate-600'}"></span>
+                        {#if app.whatsappSessionError}
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                        {:else}
+                            <span
+                                class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {app.whatsappStatus ===
+                                'connected'
+                                    ? 'bg-emerald-400'
+                                    : app.whatsappStatus === 'connecting'
+                                      ? 'bg-amber-400'
+                                      : app.whatsappStatus === 'qr'
+                                        ? 'bg-indigo-400'
+                                        : 'bg-slate-500'}"></span>
+                            <span
+                                class="relative inline-flex rounded-full h-2.5 w-2.5 {app.whatsappStatus === 'connected'
+                                    ? 'bg-emerald-500'
+                                    : app.whatsappStatus === 'connecting'
+                                      ? 'bg-amber-500'
+                                      : app.whatsappStatus === 'qr'
+                                        ? 'bg-indigo-500'
+                                        : 'bg-slate-600'}"></span>
+                        {/if}
                     </span>
                 </div>
             </div>
@@ -1177,6 +1184,21 @@
                     </div>
 
                     <div class="max-h-[600px] overflow-y-auto custom-scrollbar">
+                        <!-- Aviso de sesión corrupta: puede estar "connected" pero inservible -->
+                        {#if app.whatsappSessionError}
+                            <div class="p-4 space-y-3">
+                                <div class="flex items-start gap-2 rounded-lg bg-red-500/10 border border-red-500/30 px-3 py-2.5 text-[11px] text-red-300">
+                                    <TriangleAlert size={15} class="shrink-0 mt-0.5" />
+                                    <div class="space-y-1.5">
+                                        <p class="font-bold">{app.whatsappSessionError}</p>
+                                        <p class="text-red-300/80">
+                                            Mientras esté corrupta, los recibos y mensajes se aceptan pero
+                                            expiran sin entregarse. Reescanear el QR restablece el envío.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        {/if}
                         <!-- Disconnected State - QR Code & Instructions -->
                         {#if app.whatsappStatus !== 'connected'}
                             <div class="p-4 space-y-4">

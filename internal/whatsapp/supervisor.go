@@ -39,6 +39,11 @@ type Supervisor struct {
 
 	lastMu sync.Mutex
 	last   *models.WhatsappStatus
+
+	// lastSessionErr limita la frecuencia del aviso de sesión corrupta para no
+	// inundar el frontend con un evento por cada línea de "Bad MAC".
+	lastSessionErrMu sync.Mutex
+	lastSessionErr   time.Time
 }
 
 func New(emit Emit) *Supervisor {
@@ -95,6 +100,36 @@ func (s *Supervisor) sendStatus(status, message string) {
 func (s *Supervisor) emitOutbound(payload map[string]any) {
 	if s.emit != nil {
 		s.emit("whatsapp-outbound-message", payload)
+	}
+}
+
+// isSessionCorruption reconoce los errores que indican una sesión de WhatsApp
+// corrupta/inválida: fallos de descifrado Signal (Bad MAC) por claves que ya no
+// coinciden con el servidor. Suelen venir por STDERR del motor (Baileys).
+func isSessionCorruption(line string) bool {
+	lower := strings.ToLower(line)
+	return strings.Contains(lower, "bad mac") ||
+		strings.Contains(lower, "failed to decrypt") ||
+		strings.Contains(lower, "session error") ||
+		strings.Contains(lower, "no sessions found to decrypt") ||
+		strings.Contains(lower, "invalid signal")
+}
+
+// emitSessionCorrupt avisa al frontend (máx. una vez cada 20 s) de que la
+// sesión está corrupta y debe re-escanearse el QR. No cambia el estado de
+// conexión: el motor puede seguir "connected" pero inservible para enviar.
+func (s *Supervisor) emitSessionCorrupt() {
+	s.lastSessionErrMu.Lock()
+	if time.Since(s.lastSessionErr) < 20*time.Second {
+		s.lastSessionErrMu.Unlock()
+		return
+	}
+	s.lastSessionErr = time.Now()
+	s.lastSessionErrMu.Unlock()
+
+	msg := "Sesión de WhatsApp inválida o corrupta. Vuelve a escanear el código QR (Configuración → WhatsApp → limpiar sesión) para restablecer el envío."
+	if s.emit != nil {
+		s.emit("whatsapp-session-error", map[string]string{"message": msg})
 	}
 }
 
@@ -247,6 +282,12 @@ func (s *Supervisor) run(generation uint64, runDone chan struct{}) {
 				waLog("STDERR: " + trimmed)
 			}
 			fmt.Fprintf(os.Stderr, "WA_SIDECAR_ERR: %s\n", trimmed)
+			// Sesión de WhatsApp corrupta: el canal cifrado no se puede
+			// establecer y los envíos (incluidos los recibos) expiran a los
+			// 40 s. Lo avisamos al frontend para que pida re-escanear el QR.
+			if isSessionCorruption(trimmed) {
+				s.emitSessionCorrupt()
+			}
 		})
 	}()
 

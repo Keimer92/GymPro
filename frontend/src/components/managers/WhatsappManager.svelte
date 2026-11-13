@@ -20,6 +20,11 @@
             if (disposed) return;
             const { status, qr, message, client_info } = payload;
 
+            // Una conexión limpia descarta cualquier aviso de sesión corrupta.
+            if (status === 'connected') {
+                app.setWhatsappSessionError(null);
+            }
+
             app.setWhatsappStatus(status as StoreWhatsappStatus);
             if (message) {
                 console.log('WA_TRACE: Status message:', message);
@@ -74,9 +79,17 @@
             }
         })();
 
+        // Aviso de sesión corrupta (Bad MAC / fallo de descifrado Signal).
+        const offSessionErr = onEvent<{ message?: string }>('whatsapp-session-error', (payload) => {
+            if (disposed) return;
+            console.warn('WA_SESSION_ERROR:', payload?.message);
+            app.setWhatsappSessionError(payload?.message || 'Sesión de WhatsApp inválida. Vuelve a escanear el QR.');
+        });
+
         return () => {
             disposed = true;
             off();
+            offSessionErr();
         };
     });
 

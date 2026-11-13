@@ -430,3 +430,23 @@ func bytesLastLine(s string) []byte {
 	}
 	return []byte(trimmed)
 }
+
+func TestIsSessionCorruption(t *testing.T) {
+	cases := []struct {
+		line string
+		want bool
+	}{
+		{"Session error:Error: Bad MAC Error: Bad MAC", true},
+		{"Failed to decrypt message with any known session...", true},
+		{"[engine] onWhatsApp: número registrado -> 50587265635", false},
+		{"Imagen escrita en engine OK, esperando confirmación", false},
+		{"STDERR: something unrelated", false},
+		{"no sessions found to decrypt message", true},
+		{"invalid signal key", true},
+	}
+	for _, c := range cases {
+		if got := isSessionCorruption(c.line); got != c.want {
+			t.Errorf("isSessionCorruption(%q) = %v, want %v", c.line, got, c.want)
+		}
+	}
+}
