@@ -20,16 +20,12 @@
         Clock,
         CircleCheck as CheckCircle2,
         FingerprintPattern as Fingerprint,
-        Monitor,
-        Sun,
-        Moon,
     } from 'lucide-svelte';
     import { format, addDays } from 'date-fns';
     import { es } from 'date-fns/locale';
     import { toast } from 'svelte-sonner';
     import { push, router } from 'svelte-spa-router';
     import { SettingsService, UserService, WhatsappService } from '../../bindings/gympro';
-    import { Window, Screens } from '@wailsio/runtime';
     import type { PricingPlan } from '../lib/types';
     import { app, type ReceiptSettings } from '../lib/app-store.svelte';
     import { errMessage } from '../lib/errors';
@@ -37,8 +33,8 @@
     import Receipt from '../components/Receipt.svelte';
     import DataManagement from '../components/admin/DataManagement.svelte';
 
-    type Tab = 'appearance' | 'memberships' | 'info' | 'branding' | 'receipt' | 'data' | 'biometrics';
-    const SETTINGS_TABS: Tab[] = ['appearance', 'memberships', 'info', 'branding', 'receipt', 'data', 'biometrics'];
+    type Tab = 'memberships' | 'info' | 'branding' | 'receipt' | 'data' | 'biometrics';
+    const SETTINGS_TABS: Tab[] = ['memberships', 'info', 'branding', 'receipt', 'data', 'biometrics'];
 
     function getSettingsTab(query: string | undefined): Tab | null {
         const requestedTab = new URLSearchParams(query ?? '').get('tab');
@@ -58,97 +54,13 @@
     // Case-insensitive admin check
     const isAdmin = $derived(currentUser?.role?.toLowerCase() === 'admin');
 
-    let activeTab = $state<Tab>(
-        getSettingsTab(router.querystring) ?? (app.user?.role?.toLowerCase() === 'admin' ? 'memberships' : 'appearance'),
-    );
+    let activeTab = $state<Tab>(getSettingsTab(router.querystring) ?? 'memberships');
 
     $effect(() => {
         const requestedTab = getSettingsTab(router.querystring);
         if (requestedTab) activeTab = requestedTab;
     });
 
-    // ── Selector de resolución para desarrollo ( dentro de Apariencia ) ──
-    const devResolutions = [
-        { label: 'HD', w: 1280, h: 720 },
-        { label: 'WXGA', w: 1366, h: 768 },
-        { label: 'HD+', w: 1600, h: 900 },
-        { label: 'Full HD', w: 1920, h: 1080 },
-    ];
-
-    // Resolución nativa del monitor detectada automáticamente (por defecto).
-    let systemResolution = $state<{ width: number; height: number } | null>(null);
-
-    let currentWinSize = $state<{ width: number; height: number } | null>(null);
-    let resizingWindow = $state(false);
-
-    async function detectSystemResolution() {
-        try {
-            const screen = await Screens.GetCurrent();
-            systemResolution = { width: screen.Size.Width, height: screen.Size.Height };
-        } catch {
-            try {
-                const primary = await Screens.GetPrimary();
-                systemResolution = { width: primary.Size.Width, height: primary.Size.Height };
-            } catch {
-                systemResolution = null;
-            }
-        }
-    }
-
-    async function refreshWinSize() {
-        try {
-            const s = await Window.Size();
-            currentWinSize = { width: s.width, height: s.height };
-        } catch {
-            // Entorno web (sin Wails): no se puede leer el tamaño real.
-            currentWinSize = null;
-        }
-    }
-
-    function isActiveResolution(w: number, h: number) {
-        if (!currentWinSize) return false;
-        return Math.abs(currentWinSize.width - w) <= 8 && Math.abs(currentWinSize.height - h) <= 8;
-    }
-
-    async function applyDevResolution(w: number, h: number) {
-        resizingWindow = true;
-        try {
-            try {
-                await Window.UnMaximise();
-            } catch {
-                /* ya está en estado normal */
-            }
-            await Window.SetSize(w, h);
-            await Window.Center();
-            currentWinSize = { width: w, height: h };
-        } catch (e) {
-            console.error('No se pudo redimensionar la ventana:', e);
-            toast.error('No se pudo redimensionar la ventana');
-        } finally {
-            resizingWindow = false;
-        }
-    }
-
-    // Lista de opciones: la resolución detectada del monitor primero, luego los presets.
-    const resolutionOptions = $derived.by(() => {
-        const opts: { key: string; label: string; w: number; h: number; system?: boolean }[] = [];
-        if (systemResolution) {
-            opts.push({ key: 'system', label: 'Tu monitor', w: systemResolution.width, h: systemResolution.height, system: true });
-        }
-        for (const r of devResolutions) {
-            opts.push({ key: `${r.w}x${r.h}`, label: r.label, w: r.w, h: r.h });
-        }
-        return opts;
-    });
-
-    // Refleja el tamaño actual al abrir la página y cuando el usuario la redimensiona a mano.
-    $effect(() => {
-        void refreshWinSize();
-        void detectSystemResolution();
-        const onResize = () => void refreshWinSize();
-        window.addEventListener('resize', onResize);
-        return () => window.removeEventListener('resize', onResize);
-    });
     let showPasswordSetup = $state(false);
     let showPasswordForm = $state(false);
 
@@ -571,92 +483,6 @@
 <div class="space-y-8 animate-in fade-in duration-500">
         <!-- Main Content Area -->
         <div class="w-full min-h-[500px]">
-            {#if activeTab === 'appearance'}
-                <div class="max-w-3xl space-y-5 animate-in fade-in duration-200">
-                    <header>
-                        <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">Apariencia</h2>
-                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                            Elige cómo se muestra GymPro. La opción Sistema sigue el tema de Windows.
-                        </p>
-                    </header>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label="Tema de la aplicación">
-                        <button
-                            type="button"
-                            aria-pressed={app.theme === 'system'}
-                            onclick={() => app.setTheme('system')}
-                            class={`flex items-center gap-3 p-4 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                                app.theme === 'system'
-                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                            }`}
-                        >
-                            <Monitor size={18} />
-                            <span class="text-sm font-medium">Sistema</span>
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={app.theme === 'light'}
-                            onclick={() => app.setTheme('light')}
-                            class={`flex items-center gap-3 p-4 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                                app.theme === 'light'
-                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                            }`}
-                        >
-                            <Sun size={18} />
-                            <span class="text-sm font-medium">Claro</span>
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={app.theme === 'dark'}
-                            onclick={() => app.setTheme('dark')}
-                            class={`flex items-center gap-3 p-4 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                                app.theme === 'dark'
-                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                            }`}
-                        >
-                            <Moon size={18} />
-                            <span class="text-sm font-medium">Oscuro</span>
-                        </button>
-                    </div>
-
-                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
-                        <div class="flex items-center gap-2 mb-1">
-                            <Monitor size={18} class="text-slate-500 dark:text-slate-400" />
-                            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                                Selector de resolución para desarrollo
-                            </h3>
-                        </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-500 mb-4">
-                            Redimensiona la ventana para previsualizar la interfaz en resoluciones de monitor estándar.
-                        </p>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {#each resolutionOptions as opt (opt.key)}
-                                <button
-                                    type="button"
-                                    disabled={resizingWindow}
-                                    onclick={() => applyDevResolution(opt.w, opt.h)}
-                                    aria-pressed={isActiveResolution(opt.w, opt.h)}
-                                    class={`flex flex-col items-center justify-center gap-1 p-3 rounded-xl border text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                                        isActiveResolution(opt.w, opt.h)
-                                            ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
-                                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                                    }`}
-                                >
-                                    <span class="text-sm font-semibold">{opt.label}</span>
-                                    <span class="text-[11px] opacity-70">{opt.w} × {opt.h}</span>
-                                    {#if opt.system}
-                                        <span class="text-[10px] font-medium text-indigo-500 dark:text-indigo-300">Detectada</span>
-                                    {/if}
-                                </button>
-                            {/each}
-                        </div>
-                    </div>
-                </div>
-            {/if}
-
             {#if isAdmin && activeTab === 'memberships'}
                 <div class="space-y-6 animate-in fade-in duration-500">
                     <!-- Pricing Plans Section -->

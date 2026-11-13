@@ -141,6 +141,7 @@
             {/snippet}
         </SidebarItem>
 
+        {#if isAdmin}
         <button
             type="button"
             onclick={toggleSettingsMenu}
@@ -166,11 +167,6 @@
 
         {#if app.isSidebarOpen && settingsExpanded}
             <div class="ml-3 space-y-0.5 border-l border-slate-300 pl-2 dark:border-slate-700">
-                <SidebarItem to="/settings?tab=appearance" label="Apariencia">
-                    {#snippet icon()}
-                        <Monitor size={16} />
-                    {/snippet}
-                </SidebarItem>
                 {#if isAdmin}
                     <SidebarItem to="/settings?tab=memberships" label="Membresías">
                         {#snippet icon()}
@@ -204,6 +200,7 @@
                     </SidebarItem>
                 {/if}
             </div>
+        {/if}
         {/if}
     </nav>
 

@@ -21,9 +21,12 @@
         QrCode,
         RefreshCcw,
         CheckCircle2,
+        Monitor,
+        ChevronDown,
     } from 'lucide-svelte';
     import { WhatsAppIcon, GoogleDriveIcon, CloudflareIcon } from '../BrandIcons';
     import { toast } from 'svelte-sonner';
+    import { Screens, Window } from '@wailsio/runtime';
     import { app } from '../../lib/app-store.svelte';
     import { LOGO_EFFECT_OPTIONS, logoEffectClass } from '../../lib/logoEffect';
     import { onEvent } from '../../lib/events';
@@ -66,6 +69,83 @@
 
     const isAdmin = $derived(app.user?.role?.toLowerCase() === 'admin');
     const unreadCount = $derived(app.notifications.filter((n) => !n.read).length);
+
+    // ---- Selector de resolución (solo desarrollo) ----
+    // En release la UI se adapta a la resolución nativa del sistema.
+    const isDev = import.meta.env.DEV;
+    const devResolutions = [
+        { label: 'HD', w: 1280, h: 720 },
+        { label: 'WXGA', w: 1366, h: 768 },
+        { label: 'HD+', w: 1600, h: 900 },
+        { label: 'Full HD', w: 1920, h: 1080 },
+    ];
+    let systemResolution = $state<{ width: number; height: number } | null>(null);
+    let currentWinSize = $state<{ width: number; height: number } | null>(null);
+    let resizingWindow = $state(false);
+    let showResolutionMenu = $state(false);
+
+    async function detectSystemResolution() {
+        try {
+            const screen = await Screens.GetCurrent();
+            systemResolution = { width: screen.Size.Width, height: screen.Size.Height };
+        } catch {
+            try {
+                const primary = await Screens.GetPrimary();
+                systemResolution = { width: primary.Size.Width, height: primary.Size.Height };
+            } catch {
+                systemResolution = null;
+            }
+        }
+    }
+
+    async function refreshWinSize() {
+        try {
+            const s = await Window.Size();
+            currentWinSize = { width: s.width, height: s.height };
+        } catch {
+            currentWinSize = null;
+        }
+    }
+
+    function isActiveResolution(w: number, h: number) {
+        if (!currentWinSize) return false;
+        return Math.abs(currentWinSize.width - w) <= 8 && Math.abs(currentWinSize.height - h) <= 8;
+    }
+
+    async function applyDevResolution(w: number, h: number) {
+        resizingWindow = true;
+        try {
+            try {
+                await Window.UnMaximise();
+            } catch {
+                /* ya está en estado normal */
+            }
+            await Window.SetSize(w, h);
+            await Window.Center();
+            currentWinSize = { width: w, height: h };
+        } catch (e) {
+            console.error('No se pudo redimensionar la ventana:', e);
+            toast.error('No se pudo redimensionar la ventana');
+        } finally {
+            resizingWindow = false;
+        }
+    }
+
+    const resolutionOptions = $derived.by(() => {
+        const opts: { key: string; label: string; w: number; h: number; system?: boolean }[] = [];
+        if (systemResolution) {
+            opts.push({ key: 'system', label: 'Tu monitor', w: systemResolution.width, h: systemResolution.height, system: true });
+        }
+        for (const r of devResolutions) {
+            opts.push({ key: `${r.w}x${r.h}`, label: r.label, w: r.w, h: r.h });
+        }
+        return opts;
+    });
+
+    const currentResolutionLabel = $derived.by(() => {
+        if (!currentWinSize) return 'Resolución';
+        return `${currentWinSize.width} × ${currentWinSize.height}`;
+    });
 
     // ---- WhatsApp ----
     async function handleStartWhatsapp() {
@@ -722,6 +802,11 @@
         // Refleja de inmediato el estado de Cloudflare (URL/dispositivo/configurado).
         refreshCloudStatus().catch(() => {});
 
+        if (isDev) {
+            void refreshWinSize();
+            void detectSystemResolution();
+        }
+
         const offSync = onEvent<{
             message: string;
         }>('d1-sync-progress', (payload) => {
@@ -765,11 +850,14 @@
         });
 
         window.addEventListener('focus', loadGdData);
+        const onResize = () => void refreshWinSize();
+        if (isDev) window.addEventListener('resize', onResize);
         return () => {
             offSync();
             offSyncComplete();
             offSyncError();
             window.removeEventListener('focus', loadGdData);
+            window.removeEventListener('resize', onResize);
         };
     });
 
@@ -899,6 +987,66 @@
     </div>
 
     <div class="flex items-center gap-2 md:gap-3 lg:gap-4">
+        {#if isDev}
+            <!-- Selector de resolución (solo desarrollo) -->
+            <div class="relative">
+                <button
+                    type="button"
+                    onclick={() => {
+                        showResolutionMenu = !showResolutionMenu;
+                        showWhatsappHistory = false;
+                        showNotifications = false;
+                        showAccentMenu = false;
+                        showGdMenu = false;
+                        showLogoEffectMenu = false;
+                        showUserMenu = false;
+                    }}
+                    class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-slate-900/50 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-900 transition-all"
+                    title="Resolución de la ventana (desarrollo)"
+                    aria-haspopup="menu"
+                    aria-expanded={showResolutionMenu}
+                >
+                    <Monitor size={18} />
+                    <span class="hidden lg:inline text-[11px] font-medium tabular-nums">{currentResolutionLabel}</span>
+                    <ChevronDown size={14} class="hidden lg:block shrink-0 transition-transform {showResolutionMenu ? 'rotate-180' : ''}" />
+                </button>
+
+                {#if showResolutionMenu}
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
+                    <div class="fixed inset-0 z-10" onclick={() => (showResolutionMenu = false)}></div>
+                    <div class="absolute right-0 top-full mt-2 w-56 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                        <div class="px-3 py-2 border-b border-slate-800">
+                            <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Resolución · dev</p>
+                        </div>
+                        <div class="p-1.5">
+                            {#each resolutionOptions as opt (opt.key)}
+                                <button
+                                    type="button"
+                                    disabled={resizingWindow}
+                                    onclick={() => applyDevResolution(opt.w, opt.h)}
+                                    class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left text-xs transition-colors disabled:opacity-50 {isActiveResolution(
+                                        opt.w,
+                                        opt.h,
+                                    )
+                                        ? 'bg-slate-800 text-white'
+                                        : 'text-slate-300 hover:bg-slate-800/60'}"
+                                >
+                                    <span class="flex flex-col">
+                                        <span class="font-medium">{opt.label}</span>
+                                        <span class="text-[10px] text-slate-500 tabular-nums">{opt.w} × {opt.h}</span>
+                                    </span>
+                                    {#if isActiveResolution(opt.w, opt.h)}
+                                        <Check size={14} class="text-indigo-400 shrink-0" />
+                                    {/if}
+                                </button>
+                            {/each}
+                        </div>
+                    </div>
+                {/if}
+            </div>
+        {/if}
+
         <!-- WhatsApp Status and History Indicator -->
         <div class="relative">
             <!-- svelte-ignore a11y_click_events_have_key_events -->
