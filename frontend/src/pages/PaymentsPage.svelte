@@ -1653,7 +1653,7 @@
 
 {@html appPrintStyleOpen + printStyles + styleClose}
 
-<div class="space-y-8 animate-in fade-in duration-500">
+<div class="h-full min-h-0 flex flex-col gap-6 animate-in fade-in duration-500 print:block print:h-auto">
     <!-- PrintView (objetivo de exportación PDF / impresión) -->
     <div id="pdf-report-container" class="hidden print:block bg-white text-black w-full absolute top-0 left-0 z-50" style="padding:10mm">
         <div class="flex items-center mb-4 border-b-2 border-black pb-2">
@@ -1708,7 +1708,7 @@
         <div class="mt-12 text-center text-[10px] text-gray-400 uppercase tracking-tighter">*** Fin del Reporte ***</div>
     </div>
 
-    <header class="flex flex-col xl:flex-row gap-3 xl:justify-between items-start xl:items-center">
+    <header class="flex flex-col xl:flex-row gap-3 xl:justify-between items-start xl:items-center shrink-0">
         <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
             <!-- Filtro por Plan -->
             <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
@@ -1904,9 +1904,9 @@
     </header>
 
     <!-- Payments Table Section -->
-    <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800">
-        <div class="p-6 border-b border-slate-800 pb-20 sm:pb-6">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4">
+    <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800 flex flex-col flex-1 min-h-0">
+        <div class="p-6 border-b border-slate-800 pb-20 sm:pb-6 flex flex-col flex-1 min-h-0">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4 shrink-0">
                 <div class="flex items-center gap-3 w-full sm:w-auto overflow-x-auto scrollbar-hide">
                     <h2 class="text-xl font-bold text-white whitespace-nowrap">Historial</h2>
                     <PdfPrintActions onExportPdf={handleExportPDF} targetId="pdf-report-container" />
@@ -1962,7 +1962,7 @@
                 </div>
             </div>
 
-            <div class="overflow-auto max-h-[calc(100vh-425px)]">
+            <div class="flex-1 min-h-0 overflow-auto">
                 <table class="min-w-full border-separate border-spacing-0">
                         <thead class="bg-slate-900">
                             <tr>
@@ -2036,7 +2036,7 @@
                     </table>
             </div>
             {#if paginatedData && paginatedData.total_pages > 1}
-                <div class="sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
+                <div class="shrink-0 sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
                     <Pagination
                         currentPage={currentPage}
                         totalPages={paginatedData.total_pages}

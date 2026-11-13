@@ -228,31 +228,30 @@
     ];
 
     const techStack = [
-        { name: 'Go', version: '1.27', role: 'Backend Core' },
-        { name: 'Wails v3', version: '3.0.0', role: 'Desktop Bridge' },
-        { name: 'Svelte', version: '5.46 (runes)', role: 'Frontend Framework' },
-        { name: 'TypeScript', version: '5.2', role: 'Type Safety' },
-        { name: 'TailwindCSS', version: '3.4', role: 'Styling & UI' },
-        { name: 'SQLite', version: '3 (modernc)', role: 'Local Database' },
-        { name: 'Cloudflare', version: 'Worker + D1', role: 'Cloud Sync' },
-        { name: 'Store', version: 'Svelte runes', role: 'Global State' },
-        { name: 'jsPDF', version: '4.2', role: 'PDF Reports' },
+        { name: 'Go', version: '1.26', role: 'Núcleo del backend' },
+        { name: 'Wails', version: 'v3.0.0', role: 'Puente de escritorio (IPC)' },
+        { name: 'Svelte', version: '5.46 · runes', role: 'Interfaz de usuario' },
+        { name: 'TypeScript', version: '5.2', role: 'Tipado estático' },
+        { name: 'TailwindCSS', version: '3.4', role: 'Estilos y diseño' },
+        { name: 'Vite', version: '8.2', role: 'Empaquetado del frontend' },
+        { name: 'SQLite', version: '3 · modernc', role: 'Base de datos local' },
+        { name: 'Cloudflare', version: 'Worker + D1', role: 'Sincronización en la nube' },
+        { name: 'jsPDF', version: '4.2', role: 'Reportes en PDF' },
     ];
 
     const implementations = [
-        'Arquitectura Offline-First con SQLite',
-        'Sincronización Híbrida (SQLite + Cloudflare D1)',
-        'Sincronización de Huellas Biométricas en la Nube (D1)',
-        'Control de Acceso basado en Roles (RBAC)',
-        'Sistema de Auditoría y Logs de Acciones',
-        'Registro Biométrico (DigitalPersona 4500)',
-        'Impresión de Recibos Térmicos Personalizables',
-        'Gestión de Copias de Seguridad (Backups)',
-        'Notificaciones en Tiempo Real (Toasts & Audio)',
-        'Keygen Tool con Licenciamiento ed25519',
-        'Sistema de Validación de Hardware ID',
-        'Layout Empresarial 100% Responsive',
-        'Búsqueda Avanzada por Huella Dactilar',
+        'Arquitectura offline-first sobre SQLite',
+        'Sincronización híbrida con Cloudflare D1',
+        'Canal en tiempo real por WebSocket',
+        'Recordatorios automáticos por WhatsApp',
+        'Control de acceso basado en roles (RBAC)',
+        'Auditoría y registro de acciones',
+        'Registro biométrico (DigitalPersona 4500)',
+        'Impresión térmica de recibos personalizables',
+        'Copias de seguridad locales y en Google Drive',
+        'Activación por licencia ed25519 y hardware ID',
+        'Temas claro y oscuro con tipografía del sistema',
+        'Búsqueda avanzada por huella dactilar',
     ];
 
     // Vista previa estilo WhatsApp: variables sustituidas con datos ficticios
@@ -693,139 +692,125 @@
             {#if isAdmin && activeTab === 'info'}
                 <div class="space-y-6 animate-in fade-in duration-500">
                     <!-- Tech Stack Section -->
-                    <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                        <div
-                            class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 flex items-center gap-3"
-                        >
-                            <div class="p-2 bg-indigo-100 dark:bg-indigo-500/10 rounded-lg text-indigo-600 dark:text-indigo-400">
-                                <Cpu size={24} />
-                            </div>
+                    <section
+                        class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
+                    >
+                        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                            <Cpu size={18} class="text-slate-400 dark:text-slate-500" />
                             <div>
-                                <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Stack Tecnológico</h2>
-                                <p class="text-xs text-slate-500 dark:text-slate-500">Tecnologías y versiones utilizadas en el sistema</p>
+                                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Stack tecnológico</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tecnologías y versiones en uso</p>
                             </div>
-                        </div>
-
-                        <div class="p-6">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {#each techStack as tech (tech.name)}
-                                    <div
-                                        class="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800/50 dark:to-slate-900/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-shadow"
-                                    >
-                                        <p class="text-indigo-600 dark:text-indigo-400 font-bold text-base mb-1">{tech.name}</p>
-                                        <p class="text-slate-600 dark:text-slate-300 text-sm mb-2">{tech.role}</p>
-                                        <p
-                                            class="text-slate-400 dark:text-slate-500 text-xs font-mono bg-white dark:bg-slate-800 inline-block px-2 py-1 rounded"
-                                        >
-                                            {tech.version}
-                                        </p>
+                        </header>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200 dark:bg-slate-800">
+                            {#each techStack as tech (tech.name)}
+                                <div class="bg-white dark:bg-slate-900 px-6 py-5">
+                                    <div class="flex items-baseline justify-between gap-3">
+                                        <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">{tech.name}</p>
+                                        <span class="text-[11px] font-mono text-slate-400 dark:text-slate-500">{tech.version}</span>
                                     </div>
-                                {/each}
-                            </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{tech.role}</p>
+                                </div>
+                            {/each}
                         </div>
-                    </div>
+                    </section>
 
                     <!-- Implemented Features Section -->
-                    <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                        <div
-                            class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 flex items-center gap-3"
-                        >
-                            <div class="p-2 bg-emerald-100 dark:bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
-                                <Layers size={24} />
-                            </div>
+                    <section
+                        class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
+                    >
+                        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                            <Layers size={18} class="text-slate-400 dark:text-slate-500" />
                             <div>
-                                <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Funcionalidades Implementadas</h2>
-                                <p class="text-xs text-slate-500 dark:text-slate-500">Características completas del sistema</p>
+                                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Funcionalidades</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Características disponibles en esta versión</p>
                             </div>
-                        </div>
-
-                        <div class="p-6">
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {#each implementations as item, index (index)}
-                                    <div
-                                        class="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700/50"
-                                    >
-                                        <CheckCircle2 size={20} class="text-emerald-500 flex-shrink-0" />
-                                        <span class="text-sm text-slate-700 dark:text-slate-300 font-medium">{item}</span>
-                                    </div>
-                                {/each}
-                            </div>
-                        </div>
-                    </div>
+                        </header>
+                        <ul class="grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800">
+                            {#each implementations as item, index (index)}
+                                <li class="flex items-center gap-2.5 bg-white dark:bg-slate-900 px-6 py-3.5">
+                                    <CheckCircle2 size={15} class="text-emerald-500 shrink-0" />
+                                    <span class="text-sm text-slate-700 dark:text-slate-300">{item}</span>
+                                </li>
+                            {/each}
+                        </ul>
+                    </section>
 
                     <!-- Service Status & Info Section -->
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <!-- Service Status -->
-                        <div class="lg:col-span-1">
-                            <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                                <div
-                                    class="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center gap-3"
-                                >
-                                    <div class="p-2 bg-emerald-100 dark:bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
-                                        <CheckCircle2 size={20} />
-                                    </div>
-                                    <h3 class="font-bold text-slate-900 dark:text-slate-100">Estado de Servicios</h3>
+                        <section
+                            class="lg:col-span-1 bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
+                        >
+                            <header class="px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                                <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Estado de servicios</h3>
+                            </header>
+                            <dl class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                <div class="flex items-center justify-between gap-3 px-6 py-3.5">
+                                    <dt class="text-sm text-slate-600 dark:text-slate-400">Base de datos SQLite</dt>
+                                    <dd class="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        Activa
+                                    </dd>
                                 </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-sm text-slate-600 dark:text-slate-400">Base de Datos (SQLite)</span>
-                                        <span
-                                            class="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-full"
-                                        >
-                                            Online
-                                        </span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-sm text-slate-600 dark:text-slate-400">Puente Tauri (IPC)</span>
-                                        <span
-                                            class="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-full"
-                                        >
-                                            Conectado
-                                        </span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-sm text-slate-600 dark:text-slate-400">Servicio Biométrico</span>
-                                        <span
-                                            class="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-full"
-                                        >
-                                            Activo
-                                        </span>
-                                    </div>
+                                <div class="flex items-center justify-between gap-3 px-6 py-3.5">
+                                    <dt class="text-sm text-slate-600 dark:text-slate-400">Bridge Wails (IPC)</dt>
+                                    <dd class="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        Conectado
+                                    </dd>
                                 </div>
-                            </div>
-                        </div>
+                                <div class="flex items-center justify-between gap-3 px-6 py-3.5">
+                                    <dt class="text-sm text-slate-600 dark:text-slate-400">Servicio biométrico</dt>
+                                    <dd class="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        Activo
+                                    </dd>
+                                </div>
+                            </dl>
+                        </section>
 
-                        <!-- Developer Info -->
-                        <div class="lg:col-span-2">
-                            <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                                <div
-                                    class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-800/50 dark:to-slate-900/50"
-                                >
-                                    <h3 class="font-bold text-slate-900 dark:text-slate-100">Información del Sistema</h3>
-                                    <p class="text-xs text-slate-500 dark:text-slate-500 mt-1">Detalles de la aplicación</p>
-                                </div>
-                                <div class="p-6">
-                                    <div
-                                        class="bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 p-6 rounded-xl border border-indigo-200 dark:border-indigo-800/50"
-                                    >
-                                        <div class="flex items-center gap-3 mb-3">
-                                            <Info size={24} class="text-indigo-600 dark:text-indigo-400" />
-                                            <h4 class="font-bold text-lg text-indigo-700 dark:text-indigo-300">GymPro</h4>
-                                        </div>
-                                        <p class="text-sm text-slate-600 dark:text-slate-400 mb-2">
-                                            Versión: <span class="font-semibold">v1.1.0</span>
-                                        </p>
-                                        <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">
-                                            Sistema de gestión de gimnasios con arquitectura moderna y funcionalidades completas.
-                                        </p>
-                                        <div class="pt-4 border-t border-indigo-200 dark:border-indigo-800">
-                                            <p class="text-xs text-slate-500 dark:text-slate-400">Desarrollado por:</p>
-                                            <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400">Pedro Luis Barrera Arostegui</p>
-                                        </div>
+                        <!-- App Info -->
+                        <section
+                            class="lg:col-span-2 bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
+                        >
+                            <header class="flex items-center justify-between gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                                <div class="flex items-center gap-3">
+                                    <Info size={18} class="text-slate-400 dark:text-slate-500" />
+                                    <div>
+                                        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Acerca de GymPro</h3>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Detalles de la aplicación</p>
                                     </div>
                                 </div>
+                                <span class="text-[11px] font-mono px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                    v1.1.0
+                                </span>
+                            </header>
+                            <div class="px-6 py-5 space-y-5">
+                                <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                                    Sistema de gestión de gimnasios con arquitectura offline-first, sincronización en la nube y
+                                    automatización de recordatorios.
+                                </p>
+                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                                    <div>
+                                        <dt class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Plataforma</dt>
+                                        <dd class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1">Windows · Wails v3</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Almacenamiento</dt>
+                                        <dd class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1">SQLite local + Cloudflare D1</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Desarrollo</dt>
+                                        <dd class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1">Pedro Luis Barrera Arostegui</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Licencia</dt>
+                                        <dd class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1">Activación por hardware ID</dd>
+                                    </div>
+                                </dl>
                             </div>
-                        </div>
+                        </section>
                     </div>
                 </div>
             {/if}

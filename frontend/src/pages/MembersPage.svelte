@@ -496,11 +496,11 @@
     }
 </script>
 
-<div class="space-y-6 space-y-8 animate-in fade-in duration-500">
+<div class="h-full min-h-0 flex flex-col gap-6 animate-in fade-in duration-500">
     <!-- Desktop View: Regular Table -->
-    <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800">
-        <div class="p-6 border-b border-slate-800">
-            <div class="flex flex-col sm:flex-row sm:flex-wrap justify-between items-center gap-4 mb-4">
+    <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800 flex flex-col flex-1 min-h-0">
+        <div class="p-6 border-b border-slate-800 flex flex-col flex-1 min-h-0">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap justify-between items-center gap-4 mb-4 shrink-0">
                 <div class="flex items-center gap-4 shrink-0">
                     <h2 class="text-xl font-bold text-white">Lista de Miembros</h2>
                     <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
@@ -692,7 +692,7 @@
                     {/if}
                 </div>
             </div>
-            <div class="overflow-x-auto max-h-[60vh]">
+            <div class="flex-1 min-h-0 overflow-auto">
                 <table class="min-w-full divide-y divide-slate-800">
                     <thead class="bg-slate-900 sticky top-0 z-10">
                         <tr>
@@ -703,7 +703,7 @@
                             <th class="px-4 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider align-middle">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-slate-800 divide-y divide-slate-700 overflow-y-auto max-h-[55vh]">
+                    <tbody class="bg-slate-800 divide-y divide-slate-700">
                         {#if filteredMembers.length === 0}
                             <tr>
                                 <td colspan={5} class="px-6 py-12 text-center text-slate-400">
@@ -779,7 +779,7 @@
             </div>
             <!-- Pagination -->
             {#if paginatedData && paginatedData.total_pages > 1}
-                <div class="sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
+                <div class="shrink-0 sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
                     <Pagination
                         currentPage={currentPage}
                         totalPages={paginatedData.total_pages}
