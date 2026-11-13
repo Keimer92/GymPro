@@ -507,7 +507,7 @@
     <!-- Desktop View: Regular Table -->
     <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800">
         <div class="p-6 border-b border-slate-800">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap justify-between items-center gap-4 mb-4">
                 <div class="flex items-center gap-4 shrink-0">
                     <h2 class="text-xl font-bold text-white">Lista de Miembros</h2>
                     <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
@@ -557,7 +557,7 @@
                 </div>
 
                 <!-- Buttons -->
-                <div class="flex items-center gap-3 shrink-0">
+                <div class="flex items-center gap-3 shrink-0 flex-wrap">
                     <ExportImportActions onExport={handleExport} onImport={() => (isImportModalOpen = true)} />
                     <button
                         type="button"

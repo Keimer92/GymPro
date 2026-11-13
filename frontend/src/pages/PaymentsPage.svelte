@@ -1716,7 +1716,7 @@
             </div>
         </div>
 
-        <div class="flex flex-row gap-3 items-start xl:items-center w-full xl:w-auto">
+        <div class="flex flex-row flex-wrap gap-3 items-start xl:items-center w-full xl:w-auto">
             <!-- Filtro por Plan -->
             <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
                 <select

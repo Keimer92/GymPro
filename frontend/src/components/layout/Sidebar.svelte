@@ -20,6 +20,8 @@
         Database,
         Info,
         Settings,
+        Sun,
+        Moon,
     } from 'lucide-svelte';
     import { router } from 'svelte-spa-router';
     import { app } from '../../lib/app-store.svelte';
@@ -41,6 +43,11 @@
         }
 
         settingsExpanded = !settingsExpanded;
+    }
+
+    function cycleTheme() {
+        const next = app.theme === 'system' ? 'light' : app.theme === 'light' ? 'dark' : 'system';
+        app.setTheme(next);
     }
 </script>
 
@@ -199,4 +206,64 @@
             </div>
         {/if}
     </nav>
+
+    <!-- Theme selector -->
+    <div class="px-3 pb-3 mt-auto">
+        {#if app.isSidebarOpen}
+            <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 gap-1">
+                <button
+                    type="button"
+                    onclick={() => app.setTheme('system')}
+                    title="Tema del sistema"
+                    aria-label="Tema del sistema"
+                    class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors {app.theme ===
+                    'system'
+                        ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}"
+                >
+                    <Monitor size={14} /> Sistema
+                </button>
+                <button
+                    type="button"
+                    onclick={() => app.setTheme('light')}
+                    title="Tema claro"
+                    aria-label="Tema claro"
+                    class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors {app.theme ===
+                    'light'
+                        ? 'bg-white dark:bg-slate-900 text-amber-500 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}"
+                >
+                    <Sun size={14} /> Claro
+                </button>
+                <button
+                    type="button"
+                    onclick={() => app.setTheme('dark')}
+                    title="Tema oscuro"
+                    aria-label="Tema oscuro"
+                    class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors {app.theme ===
+                    'dark'
+                        ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}"
+                >
+                    <Moon size={14} /> Oscuro
+                </button>
+            </div>
+        {:else}
+            <button
+                type="button"
+                onclick={cycleTheme}
+                title="Cambiar tema"
+                aria-label="Cambiar tema"
+                class="w-full flex items-center justify-center py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors"
+            >
+                {#if app.theme === 'system'}
+                    <Monitor size={18} />
+                {:else if app.theme === 'light'}
+                    <Sun size={18} />
+                {:else}
+                    <Moon size={18} />
+                {/if}
+            </button>
+        {/if}
+    </div>
 </aside>

@@ -948,14 +948,14 @@
 
     <div class="flex-1 flex flex-col overflow-hidden min-w-0">
         <!-- Navigation Tabs -->
-        <div class="h-[72px] px-6 bg-slate-950 border-b border-slate-800 flex items-center gap-6 shrink-0">
-            <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <div class="h-[72px] px-6 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center gap-6 shrink-0">
+            <div class="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
                 <button
                     type="button"
                     onclick={() => (activeTab = 'pos')}
                     class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 {activeTab === 'pos'
                         ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'}"
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}"
                 >
                     <LayoutGrid size={16} />
                     Punto de Venta
@@ -965,7 +965,7 @@
                     onclick={() => (activeTab = 'history')}
                     class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 {activeTab === 'history'
                         ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'}"
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}"
                 >
                     <History size={16} />
                     Historial
@@ -975,7 +975,7 @@
             {#if activeTab === 'pos'}
                 <div class="flex-1 flex items-center gap-4">
                     <div class="animate-in fade-in slide-in-from-left-4 duration-300">
-                        <h1 class="text-xl font-black text-slate-100 tracking-tight">Punto de Venta</h1>
+                        <h1 class="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Punto de Venta</h1>
                         <p class="text-xs text-slate-500 font-medium">Gestión rápida</p>
                     </div>
                 </div>
@@ -987,13 +987,13 @@
             {#if activeTab === 'pos'}
                 <div class="flex-1 flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-500 relative">
                     <!-- Integrated Horizontal POS Header -->
-                    <div class="shrink-0 sticky top-0 z-50 bg-slate-900/80 backdrop-blur-2xl px-6 py-3 border-b border-white/10 shadow-2xl flex items-center gap-4 transition-all duration-500">
+                    <div class="shrink-0 sticky top-0 z-50 bg-slate-50/80 dark:bg-slate-900/80 backdrop-blur-2xl px-6 py-3 border-b border-slate-200 dark:border-white/10 shadow-2xl flex items-center gap-4 transition-all duration-500">
                         <!-- 1. Member Selection (Compact) -->
                         <div class="shrink-0 w-48 relative">
                             <button
                                 type="button"
                                 onclick={() => (isMemberDropdownOpen = !isMemberDropdownOpen)}
-                                class="w-full flex items-center justify-between gap-2 bg-slate-800/50 border border-slate-700/50 text-white text-[10px] font-black uppercase rounded-xl px-3 py-2 transition-all hover:bg-slate-700/50 {selectedMemberId
+                                class="w-full flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800/50 border border-slate-300/60 dark:border-slate-700/50 text-slate-900 dark:text-white text-[10px] font-black uppercase rounded-xl px-3 py-2 transition-all hover:bg-slate-200 dark:hover:bg-slate-700/50 {selectedMemberId
                                     ? 'border-indigo-500/50 bg-indigo-500/5'
                                     : ''}"
                             >
@@ -1066,7 +1066,7 @@
                                 bind:this={searchInput}
                                 type="text"
                                 placeholder="F1: Escanear o buscar producto..."
-                                class="pl-10 pr-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-xl text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full transition-all font-medium"
+                                class="pl-10 pr-4 py-2 bg-slate-100 dark:bg-slate-800/50 border border-slate-300/60 dark:border-slate-700/50 rounded-xl text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full transition-all font-medium"
                                 value={searchTerm}
                                 oninput={(e) => handleSearch(e.currentTarget.value)}
                                 onkeydown={handleKeyDown}
@@ -1127,7 +1127,7 @@
                         <!-- 3. Payment & Totals -->
                         <div class="shrink-0 flex items-center gap-6">
                             <!-- Payment Methods -->
-                            <div class="flex items-center gap-1 bg-slate-950/40 p-1 rounded-xl border border-white/5 relative">
+                            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-950/40 p-1 rounded-xl border border-slate-200/60 dark:border-white/5 relative">
                                 {#each paymentMethods as method (method.id)}
                                     {@const Icon = method.icon}
                                     <div class="relative">
@@ -1140,7 +1140,7 @@
                                             }}
                                             class="p-1.5 rounded-lg transition-all {paymentMethod === method.id
                                                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                                                : 'text-slate-500 hover:text-slate-300'}"
+                                                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
                                             title={method.label}
                                         >
                                             <Icon size={14} />
@@ -1203,10 +1203,10 @@
                             <!-- Totals -->
                             <div class="flex items-center gap-4">
                                 <div class="text-right">
-                                    <p class="text-[8px] font-black text-slate-500 uppercase tracking-tighter leading-none mb-1">Subtotal</p>
-                                    <p class="text-xs font-bold text-slate-400 leading-none">C$ {subtotal.toFixed(2)}</p>
+                                    <p class="text-[8px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-tighter leading-none mb-1">Subtotal</p>
+                                    <p class="text-xs font-bold text-slate-500 dark:text-slate-400 leading-none">C$ {subtotal.toFixed(2)}</p>
                                 </div>
-                                <div class="flex items-center gap-2 bg-slate-950/40 px-2 py-1 rounded-lg border border-white/5 relative">
+                                <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-950/40 px-2 py-1 rounded-lg border border-slate-200/60 dark:border-white/5 relative">
                                     <p class="text-[8px] font-black text-slate-500 uppercase">Desc.</p>
                                     <input
                                         type="number"
@@ -1219,10 +1219,10 @@
                                         placeholder="0"
                                     />
                                 </div>
-                                <div class="h-6 w-px bg-white/10 mx-1"></div>
+                                <div class="h-6 w-px bg-slate-200 dark:bg-white/10 mx-1"></div>
                                 <div class="text-right">
                                     <p class="text-[10px] font-black text-indigo-400 uppercase tracking-widest leading-none mb-1">Total</p>
-                                    <p class="text-xl font-black text-white tracking-tighter leading-none">
+                                    <p class="text-xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">
                                         <span class="text-xs text-indigo-400 mr-0.5">C$</span>
                                         {total.toFixed(2)}
                                     </p>
@@ -1243,7 +1243,7 @@
                                     onclick={() => handleProcessSale(false)}
                                     disabled={cart.length === 0 || loading}
                                     class="w-full py-2 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg {cart.length === 0 || loading
-                                        ? 'bg-slate-800 text-slate-600 cursor-not-allowed border border-slate-700/50'
+                                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-300/60 dark:border-slate-700/50'
                                         : paymentMethod === 'credit'
                                             ? 'bg-amber-600 hover:bg-amber-500 text-white'
                                             : 'bg-indigo-600 hover:bg-indigo-500 text-white'}"
@@ -1267,9 +1267,9 @@
                     <!-- Cart Items (Scrollable Area) -->
                     <div class="flex-1 overflow-y-auto overflow-x-hidden p-6 custom-scrollbar flex flex-col gap-6">
                         <!-- Main Sale Display -->
-                        <div class="flex-1 bg-slate-900/50 border border-slate-800 rounded-3xl overflow-hidden flex flex-col shadow-inner backdrop-blur-sm min-h-[300px]">
-                            <div class="flex items-center justify-between px-8 py-4 border-b border-slate-800 bg-slate-900/80">
-                                <h3 class="text-lg font-black text-white flex items-center gap-3">
+                        <div class="flex-1 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden flex flex-col shadow-inner backdrop-blur-sm min-h-[300px]">
+                            <div class="flex items-center justify-between px-8 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/80">
+                                <h3 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-3">
                                     <ShoppingCart class="text-indigo-500" size={20} />
                                     Items en la Venta
                                     {#if cart.length > 0}

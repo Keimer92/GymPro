@@ -115,8 +115,8 @@
         <p class="mt-5 text-slate-600 dark:text-slate-300 text-sm font-medium">{message}</p>
     </div>
 {:else}
-    <div class="min-h-screen overflow-y-auto flex flex-col items-center bg-[var(--app-canvas)] text-slate-900 dark:text-slate-100 p-4">
-        <div class="w-full max-w-md my-auto">
+    <div class="h-screen overflow-y-auto bg-[var(--app-canvas)] text-slate-900 dark:text-slate-100">
+        <div class="min-h-screen w-full max-w-md mx-auto flex flex-col justify-center p-4">
             <!-- Brand Header -->
             <div class="text-center mb-8">
                 <div
