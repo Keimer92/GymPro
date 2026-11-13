@@ -33,6 +33,8 @@ func statusFromLine(content string) (uiStatus string, uiMessage string, clientIn
 		return "connecting", "🔄 Reintentando en 5s...", nil
 	case "session_invalid":
 		return "disconnected", "❌ Sesión expirada o cerrada. Limpiando...", nil
+	case "account_conflict":
+		return "disconnected", "⚠️ La cuenta de WhatsApp se usó en otro dispositivo. Úsala en un solo equipo o con otro número.", nil
 	case "session_cleared":
 		return "disconnected", "🧹 Sesión limpiada. Escanea el código QR de nuevo.", nil
 	case "connected":
@@ -101,6 +103,11 @@ func (s *Supervisor) handleMotorLine(line string) {
 			Message:    strPtr(uiMessage),
 			ClientInfo: clientInfo,
 		})
+		// Conflicto de cuenta (misma cuenta en otro dispositivo): avisamos con
+		// el banner rojo además del cambio de estado.
+		if strings.HasPrefix(content, "account_conflict") {
+			s.emitSessionCorrupt("La cuenta de WhatsApp se está usando en otro dispositivo. Usa la cuenta en un solo equipo (o con otro número). Vuelve a escanear el QR para reenlazarla aquí.")
+		}
 	case strings.HasPrefix(line, "SENDING:"):
 		num := strings.TrimSpace(strings.ReplaceAll(line, "SENDING:", ""))
 		waLog("MOTOR: SENDING (enviando texto)")

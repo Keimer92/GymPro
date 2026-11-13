@@ -118,7 +118,8 @@ func isSessionCorruption(line string) bool {
 // emitSessionCorrupt avisa al frontend (máx. una vez cada 20 s) de que la
 // sesión está corrupta y debe re-escanearse el QR. No cambia el estado de
 // conexión: el motor puede seguir "connected" pero inservible para enviar.
-func (s *Supervisor) emitSessionCorrupt() {
+// Con `message` se puede sobreescribir el texto (p. ej. conflicto de cuenta).
+func (s *Supervisor) emitSessionCorrupt(message ...string) {
 	s.lastSessionErrMu.Lock()
 	if time.Since(s.lastSessionErr) < 20*time.Second {
 		s.lastSessionErrMu.Unlock()
@@ -128,6 +129,9 @@ func (s *Supervisor) emitSessionCorrupt() {
 	s.lastSessionErrMu.Unlock()
 
 	msg := "Sesión de WhatsApp inválida o corrupta. Vuelve a escanear el código QR (Configuración → WhatsApp → limpiar sesión) para restablecer el envío."
+	if len(message) > 0 && message[0] != "" {
+		msg = message[0]
+	}
 	if s.emit != nil {
 		s.emit("whatsapp-session-error", map[string]string{"message": msg})
 	}

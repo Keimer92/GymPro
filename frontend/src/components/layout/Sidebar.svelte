@@ -35,6 +35,24 @@
         if (isSettingsRoute) settingsExpanded = true;
     });
 
+    // El sidebar siempre debe quedar expandido: si el usuario lo colapsa, se
+    // reexpande solo a los 10 s (salvo en pantallas móviles, donde la vista
+    // colapsada es el comportamiento por defecto).
+    let reopenTimer: ReturnType<typeof setTimeout> | null = null;
+    $effect(() => {
+        const open = app.isSidebarOpen;
+        const isDesktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 721px)').matches;
+        if (reopenTimer) {
+            clearTimeout(reopenTimer);
+            reopenTimer = null;
+        }
+        if (!open && isDesktop) {
+            reopenTimer = setTimeout(() => {
+                if (!app.isSidebarOpen) app.isSidebarOpen = true;
+            }, 10000);
+        }
+    });
+
     function toggleSettingsMenu() {
         if (!app.isSidebarOpen) {
             app.toggleSidebar();
