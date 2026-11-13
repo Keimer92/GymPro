@@ -1962,9 +1962,8 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <div class="overflow-x-auto max-h-[calc(100vh-425px)]">
-                    <table class="min-w-full divide-y divide-slate-800">
+            <div class="overflow-auto max-h-[calc(100vh-425px)]">
+                <table class="min-w-full divide-y divide-slate-800">
                         <thead class="bg-slate-900 sticky top-0 z-10">
                             <tr>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Cliente</th>
@@ -1974,7 +1973,7 @@
                                 <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Peso (lb)</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Vencimiento</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Renovación</th>
-                                <th class="px-4 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider sticky right-0 z-20 bg-slate-900 border-l border-slate-800">Acciones</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider sticky right-0 z-20 bg-slate-900 border-l border-slate-800">Acciones</th>
                             </tr>
                         </thead>
                         <tbody class="bg-slate-800 divide-y divide-slate-700">
@@ -2035,7 +2034,6 @@
                             {/if}
                         </tbody>
                     </table>
-                </div>
             </div>
             {#if paginatedData && paginatedData.total_pages > 1}
                 <div class="sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">

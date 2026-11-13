@@ -29,7 +29,7 @@
     import { toast } from 'svelte-sonner';
     import { push, router } from 'svelte-spa-router';
     import { SettingsService, UserService, WhatsappService } from '../../bindings/gympro';
-    import { Window } from '@wailsio/runtime';
+    import { Window, Screens } from '@wailsio/runtime';
     import type { PricingPlan } from '../lib/types';
     import { app, type ReceiptSettings } from '../lib/app-store.svelte';
     import { errMessage } from '../lib/errors';
@@ -74,8 +74,25 @@
         { label: 'Full HD', w: 1920, h: 1080 },
     ];
 
+    // Resolución nativa del monitor detectada automáticamente (por defecto).
+    let systemResolution = $state<{ width: number; height: number } | null>(null);
+
     let currentWinSize = $state<{ width: number; height: number } | null>(null);
     let resizingWindow = $state(false);
+
+    async function detectSystemResolution() {
+        try {
+            const screen = await Screens.GetCurrent();
+            systemResolution = { width: screen.Size.Width, height: screen.Size.Height };
+        } catch {
+            try {
+                const primary = await Screens.GetPrimary();
+                systemResolution = { width: primary.Size.Width, height: primary.Size.Height };
+            } catch {
+                systemResolution = null;
+            }
+        }
+    }
 
     async function refreshWinSize() {
         try {
@@ -111,9 +128,22 @@
         }
     }
 
+    // Lista de opciones: la resolución detectada del monitor primero, luego los presets.
+    const resolutionOptions = $derived.by(() => {
+        const opts: { key: string; label: string; w: number; h: number; system?: boolean }[] = [];
+        if (systemResolution) {
+            opts.push({ key: 'system', label: 'Tu monitor', w: systemResolution.width, h: systemResolution.height, system: true });
+        }
+        for (const r of devResolutions) {
+            opts.push({ key: `${r.w}x${r.h}`, label: r.label, w: r.w, h: r.h });
+        }
+        return opts;
+    });
+
     // Refleja el tamaño actual al abrir la página y cuando el usuario la redimensiona a mano.
     $effect(() => {
         void refreshWinSize();
+        void detectSystemResolution();
         const onResize = () => void refreshWinSize();
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
@@ -580,20 +610,23 @@
                             Redimensiona la ventana para previsualizar la interfaz en resoluciones de monitor estándar.
                         </p>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {#each devResolutions as r (r.w + 'x' + r.h)}
+                            {#each resolutionOptions as opt (opt.key)}
                                 <button
                                     type="button"
                                     disabled={resizingWindow}
-                                    onclick={() => applyDevResolution(r.w, r.h)}
-                                    aria-pressed={isActiveResolution(r.w, r.h)}
+                                    onclick={() => applyDevResolution(opt.w, opt.h)}
+                                    aria-pressed={isActiveResolution(opt.w, opt.h)}
                                     class={`flex flex-col items-center justify-center gap-1 p-3 rounded-xl border text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                                        isActiveResolution(r.w, r.h)
+                                        isActiveResolution(opt.w, opt.h)
                                             ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
                                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                                     }`}
                                 >
-                                    <span class="text-sm font-semibold">{r.label}</span>
-                                    <span class="text-[11px] opacity-70">{r.w} × {r.h}</span>
+                                    <span class="text-sm font-semibold">{opt.label}</span>
+                                    <span class="text-[11px] opacity-70">{opt.w} × {opt.h}</span>
+                                    {#if opt.system}
+                                        <span class="text-[10px] font-medium text-indigo-500 dark:text-indigo-300">Detectada</span>
+                                    {/if}
                                 </button>
                             {/each}
                         </div>
