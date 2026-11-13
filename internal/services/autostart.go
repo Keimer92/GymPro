@@ -6,7 +6,13 @@ import (
 	"runtime"
 	"strings"
 
+	"gympro/internal/appcfg"
 	"gympro/internal/apperr"
+)
+
+const (
+	autoStartPreferenceEnabled  = "enabled"
+	autoStartPreferenceDisabled = "disabled"
 )
 
 // AutoStartService controla si GymPro arranca junto con Windows.
@@ -58,7 +64,64 @@ func (s *AutoStartService) SetEnabled(enabled bool) (*AutoStartStatus, error) {
 	if err := setAutostart(enabled, path); err != nil {
 		return nil, apperr.Internal("No se pudo actualizar el arranque automático: %v", err)
 	}
+	// El toggle también marca la preferencia: si el usuario lo apaga, no debe
+	// volver a encenderse en el siguiente arranque.
+	preference := autoStartPreferenceDisabled
+	if enabled {
+		preference = autoStartPreferenceEnabled
+	}
+	if err := writeAutoStartMarker(preference); err != nil {
+		return nil, apperr.Internal("No se pudo guardar la preferencia de arranque: %v", err)
+	}
 	return s.Status()
+}
+
+// EnsureDefault deja el arranque automático activado por defecto en la versión
+// instalada. Un apagado explícito del usuario se respeta para siempre; si nunca
+// lo tocó (o si el registro perdió la entrada, o el .exe cambió de ruta), se
+// vuelve a registrar.
+func (s *AutoStartService) EnsureDefault() error {
+	if !s.supported || autoStartPreference() == autoStartPreferenceDisabled {
+		return nil
+	}
+	path, err := executablePath()
+	if err != nil {
+		return err
+	}
+	stored, err := autostartCommand()
+	if err != nil {
+		return err
+	}
+	if !sameCommand(stored, path) {
+		if err := setAutostart(true, path); err != nil {
+			return err
+		}
+	}
+	return writeAutoStartMarker(autoStartPreferenceEnabled)
+}
+
+func autoStartMarkerPath() string {
+	return filepath.Join(appcfg.AppDataDir(), "autostart.initialized")
+}
+
+// autoStartPreference devuelve "enabled", "disabled" o "" si el usuario nunca
+// tocó el toggle. El archivo es la única forma de distinguir "nunca
+// configurado" de "lo apagó", porque en ambos casos no hay entrada en el
+// registro.
+func autoStartPreference() string {
+	data, err := os.ReadFile(autoStartMarkerPath())
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(data))
+}
+
+func writeAutoStartMarker(preference string) error {
+	marker := autoStartMarkerPath()
+	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(marker, []byte(preference), 0o644)
 }
 
 func executablePath() (string, error) {

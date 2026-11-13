@@ -86,6 +86,12 @@ func main() {
 	}
 	log.Println("✅ Base de datos lista:", appcfg.DBPath())
 
+	// Primera apertura de la versión instalada: deja GymPro arrancando con
+	// Windows. Después manda el toggle de Configuración → Datos.
+	if err := services.NewAutoStartService().EnsureDefault(); err != nil {
+		log.Printf("⚠️ No se pudo registrar el arranque automático: %v", err)
+	}
+
 core := NewCoreService(database)
 
 // El servicio de actualizaciones necesita la app para cerrarla cuando el
