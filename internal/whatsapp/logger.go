@@ -3,6 +3,7 @@ package whatsapp
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -77,7 +78,9 @@ func waCritical(format string, a ...any) {
 func engineFile(rel string) string {
 	exe := appcfg.ExecutableDir()
 	bases := make([]string, 0, 11)
+	var engineDir string
 	if eng := strings.TrimSpace(os.Getenv("COMPASS_WHATSAPP_ENGINE")); eng != "" {
+		engineDir = eng
 		bases = append(bases, eng)
 	}
 	bases = append(bases,
@@ -91,6 +94,13 @@ func engineFile(rel string) string {
 		".",
 		"resources",
 	)
+
+	// En debug el bundle puede no estar generado todavía; lo construimos bajo
+	// demanda con el node.exe del propio engine canónico para no depender de un
+	// node del sistema. Solo aplica al bundle, no a node.exe.
+	if engineDir != "" && rel == "whatsapp-engine-bundle/index.js" {
+		ensureCanonicalBundle(engineDir)
+	}
 	for _, b := range bases {
 		p := filepath.Join(b, rel)
 		if info, err := os.Stat(p); err == nil && !info.IsDir() {
@@ -105,7 +115,39 @@ func engineFile(rel string) string {
 	return ""
 }
 
-// findFirst devuelve la primera ruta existente entre las candidatas relativas.
+// bundleBuildMu serializa la generación del bundle para no disparar dos builds en
+// paralelo si varias rutinas lo pidieran a la vez.
+var bundleBuildMu sync.Mutex
+
+// ensureCanonicalBundle genera whatsapp-engine-bundle con `node bundle.mjs` dentro
+// del engine canónico si todavía no existe. Usa el node.exe que vive en el propio
+// engine (no requiere node en el PATH). Es un no-op si el bundle ya está presente
+// o si no hay node.exe disponible para generarlo.
+func ensureCanonicalBundle(engineDir string) {
+	bundle := filepath.Join(engineDir, "whatsapp-engine-bundle", "index.js")
+	if _, err := os.Stat(bundle); err == nil {
+		return
+	}
+	bundleBuildMu.Lock()
+	defer bundleBuildMu.Unlock()
+	// Re-chequeo tras tomar el lock: otro llamante pudo generarlo mientras tanto.
+	if _, err := os.Stat(bundle); err == nil {
+		return
+	}
+	node := filepath.Join(engineDir, "node.exe")
+	if _, err := os.Stat(node); err != nil {
+		waLog(fmt.Sprintf("auto-build del bundle omitido: no hay node.exe en el engine canónico %s", engineDir))
+		return
+	}
+	waLog(fmt.Sprintf("bundle del motor ausente en %s; generándolo con `node bundle.mjs`", engineDir))
+	cmd := exec.Command(node, "bundle.mjs")
+	cmd.Dir = engineDir
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		waCritical("falló el auto-build del bundle del motor: %v", err)
+	}
+}
 func findFirst(candidates ...string) string {
 	for _, rel := range candidates {
 		if p := engineFile(rel); p != "" {

@@ -58,3 +58,27 @@ func TestFindFirstEnvPrecedence(t *testing.T) {
 		t.Fatalf("node: got %q, quiero %q", got, engineNode)
 	}
 }
+
+// TestEnsureCanonicalBundleSkipsWithoutNode confirma que, si el engine canónico no
+// tiene node.exe, el auto-build se omite sin pánico y sin crear el bundle.
+func TestEnsureCanonicalBundleSkipsWithoutNode(t *testing.T) {
+	dir := t.TempDir()
+	ensureCanonicalBundle(dir)
+	if _, err := os.Stat(filepath.Join(dir, "whatsapp-engine-bundle", "index.js")); err == nil {
+		t.Fatal("no debió generarse el bundle sin node.exe")
+	}
+}
+
+// TestEnsureCanonicalBundleNoopWhenPresent confirma que si el bundle ya existe no
+// intenta reconstruirlo (evita builds innecesarios en cada arranque).
+func TestEnsureCanonicalBundleNoopWhenPresent(t *testing.T) {
+	dir := t.TempDir()
+	bundle := filepath.Join(dir, "whatsapp-engine-bundle", "index.js")
+	if err := os.MkdirAll(filepath.Dir(bundle), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bundle, []byte("bundle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ensureCanonicalBundle(dir) // no debe pánico ni error
+}

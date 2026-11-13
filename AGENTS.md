@@ -41,9 +41,12 @@ into GymPro, `internal/whatsapp/engineFile` honors the env var
 `internal/tasks/whatsapp_engine.go`): when set, it resolves `node.exe` and
 `whatsapp-engine-bundle/index.js` straight from that directory. Point it at the
 canonical engine, e.g. `D:\Mis Proyectos\Rust\Compass Go\corekit\whatsapp`.
-Prerequisite: the bundle must exist there, so run `node bundle.mjs` in the
-canonical engine at least once (Compass's own build does this). If the bundle is
-missing, debug fails with "No se encontró el bundle del motor".
+Prerequisite: the bundle must exist in the canonical engine. If it is missing,
+GymPro lo genera solo en debug: `internal/whatsapp/ensureCanonicalBundle`
+ejecuta `node bundle.mjs` (con el `node.exe` del propio engine canónico, sin
+requerir node en el PATH) la primera vez que arranca el motor. Por tanto no hace
+falta correr `node bundle.mjs` a mano; basta con que exista `node.exe` en el
+engine canónico. Una vez generado, los arranques siguientes lo reutilizan.
 
 ## Cloudflare D1 worker source of truth
 
