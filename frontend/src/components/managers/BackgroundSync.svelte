@@ -16,6 +16,11 @@
     // hasta que el usuario hiciera un cambio local.
     const RETRY_INICIAL_MS = 30_000;
     const RETRY_MAX_MS = 300_000;
+    // Sincronización periódica: aunque el canal WebSocket en tiempo real falle
+    // (o no esté desplegado), las máquinas siguen intercambiando cambios cada
+    // cierto tiempo. Sin esto, un equipo solo recibía los datos del otro cuando
+    // hacía un cambio local propio.
+    const PERIODIC_MS = 90_000;
     let retryDelay = RETRY_INICIAL_MS;
 
     function scheduleSync(delayMs = 250) {
@@ -93,9 +98,13 @@
         });
 
         scheduleSync(0);
+        const periodic = setInterval(() => {
+            if (!disposed && !app.syncPaused) scheduleSync(0);
+        }, PERIODIC_MS);
         return () => {
             disposed = true;
             if (syncTimer) clearTimeout(syncTimer);
+            clearInterval(periodic);
             offRemoteChange();
             offRealtimeStatus();
             offSyncError();

@@ -56,6 +56,12 @@
     import { printHtml } from '../lib/print';
     import { exportTablePdf, money } from '../lib/pdf-table';
     import DatePicker from '../components/ui/DatePicker.svelte';
+
+    // Diagnóstico de release: va a app.log (%LOCALAPPDATA%\com.keimer.gympro\app.log).
+    const dbg = (m: string) => {
+        console.log('[RECEIPT]', m);
+        CoreService.DebugLog(m).catch(() => {});
+    };
     import Pagination from '../components/ui/Pagination.svelte';
     import PdfPrintActions from '../components/ui/PdfPrintActions.svelte';
     import Receipt from '../components/Receipt.svelte';
@@ -903,6 +909,7 @@
 
             // --- TRY TO SEND RECEIPT IMAGE FIRST ---
             const currentWaStatus = app.whatsappStatus;
+            dbg(`inicio envío recibo | wa=${currentWaStatus} member=${member.full_name} phone=${cleanPhone} payment=${payment?.id}`);
             if (currentWaStatus === 'connected') {
                 const toastId = `wa-receipt-${payment.id}`;
                 toast.loading('Generando recibo para enviar...', { id: toastId });
@@ -924,8 +931,10 @@
 
                     // Check if the hidden container has content
                     if (!hiddenReceiptEl || !hiddenReceiptEl.firstChild) {
+                        dbg('ERROR: hidden receipt container vacío (no renderizó)');
                         throw new Error('Hidden receipt container not rendered');
                     }
+                    dbg('recibo renderizado OK, capturando con html2canvas');
 
                     // Capture the hidden receipt
                     const canvas = await html2canvas(hiddenReceiptEl, {
@@ -941,21 +950,26 @@
                     // Convert to PNG file
                     const imgData = canvas.toDataURL('image/png');
                     const base64Data = imgData.split(',')[1];
+                    dbg(`PNG generado, bytes base64=${base64Data.length}`);
 
                     const imagePath = await CoreService.SaveTempFileBase64(`whatsapp_receipt_${payment.id.slice(0, 8)}.png`, base64Data);
+                    dbg(`archivo temporal guardado: ${imagePath}`);
 
                     // Send image via WhatsApp
                     toast.loading('Enviando recibo por WhatsApp...', { id: toastId });
                     await WhatsappService.SendWhatsAppImage(cleanPhone, imagePath, `Recibo de ${app.receiptSettings.gymName}`);
+                    dbg('SendWhatsAppImage llamado, esperando confirmación del motor');
 
                     // Esperar confirmación REAL del motor antes de marcar éxito.
                     const sendResult = await waitForImageSend(cleanPhone);
                     try {
                         await CoreService.DeleteTempFile(imagePath);
                     } catch (e) {}
+                    dbg(`resultado envío: ok=${sendResult.ok} error=${sendResult.error || ''}`);
 
                     if (sendResult.ok) {
-                        toast.success('Recibo enviado por WhatsApp', { id: toastId });
+                        // Un solo toast: el de guardar el pago ya informó éxito.
+                        toast.dismiss(toastId);
                         app.addWhatsappLog({
                             type: 'payment',
                             recipientName: member.full_name,
@@ -978,6 +992,7 @@
                     return; // Exit early if successful
                 } catch (err) {
                     console.error('Fallo envío de imagen WA:', err);
+                    dbg(`EXCEPCIÓN envío imagen: ${errMessage(err)}`);
                     toast.error('Fallo al enviar el recibo por WhatsApp', { id: toastId });
                     app.addWhatsappLog({
                         type: 'payment',

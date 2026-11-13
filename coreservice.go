@@ -12,6 +12,7 @@ import (
 
 	"gympro/internal/appcfg"
 	"gympro/internal/apperr"
+	"time"
 )
 
 const (
@@ -171,6 +172,25 @@ func (s *CoreService) DeleteTempFile(path string) error {
 		return apperr.Internal("No se pudo borrar %s: %v", filepath.Base(abs), err)
 	}
 	return nil
+}
+
+// DebugLog escribe una línea en app.log (mismo archivo que usa la sincronización
+// con Cloudflare). Sirve para diagnosticar desde el frontend flujos que en
+// release no tienen consola (generación de recibos, etc.).
+func (s *CoreService) DebugLog(message string) error {
+	dir := appcfg.LogsDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	path := filepath.Join(dir, "app.log")
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	ts := time.Now().Format("2006-01-02 15:04:05")
+	_, err = fmt.Fprintf(f, "%s [frontend] %s\n", ts, message)
+	return err
 }
 
 func tempScratchDir() (string, error) {

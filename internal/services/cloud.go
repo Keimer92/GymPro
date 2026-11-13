@@ -134,6 +134,7 @@ func (s *CloudService) watchRealtime(ctx context.Context, generation uint64) {
 
 		conn, _, err := websocket.Dial(ctx, endpoint, nil)
 		if err != nil {
+			log.Printf("REALTIME: no se pudo conectar a %s: %v", endpoint, err)
 			s.setRealtimeConnected(generation, false)
 			if !waitRealtimeRetry(ctx, backoff, err, cfg.SchoolKey) {
 				return
@@ -144,6 +145,7 @@ func (s *CloudService) watchRealtime(ctx context.Context, generation uint64) {
 
 		conn.SetReadLimit(64 * 1024)
 		connectedAt := time.Now()
+		log.Printf("REALTIME: conectado a %s (device=%s)", endpoint, cfg.DeviceID)
 		s.setRealtimeConnected(generation, true)
 		err = s.readRealtime(ctx, conn, cfg.DeviceID)
 		conn.CloseNow()
@@ -205,11 +207,14 @@ func (s *CloudService) handleRealtimeMessage(message []byte, deviceID string) {
 		TS   int64  `json:"ts"`
 	}
 	if err := json.Unmarshal(message, &change); err != nil || change.Type != "changes" {
+		log.Printf("REALTIME: mensaje ignorado (no es 'changes'): %s", string(message))
 		return
 	}
 	if deviceID != "" && change.From == deviceID {
+		log.Printf("REALTIME: cambio propio ignorado (from=%s)", change.From)
 		return
 	}
+	log.Printf("REALTIME: cambio remoto recibido (from=%s) -> disparando pull", change.From)
 	s.emitEvent("d1-remote-change", change)
 }
 
