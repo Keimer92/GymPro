@@ -256,42 +256,48 @@ func (s *MemberService) GetMemberAny(id string) (*models.Member, error) {
 	return &m, nil
 }
 
-func (s *MemberService) DeleteMember(id string) error {
+// purgeMembers borra físicamente al miembro junto con sus pagos y asistencias.
+// Deja un tombstone por fila en la MISMA transacción: sin él, D1 seguiría
+// sirviendo esos registros y volverían en el próximo pull.
+//
+// Es un borrado real (no soft delete) porque la app no tiene forma de restaurar
+// clientes: dejar filas con deleted_at sólo acumulaba basura que ni la limpieza
+// de inactivos volvía a mirar.
+func (s *MemberService) purgeMembers(ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
 	tx, err := s.db.Begin()
 	if err != nil {
 		return apperr.Database(err)
 	}
 	defer tx.Rollback()
-	for _, q := range []string{
-		"UPDATE payments SET sync_status = 'pending', deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE member_id = ?",
-		"UPDATE attendance SET sync_status = 'pending', deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE member_id = ?",
-		"UPDATE members SET sync_status = 'pending', deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-	} {
-		if _, err := tx.Exec(q, id); err != nil {
-			return apperr.Database(err)
+	for _, id := range ids {
+		tombstones := []struct {
+			query string
+			args  []any
+		}{
+			{"INSERT INTO sync_pending_deletions (tabla, registro_id) SELECT 'payments', id FROM payments WHERE member_id = ?", []any{id}},
+			{"INSERT INTO sync_pending_deletions (tabla, registro_id) SELECT 'attendance', id FROM attendance WHERE member_id = ?", []any{id}},
+			{"INSERT INTO sync_pending_deletions (tabla, registro_id) SELECT 'members', ? WHERE EXISTS (SELECT 1 FROM members WHERE id = ?)", []any{id, id}},
+		}
+		for _, st := range tombstones {
+			if _, err := tx.Exec(st.query, st.args...); err != nil {
+				return apperr.Database(err)
+			}
+		}
+		for _, q := range []string{
+			"DELETE FROM payments WHERE member_id = ?",
+			"DELETE FROM attendance WHERE member_id = ?",
+			"DELETE FROM members WHERE id = ?",
+		} {
+			if _, err := tx.Exec(q, id); err != nil {
+				return apperr.Database(err)
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {
 		return apperr.Database(err)
-	}
-	sharedCache.UpdateCache(id, nil)
-	return nil
-}
-
-func (s *MemberService) softDeleteMembers(ids []string) error {
-	if len(ids) == 0 {
-		return nil
-	}
-	ph := placeholders(ids)
-	qa := argsOf(ids)
-	for _, q := range []string{
-		fmt.Sprintf("UPDATE payments SET sync_status = 'pending', deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE member_id IN (%s)", ph),
-		fmt.Sprintf("UPDATE attendance SET sync_status = 'pending', deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE member_id IN (%s)", ph),
-		fmt.Sprintf("UPDATE members SET sync_status = 'pending', deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id IN (%s)", ph),
-	} {
-		if _, err := s.db.Exec(q, qa...); err != nil {
-			return apperr.Database(err)
-		}
 	}
 	for _, id := range ids {
 		sharedCache.UpdateCache(id, nil)
@@ -299,17 +305,38 @@ func (s *MemberService) softDeleteMembers(ids []string) error {
 	return nil
 }
 
-func (s *MemberService) DeleteMembersBulk(ids []string) error {
-	return s.softDeleteMembers(ids)
+func (s *MemberService) DeleteMember(id string) error {
+	return s.purgeMembers([]string{id})
 }
 
+func (s *MemberService) DeleteMembersBulk(ids []string) error {
+	return s.purgeMembers(ids)
+}
+
+// DeleteInactiveMembers borra definitivamente a los miembros que llevan
+// `months` meses sin un pago vigente, junto con sus pagos y asistencias. No es
+// un soft delete: la limpieza existe para que la base local no acumule
+// historial muerto, así que las filas salen de la tabla y dejan un tombstone
+// para que D1 borre las suyas.
 func (s *MemberService) DeleteInactiveMembers(months int64) (int64, error) {
-	cutoff := time.Now().UTC().AddDate(0, 0, -int(months*30)).Format("2006-01-02")
+	if months <= 0 {
+		return 0, apperr.Validation("El período de inactividad debe ser mayor que cero")
+	}
+	cutoff := time.Now().UTC().AddDate(0, -int(months), 0).Format("2006-01-02")
+	// La inactividad se mide con el vencimiento real del último pago, no con
+	// members.last_payment_expiry_date: esa columna es un resumen que pudo
+	// quedar desincronizado por ediciones antiguas.
 	rows, err := s.db.Query(`
-        SELECT id FROM members
-        WHERE deleted_at IS NULL
-          AND sync_status != 'deleted'
-          AND (COALESCE(last_payment_expiry_date, registration_date) < ?)`, cutoff)
+        SELECT m.id FROM members m
+        WHERE m.deleted_at IS NULL
+          AND (m.sync_status IS NULL OR m.sync_status != 'deleted')
+          AND COALESCE(
+                (SELECT MAX(substr(p.expiry_date, 1, 10)) FROM payments p
+                  WHERE p.member_id = m.id
+                    AND p.deleted_at IS NULL
+                    AND (p.sync_status IS NULL OR p.sync_status != 'deleted')),
+                substr(m.registration_date, 1, 10)
+              ) < ?`, cutoff)
 	if err != nil {
 		return 0, apperr.Database(err)
 	}
@@ -323,10 +350,14 @@ func (s *MemberService) DeleteInactiveMembers(months int64) (int64, error) {
 		ids = append(ids, id)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, apperr.Database(err)
+	}
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	if err := s.softDeleteMembers(ids); err != nil {
+
+	if err := s.purgeMembers(ids); err != nil {
 		return 0, err
 	}
 	return int64(len(ids)), nil
