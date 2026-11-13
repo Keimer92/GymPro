@@ -23,11 +23,13 @@
         CheckCircle2,
         Monitor,
         ChevronDown,
+        WifiOff,
     } from 'lucide-svelte';
     import { WhatsAppIcon, GoogleDriveIcon, CloudflareIcon } from '../BrandIcons';
     import { toast } from 'svelte-sonner';
     import { Screens, Window } from '@wailsio/runtime';
     import { app } from '../../lib/app-store.svelte';
+    import { connectivity } from '../../lib/connectivity.svelte';
     import { LOGO_EFFECT_OPTIONS, logoEffectClass } from '../../lib/logoEffect';
     import { onEvent } from '../../lib/events';
     import { errMessage } from '../../lib/errors';
@@ -871,7 +873,9 @@
                         second: '2-digit',
                     }),
                     status: 'error',
-                    details: payload?.message || 'Error en la sincronización con Cloudflare',
+                    details: !connectivity.online
+                        ? 'Sin conexión a internet. Los cambios se enviarán cuando vuelva la conexión.'
+                        : payload?.message || 'Error en la sincronización con Cloudflare',
                     table: 'sync',
                     action: 'sync',
                     records: 0,
@@ -1092,7 +1096,9 @@
                     showGdMenu = false;
                     showLogoEffectMenu = false;
                 }}
-                title={app.whatsappMessage || 'Historial de WhatsApp'}
+                title={!connectivity.online
+                    ? 'Sin conexión a internet'
+                    : app.whatsappMessage || 'Historial de WhatsApp'}
             >
                 <div class="relative">
                     <WhatsAppIcon
@@ -1157,6 +1163,12 @@
                         <!-- Disconnected State - QR Code & Instructions -->
                         {#if app.whatsappStatus !== 'connected'}
                             <div class="p-4 space-y-4">
+                                {#if !connectivity.online}
+                                    <div class="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-2 text-[11px] text-amber-300">
+                                        <WifiOff size={13} class="shrink-0" />
+                                        <span>Sin conexión a internet. WhatsApp no puede vincularse ni enviar mensajes.</span>
+                                    </div>
+                                {/if}
                                 <!-- QR Code Display -->
                                 <div class="flex justify-center">
                                     <div
@@ -1464,9 +1476,11 @@
                         fetchGdBackupsLive();
                     }
                 }}
-                title={gdSettings?.googleUserEmail
-                    ? `Google Drive: Conectado (${gdSettings.googleUserEmail})`
-                    : 'Google Drive: Desvinculado'}
+                title={!connectivity.online
+                    ? 'Google Drive: sin conexión a internet'
+                    : gdSettings?.googleUserEmail
+                      ? `Google Drive: Conectado (${gdSettings.googleUserEmail})`
+                      : 'Google Drive: Desvinculado'}
             >
                 <div class="relative">
                     <GoogleDriveIcon
@@ -1508,6 +1522,13 @@
                             Nube Google Drive
                         </h3>
                     </div>
+
+                    {#if !connectivity.online}
+                        <div class="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-[11px] text-amber-300 flex items-center gap-2">
+                            <WifiOff size={13} class="shrink-0" />
+                            <span>Sin conexión a internet. Los respaldos se reanudarán al reconectar.</span>
+                        </div>
+                    {/if}
 
                     <!-- Account Details -->
                     <div class="p-4 bg-slate-900/40 border-b border-slate-800 flex items-center gap-3">
@@ -1644,11 +1665,13 @@
                     : ''}"
                 title={app.isSyncing
                     ? 'Sincronización con Cloudflare en curso...'
-                    : app.cloudStatus.configured
-                      ? app.cloudStatus.realtimeConnected
-                          ? 'WebSocket conectado - Clic para ver historial de sincronización'
-                          : 'Nube configurada; WebSocket reconectando - Clic para ver historial'
-                      : 'Cloudflare sin configurar - Clic para ver historial'}
+                    : !connectivity.online
+                      ? 'Sin conexión a internet - Clic para ver historial'
+                      : app.cloudStatus.configured
+                        ? app.cloudStatus.realtimeConnected
+                            ? 'WebSocket conectado - Clic para ver historial de sincronización'
+                            : 'Nube configurada; WebSocket reconectando - Clic para ver historial'
+                        : 'Cloudflare sin configurar - Clic para ver historial'}
                 onclick={() => {
                     showSyncHistory = !showSyncHistory;
                     showNotifications = false;
@@ -1718,6 +1741,12 @@
 
                     <!-- Estado de Sincronización -->
                     <div class="p-4 bg-slate-900/40 border-b border-slate-800 space-y-3">
+                        {#if !connectivity.online}
+                            <div class="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-2 text-[11px] text-amber-300">
+                                <WifiOff size={13} class="shrink-0" />
+                                <span>Sin conexión a internet. Se reintentará automáticamente.</span>
+                            </div>
+                        {/if}
                         <div class="flex justify-between items-center text-xs">
                             <span class="text-slate-500 font-medium">Última sincronización:</span>
                             <span class="text-slate-200 font-bold">

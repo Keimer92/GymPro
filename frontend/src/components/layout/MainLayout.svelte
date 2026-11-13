@@ -2,9 +2,10 @@
     import type { Snippet } from 'svelte';
     import { onMount } from 'svelte';
     import { router, push } from 'svelte-spa-router';
-    import { Check, X, Clock } from 'lucide-svelte';
+    import { Check, X, Clock, WifiOff } from 'lucide-svelte';
     import { BiometricService, AttendanceService } from '../../../bindings/gympro';
     import { app } from '../../lib/app-store.svelte';
+    import { connectivity } from '../../lib/connectivity.svelte';
     import { onEvent } from '../../lib/events';
     import { errMessage } from '../../lib/errors';
     import { playSound } from '../../lib/audio';
@@ -222,6 +223,15 @@
             <Topbar />
             {#if app.navigationMode === 'tabs'}
                 <NavigationTabs />
+            {/if}
+            {#if connectivity.checked && !connectivity.online}
+                <div
+                    class="flex items-center justify-center gap-2 px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-medium"
+                    role="status"
+                >
+                    <WifiOff size={14} class="shrink-0" />
+                    <span>Sin conexión a internet. WhatsApp, Google Drive y la sincronización con la nube no están disponibles.</span>
+                </div>
             {/if}
         </div>
 

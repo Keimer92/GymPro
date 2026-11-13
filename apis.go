@@ -67,6 +67,8 @@ type UpdateService struct{ *services.UpdateService }
 
 type AutoStartService struct{ *services.AutoStartService }
 
+type ConnectivityService struct{ *services.ConnectivityService }
+
 func apiServices(database *sql.DB, emit whatsapp.Emit, version string, quit func()) []application.Service {
 	// El Manager biométrico es único: lo usan a la vez los comandos de biometría,
 	// el matcher de asistencia y los avisos de cambios de plantilla del CRUD de
@@ -98,5 +100,6 @@ func apiServices(database *sql.DB, emit whatsapp.Emit, version string, quit func
                 application.NewService(&BackupService{services.NewBackupService()}),
                 application.NewService(&UpdateService{services.NewUpdateService(version, emitEvent, quit)}),
                 application.NewService(&AutoStartService{services.NewAutoStartService()}),
+                application.NewService(&ConnectivityService{services.NewConnectivityService()}),
         }
 }
