@@ -103,12 +103,15 @@ download and install it silently.
 2. Build and package the installer (`wails3 package`), which produces
    `bin\gympro-amd64-installer.exe` including `resources\` (Node runtime and
    WhatsApp engine bundle).
-3. Compute the SHA-256 of the installer, upload it to the CDN/R2 bucket, and
-   publish the manifest above.
-4. Serve `/updates/latest` from the canonical Worker
-   (`D:\Mis Proyectos\Core Station\Cloudflare D1`). Make that route change in
-   the canonical Worker first, deploy it there, then validate the app check
-   against the deployed route.
+3. Compute the SHA-256 of the installer and publish it with the canonical
+   helper (`node scripts/publish-update.mjs --dir worker/instances/gympro
+   --manifest update.json --file <installer>`). It uploads the artifact to the
+   `RELEASES` KV, fills `url`/`sha256`, and writes the `updates/latest` key.
+4. The route is served by the canonical Worker
+   (`D:\Mis Proyectos\Core Station\Cloudflare D1`, `worker/template/src/releases.ts`,
+   deployed as `gympro-d1-sync`). Keep route/protocol changes there first,
+   deploy from that source directory, then validate the app check against the
+   deployed route.
 
 Always publish the `sha256` and sign the installer with a code-signing
 certificate so Windows SmartScreen does not block the silent update.
