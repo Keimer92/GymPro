@@ -1,6 +1,6 @@
 import type { DateText } from "./types";
 
-export type Theme = "light" | "dark";
+export type Theme = "system" | "light" | "dark";
 export type LogoEffect = "sheen" | "gradient" | "ring" | "float" | "none" | "nudge";
 export type NavigationMode = "sidebar" | "tabs";
 export type SensorMode = "attendance" | "enrollment" | "identification";
@@ -106,26 +106,34 @@ export function setAccentCSSVars(hex: string) {
 
 const getInitialTheme = (): Theme => {
     if (typeof window !== "undefined") {
-        const storedTheme = localStorage.getItem("theme");
-        if (storedTheme === "light" || storedTheme === "dark") return storedTheme;
-        if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+        const storedTheme = localStorage.getItem("gympro-theme-preference");
+        if (storedTheme === "system" || storedTheme === "light" || storedTheme === "dark") return storedTheme;
     }
-    return "dark";
+    return "system";
 };
+
+const getInitialSidebarOpen = () =>
+    typeof window === "undefined" || !window.matchMedia("(max-width: 720px)").matches;
+
+function applyTheme(theme: Theme) {
+    if (typeof document === "undefined") return;
+    const prefersDark = typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && prefersDark));
+}
 
 /** Espejo de useAppStore (zustand+persist): mismos campos, misma clave y mismo partialize. */
 class AppStore {
     hasHydrated = $state(false);
 
-    isSidebarOpen = $state(true);
+    isSidebarOpen = $state(getInitialSidebarOpen());
     sidebarWidth = $state(280);
     appName = $state("Malpaisillo Gym");
-    title = $state("Dashboard");
+    title = $state("Resumen");
 
     theme = $state<Theme>(getInitialTheme());
     logo = $state<string | null>(null);
-    logoEffect = $state<LogoEffect>("sheen");
-    accentColor = $state("#ef4444");
+    logoEffect = $state<LogoEffect>("none");
+    accentColor = $state("#007aff");
     receiptSettings = $state<ReceiptSettings>({
         gymName: "MALPAISILLO GYM",
         address: "Ferreteria Narvaez 2C. al Oeste.",
@@ -149,7 +157,7 @@ class AppStore {
     /** Pausa las sincronizaciones automáticas, no la conexión WebSocket. */
     cloudEnabled = $state(true);
 
-    navigationMode = $state<NavigationMode>("tabs");
+    navigationMode = $state<NavigationMode>("sidebar");
 
     whatsappEnabled = $state(true);
     whatsappConfig = $state({ apiUrl: "", instance: "GymPro", token: "" });
@@ -185,9 +193,10 @@ class AppStore {
 
     setTheme(theme: Theme) {
         this.theme = theme;
-        if (typeof document !== "undefined") {
-            document.documentElement.classList.toggle("dark", theme === "dark");
+        if (typeof window !== "undefined") {
+            localStorage.setItem("gympro-theme-preference", theme);
         }
+        applyTheme(theme);
         this.persist();
     }
 
@@ -282,6 +291,9 @@ class AppStore {
 
     setNavigationMode(mode: NavigationMode) {
         this.navigationMode = mode;
+        if (typeof window !== "undefined") {
+            localStorage.setItem("gympro-navigation-mode", mode);
+        }
         this.persist();
     }
 
@@ -366,14 +378,14 @@ class AppStore {
             theme: this.theme,
             user: this.user,
             logo: this.logo,
-            logoEffect: this.logoEffect || "sheen",
+            logoEffect: this.logoEffect || "none",
             receiptSettings: this.receiptSettings,
             accentColor: this.accentColor,
             defaultPrinter: this.defaultPrinter,
             sidebarWidth: this.sidebarWidth,
             notifications: this.notifications,
             cloudEnabled: this.cloudEnabled,
-            navigationMode: this.navigationMode || "tabs",
+            navigationMode: this.navigationMode || "sidebar",
             whatsappEnabled: this.whatsappEnabled,
             whatsappConfig: this.whatsappConfig,
             whatsappQr: this.whatsappQr,
@@ -399,16 +411,14 @@ class AppStore {
                 const assign = <K extends keyof AppStore>(key: K, value?: unknown) => {
                     if (value !== undefined && value !== null) (this as any)[key] = value;
                 };
-                assign("theme", s.theme as Theme | undefined);
                 assign("user", s.user as SessionUser | undefined);
                 assign("logo", s.logo as string | undefined);
-                assign("logoEffect", (s.logoEffect as LogoEffect | undefined) ?? "sheen");
+                assign("logoEffect", (s.logoEffect as LogoEffect | undefined) ?? "none");
                 assign("receiptSettings", s.receiptSettings as ReceiptSettings | undefined);
                 assign("accentColor", s.accentColor as string | undefined);
                 assign("defaultPrinter", s.defaultPrinter as string | undefined);
                 assign("sidebarWidth", s.sidebarWidth as number | undefined);
                 assign("notifications", s.notifications as Notification[] | undefined);
-                assign("navigationMode", (s.navigationMode as NavigationMode | undefined) ?? "tabs");
                 assign("whatsappEnabled", s.whatsappEnabled as boolean | undefined);
                 assign("whatsappConfig", s.whatsappConfig as AppStore["whatsappConfig"] | undefined);
                 assign("whatsappQr", s.whatsappQr as string | undefined);
@@ -428,7 +438,7 @@ class AppStore {
         }
 
         if (typeof document !== "undefined") {
-            document.documentElement.classList.toggle("dark", this.theme === "dark");
+            applyTheme(this.theme);
             if (this.accentColor) setAccentCSSVars(this.accentColor);
         }
         this.hasHydrated = true;
@@ -437,5 +447,10 @@ class AppStore {
 
 export const app = new AppStore();
 app.hydrate();
+if (typeof window !== "undefined") {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if (app.theme === "system") applyTheme("system");
+    });
+}
 
 export type { DateText };

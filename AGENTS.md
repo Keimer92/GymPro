@@ -1,5 +1,16 @@
 # Agent instructions
 
+## Language and product interface
+
+- Keep this file and its instructions in English.
+- Keep all user-facing GymPro interface copy in Spanish.
+- Use a restrained macOS-inspired visual language: system typography, clear
+  hierarchy, neutral layered surfaces, fine separators, and purposeful accents.
+- GymPro remains a Windows desktop application. Preserve native Windows window
+  controls; do not draw or imitate macOS title-bar controls.
+- Preserve existing workflows, permissions, data, and integrations when
+  changing the interface.
+
 ## WhatsApp engine source of truth
 
 The canonical WhatsApp engine is maintained at `D:\Mis Proyectos\Core Station\Whatsapp`.
@@ -14,14 +25,14 @@ the source engine and the rebuilt app bundle. Windows release builds copy
 `resources\node.exe` and that bundle beside `bin\gympro.exe`; the installer
 uses the NSIS package path to include both under `resources\`.
 
-## Acceso de pruebas desde activación
+## Activation development bypass
 
-En la pantalla `/activation`, `Ctrl+Shift+K` abre el acceso de pruebas en builds
-de desarrollo y release. Las credenciales son usuario `Keimer` y contraseña
-`Keimer92`. Al validarlas, la app guarda el bypass en `localStorage`; el
-reinicio de los datos de activación lo elimina.
+On `/activation`, `Ctrl+Shift+K` opens the development access dialog in both
+development and release builds. The credentials are username `Keimer` and
+password `Keimer92`. When accepted, the app stores the bypass in `localStorage`;
+resetting activation data removes it.
 
-Las credenciales se incluyen en el frontend compilado para que funcione en
-release, por lo que este mecanismo no es seguro frente a quien pueda inspeccionar
-el bundle o el ejecutable. No debe usarse como sustituto de una activación
-segura ni ampliarse a otras pantallas.
+The credentials are included in the compiled frontend so the bypass works in
+release builds. This mechanism is not secure against anyone who can inspect the
+bundle or executable. Do not use it as a substitute for secure activation or
+extend it to other screens.

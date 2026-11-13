@@ -241,41 +241,25 @@
     const logo = $derived(app.logo);
 </script>
 
-<div class="min-h-screen bg-[#0f172a] relative">
-    <!-- Background Decorative Elements (capa recortada para no generar scroll) -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/20 rounded-full blur-[120px] animate-pulse"></div>
-        <div
-            class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[120px] animate-pulse"
-            style="animation-delay: 2s"
-        ></div>
-    </div>
-
-    <!-- Contenido centrado y desplazable en pantallas pequeñas -->
-    <div class="relative z-10 h-screen overflow-y-auto flex flex-col items-center p-4">
-        <div class="w-full max-w-[440px] my-auto">
+<div class="login-page min-h-screen bg-[var(--app-canvas)] text-slate-900 dark:text-slate-100">
+    <div class="login-page-scroll min-h-screen overflow-y-auto flex flex-col items-center p-4">
+        <div class="login-page-frame w-full max-w-[420px] my-auto">
         <!-- Logo Section -->
-        <div class="flex flex-col items-center mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div class="flex flex-col items-center mb-8">
             {#if logo}
-                <div class="relative group">
-                    <div
-                        class="absolute inset-0 bg-indigo-500/20 rounded-full blur-2xl group-hover:bg-indigo-500/30 transition-all duration-500"
-                    ></div>
-                    <img src={logo} alt="Logo" class="h-24 w-auto object-contain relative z-10 drop-shadow-2xl" />
-                </div>
+                <img src={logo} alt="Logo" class="h-16 w-auto object-contain" />
             {:else}
-                <div
-                    class="p-4 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-xl shadow-indigo-500/20 mb-4 transform hover:rotate-12 transition-transform duration-500"
-                >
-                    <BicepsFlexed class="text-white w-10 h-10" />
+                <div class="p-3 bg-indigo-600 rounded-xl mb-3">
+                    <BicepsFlexed class="text-white w-8 h-8" />
                 </div>
             {/if}
-            <h1 class="text-4xl font-black text-white tracking-tighter mt-4">Gym<span class="text-indigo-500">Pro</span></h1>
-            <div class="h-1 w-12 bg-indigo-500 rounded-full mt-2"></div>
+            <h1 class="text-3xl font-semibold tracking-tight mt-2 text-slate-900 dark:text-slate-100">
+                Gym<span class="text-indigo-600 dark:text-indigo-400">Pro</span>
+            </h1>
         </div>
 
         <div
-            class="bg-slate-800/40 backdrop-blur-xl border border-white/10 p-10 rounded-[32px] shadow-2xl animate-in fade-in zoom-in-95 duration-500"
+            class="login-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-2xl shadow-sm"
         >
             <div class="mb-8">
                 <h2 class="text-xl font-bold text-white">Bienvenido</h2>
@@ -297,7 +281,7 @@
             {#if showRecovery}
                 <form onsubmit={handleRecovery} class="space-y-6 animate-in fade-in zoom-in-95 duration-300">
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
+                        <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg dark:bg-indigo-500/10 dark:text-indigo-300">
                             <KeyRound size={20} />
                         </div>
                         <div>
@@ -331,7 +315,7 @@
                                 </div>
                                 <select
                                     bind:value={recoverUsername}
-                                    class="w-full bg-slate-900/50 border border-white/5 text-white text-sm rounded-2xl focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 block pl-11 pr-10 py-3.5 outline-none transition-all appearance-none cursor-pointer hover:bg-slate-900/80"
+                                    class="w-full bg-slate-900/50 border border-white/5 text-white text-sm rounded-xl focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 block pl-11 pr-10 py-3.5 outline-none transition-all appearance-none cursor-pointer hover:bg-slate-900/80"
                                     required
                                 >
                                     <option value="" disabled class="bg-slate-900">Seleccionar usuario...</option>
@@ -365,7 +349,7 @@
                                 <input
                                     type="password"
                                     bind:value={newPassword}
-                                    class="w-full bg-slate-900/50 border border-white/5 text-white text-sm rounded-2xl focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 block pl-11 py-3.5 outline-none transition-all placeholder:text-slate-600"
+                                    class="w-full bg-slate-900/50 border border-white/5 text-white text-sm rounded-xl focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 block pl-11 py-3.5 outline-none transition-all placeholder:text-slate-600"
                                     placeholder="Nueva contraseña"
                                     required
                                     minlength={4}
@@ -387,7 +371,7 @@
                                 <input
                                     type="password"
                                     bind:value={confirmPassword}
-                                    class="w-full bg-slate-900/50 border border-white/5 text-white text-sm rounded-2xl focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 block pl-11 py-3.5 outline-none transition-all placeholder:text-slate-600"
+                                    class="w-full bg-slate-900/50 border border-white/5 text-white text-sm rounded-xl focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 block pl-11 py-3.5 outline-none transition-all placeholder:text-slate-600"
                                     placeholder="Confirmar contraseña"
                                     required
                                     minlength={4}
@@ -398,7 +382,7 @@
                         <button
                             type="submit"
                             disabled={recoveryLoading}
-                            class="group relative w-full flex items-center justify-center gap-2 text-white bg-amber-600 hover:bg-amber-500 focus:ring-4 focus:outline-none focus:ring-amber-500/50 font-bold rounded-2xl text-sm px-5 py-4 text-center transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-amber-600/20 active:scale-[0.98]"
+                            class="group relative w-full flex items-center justify-center gap-2 text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:outline-none focus:ring-indigo-500/50 font-semibold rounded-xl text-sm px-5 py-3 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {#if recoveryLoading}
                                 <div class="flex items-center gap-3">
@@ -570,7 +554,7 @@
 
         <div class="mt-8 text-center animate-in fade-in slide-in-from-top-4 duration-1000 delay-300">
             <p class="text-slate-500 text-xs font-medium uppercase tracking-[0.2em]">
-                v1.0.0 • Developed with ❤️ for Fitness
+                v1.0.0 • Desarrollado con ❤️ para el fitness
             </p>
         </div>
         </div>

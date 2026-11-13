@@ -3,16 +3,42 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --accent-400: #818cf8;
-  --accent-500: #6366f1;
-  --accent-600: #4f46e5;
+  --accent-400: #409cff;
+  --accent-500: #007aff;
+  --accent-600: #0060df;
+  --app-canvas: #f5f5f7;
+  --app-sidebar: #eeeef2;
+  --app-surface: #ffffff;
+  --app-surface-secondary: #f2f2f7;
+  --app-surface-tertiary: #e5e5ea;
+  --app-border: #d1d1d6;
+  --app-border-soft: #e5e5ea;
+  --app-text-primary: #1c1c1e;
+  --app-text-secondary: #48484a;
+  --app-text-tertiary: #636366;
+  --app-toolbar: #ffffff;
+}
+
+html.dark {
+  color-scheme: dark;
+  --app-canvas: #1c1c1e;
+  --app-sidebar: #232326;
+  --app-surface: #2c2c2e;
+  --app-surface-secondary: #3a3a3c;
+  --app-surface-tertiary: #48484a;
+  --app-border: #48484a;
+  --app-border-soft: #38383a;
+  --app-text-primary: #f5f5f7;
+  --app-text-secondary: #d1d1d6;
+  --app-text-tertiary: #a1a1a6;
+  --app-toolbar: #262628;
 }
 
 html, body {
@@ -21,7 +47,8 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #0f0f10; /* Match dark theme bg */
+  background-color: var(--app-canvas);
+  color: var(--app-text-primary);
   box-sizing: border-box;
 }
 
@@ -260,9 +287,9 @@ html, body {
 
 /* Custom Date Picker Styles */
 input[type="date"] {
-  background-color: #0f172a; /* slate-900 */
-  color: #e2e8f0; /* slate-200 */
-  border: 1px solid #334155; /* slate-700 */
+  background-color: var(--app-surface);
+  color: var(--app-text-primary);
+  border: 1px solid var(--app-border);
   border-radius: 0.75rem; /* rounded-xl */
   padding: 0.5rem 1rem;
   font-family: inherit;
@@ -273,8 +300,7 @@ input[type="date"] {
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-  opacity: 0.6;
+  opacity: 0.7;
   cursor: pointer;
   transition: opacity 0.2s;
 }
@@ -889,5 +915,480 @@ input[type="date"]:focus {
 
   th, td {
     padding: 8px 4px !important;
+  }
+}
+
+.login-panel input:not([type="checkbox"]),
+.login-panel select {
+  color: var(--app-text-primary) !important;
+  background-color: var(--app-surface-secondary) !important;
+  border-color: var(--app-border) !important;
+}
+
+.login-panel option {
+  color: var(--app-text-primary);
+  background-color: var(--app-surface);
+}
+
+.login-panel input::placeholder {
+  color: var(--app-text-tertiary) !important;
+}
+
+/* Apply the selected system surface after legacy utility overrides. */
+:root {
+  color-scheme: light;
+}
+
+.glossy-app {
+  background: var(--app-canvas);
+  color: var(--app-text-primary);
+}
+
+.glossy-sidebar {
+  background: color-mix(in srgb, var(--app-sidebar) 94%, transparent);
+  border-right: 1px solid var(--app-border);
+  box-shadow: none;
+  backdrop-filter: blur(12px);
+}
+
+.glossy-topbar {
+  background: var(--app-toolbar);
+  border-bottom: 1px solid var(--app-border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.topbar-brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  max-width: min(36vw, 420px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.topbar-brand-copy {
+  overflow: hidden;
+}
+
+.topbar-brand .logo-badge {
+  background: var(--app-surface);
+  opacity: 1;
+}
+
+.topbar-brand .logo-img {
+  opacity: 1;
+}
+
+.sidebar-mobile-backdrop {
+  display: none;
+}
+
+.glossy-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-soft);
+  box-shadow: none;
+}
+
+.glossy-card::after,
+.bg-indigo-600::after,
+.logo-badge::before {
+  content: none !important;
+  display: none !important;
+}
+
+.logo-badge {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border-soft);
+  border-radius: 0.5rem !important;
+  box-shadow: none;
+}
+
+html:not(.dark) .bg-slate-950,
+html.dark .bg-slate-950 {
+  background-color: var(--app-canvas) !important;
+}
+
+html:not(.dark) .bg-slate-900,
+html.dark .bg-slate-900 {
+  background-color: var(--app-surface) !important;
+}
+
+html:not(.dark) .bg-slate-800,
+html.dark .bg-slate-800 {
+  background-color: var(--app-surface-secondary) !important;
+}
+
+html:not(.dark) .bg-slate-700,
+html.dark .bg-slate-700 {
+  background-color: var(--app-surface-tertiary) !important;
+}
+
+html:not(.dark) .bg-slate-900\/50,
+html.dark .bg-slate-900\/50 {
+  background-color: color-mix(in srgb, var(--app-surface) 50%, transparent) !important;
+}
+
+html:not(.dark) .bg-slate-900\/30,
+html.dark .bg-slate-900\/30 {
+  background-color: color-mix(in srgb, var(--app-surface) 30%, transparent) !important;
+}
+
+html:not(.dark) .bg-slate-950\/50,
+html.dark .bg-slate-950\/50 {
+  background-color: color-mix(in srgb, var(--app-canvas) 50%, transparent) !important;
+}
+
+html:not(.dark) .bg-slate-950\/30,
+html.dark .bg-slate-950\/30 {
+  background-color: color-mix(in srgb, var(--app-canvas) 30%, transparent) !important;
+}
+
+html:not(.dark) .bg-slate-800\/50,
+html.dark .bg-slate-800\/50 {
+  background-color: color-mix(in srgb, var(--app-surface-secondary) 50%, transparent) !important;
+}
+
+html:not(.dark) .bg-slate-800\/30,
+html.dark .bg-slate-800\/30 {
+  background-color: color-mix(in srgb, var(--app-surface-secondary) 30%, transparent) !important;
+}
+
+html:not(.dark) .hover\:bg-slate-700:hover,
+html.dark .hover\:bg-slate-700:hover {
+  background-color: var(--app-surface-tertiary) !important;
+}
+
+html:not(.dark) .hover\:bg-slate-800:hover,
+html.dark .hover\:bg-slate-800:hover {
+  background-color: var(--app-surface-secondary) !important;
+}
+
+html:not(.dark) .border-slate-900,
+html.dark .border-slate-900,
+html:not(.dark) .border-slate-800,
+html.dark .border-slate-800 {
+  border-color: var(--app-border-soft) !important;
+}
+
+html:not(.dark) .border-slate-700,
+html.dark .border-slate-700 {
+  border-color: var(--app-border) !important;
+}
+
+html:not(.dark) .text-slate-50,
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200,
+html.dark .text-slate-50,
+html.dark .text-slate-100,
+html.dark .text-slate-200 {
+  color: var(--app-text-primary) !important;
+}
+
+html:not(.dark) .text-slate-300,
+html:not(.dark) .text-slate-600,
+html:not(.dark) .text-slate-700,
+html.dark .text-slate-300,
+html.dark .text-slate-600,
+html.dark .text-slate-700 {
+  color: var(--app-text-secondary) !important;
+}
+
+html:not(.dark) .text-slate-400,
+html:not(.dark) .text-slate-500,
+html:not(.dark) .text-slate-800,
+html:not(.dark) .text-slate-900,
+html.dark .text-slate-400,
+html.dark .text-slate-500,
+html.dark .text-slate-800,
+html.dark .text-slate-900 {
+  color: var(--app-text-tertiary) !important;
+}
+
+html:not(.dark) .text-slate-800,
+html:not(.dark) .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-900 {
+  color: var(--app-text-primary) !important;
+}
+
+html:not(.dark) .text-white {
+  color: var(--app-text-primary) !important;
+}
+
+html:not(.dark) [class*="text-white"][class*="bg-indigo-"],
+html:not(.dark) [class*="text-white"][class*="bg-blue-"],
+html:not(.dark) [class*="text-white"][class*="bg-emerald-"],
+html:not(.dark) [class*="text-white"][class*="bg-green-"],
+html:not(.dark) [class*="text-white"][class*="bg-red-"],
+html:not(.dark) [class*="text-white"][class*="bg-rose-"],
+html:not(.dark) [class*="text-white"][class*="bg-amber-"],
+html:not(.dark) [class*="text-white"][class*="bg-orange-"],
+html:not(.dark) [class*="text-white"][class*="bg-purple-"],
+html:not(.dark) [class*="text-white"][class*="bg-violet-"],
+html:not(.dark) [class*="text-white"][class*="bg-teal-"],
+html:not(.dark) [class*="text-white"][class*="from-indigo-"],
+html:not(.dark) [class*="text-white"][class*="from-blue-"],
+html:not(.dark) [class*="text-white"][class*="from-emerald-"],
+html:not(.dark) [class*="text-white"][class*="from-green-"],
+html:not(.dark) [class*="text-white"][class*="from-rose-"],
+html:not(.dark) [class*="text-white"][class*="from-purple-"],
+html:not(.dark) [class*="text-white"][class*="from-violet-"] {
+  color: #ffffff !important;
+}
+
+html:not(.dark) input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
+}
+
+html.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+::selection {
+  color: #ffffff;
+  background: var(--accent-600);
+}
+
+::placeholder {
+  color: var(--app-text-tertiary);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-500);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb,
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--app-border);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--app-text-tertiary);
+  background-clip: content-box;
+}
+
+* {
+  scrollbar-color: var(--app-border) transparent;
+}
+
+@media (max-width: 720px) {
+  .app-sidebar-shell {
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    z-index: 70;
+    width: 64px !important;
+    height: auto !important;
+    transition: width 200ms ease;
+  }
+
+  .app-sidebar-shell.sidebar-expanded {
+    width: 244px !important;
+    box-shadow: 12px 0 28px rgb(15 23 42 / 18%);
+  }
+
+  .sidebar-mobile-backdrop {
+    position: fixed;
+    inset: 56px 0 0;
+    z-index: 50;
+    display: block;
+    border: 0;
+    background: rgb(15 23 42 / 32%);
+  }
+
+  .topbar-brand {
+    max-width: 48px;
+  }
+
+  .topbar-brand-copy {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark .dark\:bg-slate-950 {
+  background-color: var(--app-canvas) !important;
+}
+
+html.dark .dark\:bg-slate-900 {
+  background-color: var(--app-surface) !important;
+}
+
+html.dark .dark\:bg-slate-800 {
+  background-color: var(--app-surface-secondary) !important;
+}
+
+html.dark .dark\:bg-slate-700 {
+  background-color: var(--app-surface-tertiary) !important;
+}
+
+html.dark .dark\:bg-slate-900\/50 {
+  background-color: color-mix(in srgb, var(--app-surface) 50%, transparent) !important;
+}
+
+html.dark .dark\:bg-slate-900\/30 {
+  background-color: color-mix(in srgb, var(--app-surface) 30%, transparent) !important;
+}
+
+html.dark .dark\:bg-slate-950\/50 {
+  background-color: color-mix(in srgb, var(--app-canvas) 50%, transparent) !important;
+}
+
+html.dark .dark\:bg-slate-950\/30 {
+  background-color: color-mix(in srgb, var(--app-canvas) 30%, transparent) !important;
+}
+
+html.dark .dark\:bg-slate-800\/50 {
+  background-color: color-mix(in srgb, var(--app-surface-secondary) 50%, transparent) !important;
+}
+
+html.dark .dark\:bg-slate-800\/30 {
+  background-color: color-mix(in srgb, var(--app-surface-secondary) 30%, transparent) !important;
+}
+
+html.dark .dark\:hover\:bg-slate-700:hover {
+  background-color: var(--app-surface-tertiary) !important;
+}
+
+html.dark .dark\:hover\:bg-slate-800:hover {
+  background-color: var(--app-surface-secondary) !important;
+}
+
+html.dark .dark\:disabled\:bg-slate-700:disabled {
+  background-color: var(--app-surface-tertiary) !important;
+}
+
+html.dark .dark\:border-slate-900,
+html.dark .dark\:border-slate-800 {
+  border-color: var(--app-border-soft) !important;
+}
+
+html.dark .dark\:border-slate-700,
+html.dark .dark\:border-slate-700\/50 {
+  border-color: var(--app-border) !important;
+}
+
+html.dark .dark\:text-slate-50,
+html.dark .dark\:text-slate-100,
+html.dark .dark\:text-slate-200 {
+  color: var(--app-text-primary) !important;
+}
+
+html.dark .dark\:text-slate-300,
+html.dark .dark\:text-slate-600,
+html.dark .dark\:text-slate-700 {
+  color: var(--app-text-secondary) !important;
+}
+
+html.dark .dark\:text-slate-400,
+html.dark .dark\:text-slate-500 {
+  color: var(--app-text-tertiary) !important;
+}
+
+html.dark .dark\:text-slate-800,
+html.dark .dark\:text-slate-900 {
+  color: var(--app-text-primary) !important;
+}
+
+.sidebar-item-active {
+  background-color: color-mix(in srgb, var(--accent-500) 12%, var(--app-sidebar));
+  color: var(--accent-600);
+}
+
+html.dark .sidebar-item-active {
+  background-color: color-mix(in srgb, var(--accent-500) 18%, var(--app-sidebar));
+  color: var(--accent-400);
+}
+
+.navigation-tab-active {
+  background-color: var(--accent-600);
+  color: #ffffff !important;
+}
+
+.bg-indigo-600:disabled {
+  background-color: var(--app-surface-tertiary) !important;
+  color: var(--app-text-tertiary) !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+.login-page,
+.login-page-scroll,
+.login-page-frame,
+.login-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+.login-page {
+  overflow-x: hidden;
+}
+
+.login-page-frame {
+  width: min(100%, 420px);
+  max-width: 100%;
+}
+
+.login-panel input:not([type="checkbox"]),
+.login-panel select {
+  color: var(--app-text-primary) !important;
+  background-color: var(--app-surface-secondary) !important;
+  border-color: var(--app-border) !important;
+}
+
+.login-panel option {
+  color: var(--app-text-primary);
+  background-color: var(--app-surface);
+}
+
+.login-panel input::placeholder {
+  color: var(--app-text-tertiary) !important;
+}
+
+@media (max-width: 480px) {
+  .login-page-frame {
+    width: calc(100vw - 2rem);
+  }
+
+  .login-panel {
+    padding: 1.25rem !important;
+  }
+
+  .login-panel input:not([type="checkbox"]),
+  .login-panel select {
+    max-width: 100%;
+  }
+
+  .login-panel form .flex.items-center.justify-between {
+    align-items: flex-start;
+    gap: 0.75rem;
   }
 }

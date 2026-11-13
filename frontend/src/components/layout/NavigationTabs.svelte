@@ -30,7 +30,7 @@
         {
             label: 'Gimnasio',
             tabs: [
-                { path: '/', label: 'Dashboard', icon: LayoutDashboard, shortcut: 'F1' },
+                { path: '/', label: 'Resumen', icon: LayoutDashboard, shortcut: 'F1' },
                 { path: '/members', label: 'Clientes', icon: Users, permission: 'members:read', shortcut: 'F2' },
                 { path: '/payments', label: 'Pagos', icon: CreditCard, permission: 'payments:read', shortcut: 'F3' },
                 { path: '/attendance', label: 'Asistencia', icon: CalendarCheck, permission: 'attendance:read', shortcut: 'F4' },
@@ -69,9 +69,8 @@
                                 role="tab"
                                 aria-selected={active}
                                 class="group/tab relative flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap flex-shrink-0 {active
-                                    ? 'text-white shadow-sm'
+                                    ? 'navigation-tab-active'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:scale-105 hover:bg-slate-100 dark:hover:bg-slate-800'}"
-                                style={active ? `background-color: ${app.accentColor}` : ''}
                                 title={tab.shortcut ? `${tab.label} (${tab.shortcut})` : tab.label}
                             >
                                 <span

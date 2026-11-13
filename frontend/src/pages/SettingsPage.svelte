@@ -21,6 +21,9 @@
         Clock,
         CircleCheck as CheckCircle2,
         FingerprintPattern as Fingerprint,
+        Monitor,
+        Sun,
+        Moon,
     } from 'lucide-svelte';
     import { format, addDays } from 'date-fns';
     import { es } from 'date-fns/locale';
@@ -33,7 +36,7 @@
     import Receipt from '../components/Receipt.svelte';
     import DataManagement from '../components/admin/DataManagement.svelte';
 
-    type Tab = 'memberships' | 'info' | 'branding' | 'receipt' | 'data' | 'biometrics';
+    type Tab = 'appearance' | 'memberships' | 'info' | 'branding' | 'receipt' | 'data' | 'biometrics';
 
     /**
      * Mismo shape que `get_plans`, pero `price` admite '' mientras el input numérico
@@ -464,6 +467,20 @@
                     General
                 </div>
 
+                <button
+                    type="button"
+                    onclick={() => (activeTab = 'appearance')}
+                    aria-pressed={activeTab === 'appearance'}
+                    class={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors group border shrink-0 ${
+                        activeTab === 'appearance'
+                            ? 'bg-indigo-600/10 border-indigo-600/20 text-indigo-700 dark:text-indigo-300'
+                            : 'bg-transparent border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
+                    }`}
+                >
+                    <Monitor size={18} />
+                    <span class="whitespace-nowrap">Apariencia</span>
+                </button>
+
                 {#if isAdmin}
                     <button
                         type="button"
@@ -600,6 +617,59 @@
 
         <!-- Main Content Area -->
         <div class="flex-1 w-full min-h-[500px]">
+            {#if activeTab === 'appearance'}
+                <div class="max-w-3xl space-y-5 animate-in fade-in duration-200">
+                    <header>
+                        <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">Apariencia</h2>
+                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                            Elige cómo se muestra GymPro. La opción Sistema sigue el tema de Windows.
+                        </p>
+                    </header>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label="Tema de la aplicación">
+                        <button
+                            type="button"
+                            aria-pressed={app.theme === 'system'}
+                            onclick={() => app.setTheme('system')}
+                            class={`flex items-center gap-3 p-4 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                app.theme === 'system'
+                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                            }`}
+                        >
+                            <Monitor size={18} />
+                            <span class="text-sm font-medium">Sistema</span>
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={app.theme === 'light'}
+                            onclick={() => app.setTheme('light')}
+                            class={`flex items-center gap-3 p-4 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                app.theme === 'light'
+                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                            }`}
+                        >
+                            <Sun size={18} />
+                            <span class="text-sm font-medium">Claro</span>
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={app.theme === 'dark'}
+                            onclick={() => app.setTheme('dark')}
+                            class={`flex items-center gap-3 p-4 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                app.theme === 'dark'
+                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                            }`}
+                        >
+                            <Moon size={18} />
+                            <span class="text-sm font-medium">Oscuro</span>
+                        </button>
+                    </div>
+                </div>
+            {/if}
+
             {#if isAdmin && activeTab === 'memberships'}
                 <div class="space-y-6 animate-in fade-in duration-500">
                     <!-- Pricing Plans Section -->

@@ -6,6 +6,8 @@
 
 web
 
+The interface is rendered as a web view inside the Windows desktop application.
+
 ## Users
 
 Gym owners and administrators, along with front-desk staff, use GymPro to run

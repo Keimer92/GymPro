@@ -13,8 +13,6 @@
         Printer,
         X,
         Settings,
-        LayoutList,
-        LayoutGrid,
         LogOut,
         BicepsFlexed,
         Users,
@@ -811,7 +809,7 @@
 </script>
 
 <header
-    class="h-16 glossy-topbar px-4 md:px-8 flex items-center justify-between sticky top-0 z-[60] relative transition-colors duration-300"
+    class="h-14 glossy-topbar px-4 md:px-6 flex items-center justify-between sticky top-0 z-[60] relative transition-colors duration-200"
 >
     <div class="flex items-center gap-2 md:gap-3 min-w-0">
         <!-- GymPro Banner - Only in Tabs Mode -->
@@ -819,13 +817,11 @@
             <div class="flex items-center gap-2 md:gap-3 min-w-0">
                 <div class="flex items-center gap-2 md:gap-3 group/logo flex-shrink-0">
                     <div
-                        class="flex-shrink-0 w-9 h-9 md:w-11 md:h-11 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover/logo:scale-110 transition-all duration-300 {logoEffectClass(
-                            app.logoEffect,
-                        )}"
+                        class="flex-shrink-0 w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center {logoEffectClass(app.logoEffect)}"
                     >
-                        <BicepsFlexed class="w-5 h-5 md:w-6 md:h-6 text-white" />
+                        <BicepsFlexed class="w-4 h-4 text-white" />
                     </div>
-                    <span class="font-black text-base md:text-xl tracking-tighter text-white uppercase hidden sm:inline">
+                    <span class="font-semibold text-sm tracking-tight text-slate-900 dark:text-slate-100 hidden sm:inline">
                         GymPro
                     </span>
                 </div>
@@ -888,16 +884,18 @@
         {/if}
     </div>
 
-    <!-- Slogan Centrado - Relative positioning to prevent overlap -->
-    <div class="flex-1 flex items-center justify-center gap-2 md:gap-3 px-2 md:px-4 min-w-0 overflow-hidden">
-        <div class="logo-badge p-[4px] rounded-md transition-shadow duration-300 flex-shrink-0">
-            <img src={app.logo || '/logo.png'} alt="Gym Logo" class="logo-img h-7 w-auto md:h-9 object-contain" />
+    <div class="topbar-brand flex items-center justify-center gap-2 md:gap-3 min-w-0">
+        <div class="logo-badge p-1 rounded-md flex-shrink-0">
+            <img src={app.logo || '/logo.png'} alt="" class="logo-img h-6 w-6 object-contain" />
         </div>
-        <h1
-            class="text-xs md:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 dark:from-cyan-400 dark:via-fuchsia-400 dark:to-yellow-400 animate-text-shimmer tracking-widest uppercase opacity-100 truncate max-w-[120px] md:max-w-[250px] lg:max-w-none"
-        >
-            {app.appName || 'Malpaisillo Gym'}
-        </h1>
+        <div class="topbar-brand-copy min-w-0">
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>GymPro</span>
+                <span aria-hidden="true">/</span>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">{app.title}</span>
+            </div>
+            <p class="hidden md:block text-[11px] text-slate-500 dark:text-slate-400 truncate">{app.appName || 'GymPro'}</p>
+        </div>
     </div>
 
     <div class="flex items-center gap-2 md:gap-3 lg:gap-4">
@@ -1859,19 +1857,6 @@
                 </div>
             {/if}
         </div>
-
-        <!-- Navigation Mode Toggle - Hidden on mobile -->
-        <button
-            onclick={() => app.setNavigationMode(app.navigationMode === 'sidebar' ? 'tabs' : 'sidebar')}
-            class="hidden md:flex items-center p-2 rounded-xl transition-all duration-300 text-slate-400 hover:text-indigo-400 hover:bg-slate-900"
-            title={app.navigationMode === 'sidebar' ? 'Cambiar a pestañas' : 'Cambiar a barra lateral'}
-        >
-            {#if app.navigationMode === 'sidebar'}
-                <LayoutList size={20} />
-            {:else}
-                <LayoutGrid size={20} />
-            {/if}
-        </button>
 
         <!-- Printer Configuration Button - Hidden on mobile -->
         <div class="hidden lg:relative lg:block">

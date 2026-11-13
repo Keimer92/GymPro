@@ -13,30 +13,32 @@
         Receipt,
     } from 'lucide-svelte';
     import { app } from '../../lib/app-store.svelte';
-    import { logoEffectClass } from '../../lib/logoEffect';
     import SidebarItem from './SidebarItem.svelte';
 </script>
 
 <aside
-    class="relative h-full flex flex-col glossy-sidebar z-30 print:hidden transition-all duration-300"
-    style="width: {app.isSidebarOpen ? '260px' : '80px'}"
+    class="app-sidebar relative h-full flex flex-col glossy-sidebar z-30 print:hidden transition-all duration-200"
+    style="width: 100%"
 >
-    <div class="flex items-center justify-between p-6 h-20 shrink-0 border-b border-white/5">
-        <div class="flex items-center gap-3 group/logo">
-            <div
-                class="flex-shrink-0 w-11 h-11 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover/logo:scale-110 transition-all duration-300 {logoEffectClass(
-                    app.logoEffect,
-                )}"
-            >
-                <BicepsFlexed class="w-6 h-6 text-white" />
+    <div class="flex items-center shrink-0 border-b border-slate-200 dark:border-slate-700 {app.isSidebarOpen ? 'justify-between px-4 h-14' : 'justify-center px-0 h-14'}">
+        {#if app.isSidebarOpen}
+            <div class="flex items-center gap-3 min-w-0">
+                <div
+                    class="flex-shrink-0 w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center"
+                >
+                    <BicepsFlexed class="w-4 h-4 text-white" />
+                </div>
+                <span class="sidebar-wordmark text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">GymPro</span>
             </div>
-            {#if app.isSidebarOpen}
-                <span class="font-black text-xl tracking-tighter text-white uppercase">GymPro</span>
-            {/if}
-        </div>
+        {/if}
         <button
+            type="button"
             onclick={() => app.toggleSidebar()}
-            class="p-1.5 rounded-lg bg-slate-900/50 border border-slate-800 text-slate-400 hover:text-white hover:bg-indigo-600 transition-all focus-visible:outline-none shrink-0"
+            class="sidebar-toggle flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
+            aria-label={app.isSidebarOpen ? 'Contraer navegación' : 'Expandir navegación'}
+            aria-expanded={app.isSidebarOpen}
+            aria-controls="primary-navigation"
+            title={app.isSidebarOpen ? 'Contraer navegación' : 'Expandir navegación'}
         >
             {#if app.isSidebarOpen}
                 <ChevronLeft size={18} />
@@ -46,8 +48,8 @@
         </button>
     </div>
 
-    <nav class="flex flex-col flex-grow overflow-y-auto px-4 mt-6 space-y-1 pb-8 custom-scrollbar">
-        <SidebarItem to="/" label="Dashboard" shortcut="F1" collapsed={!app.isSidebarOpen}>
+    <nav id="primary-navigation" class="flex flex-col flex-grow overflow-y-auto px-3 mt-4 space-y-0.5 pb-6 custom-scrollbar">
+        <SidebarItem to="/" label="Resumen" shortcut="F1" collapsed={!app.isSidebarOpen}>
             {#snippet icon()}
                 <LayoutDashboard size={20} />
             {/snippet}
@@ -55,7 +57,7 @@
 
         <!-- Gimnasio Section -->
         {#if app.isSidebarOpen}
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-8 mb-2 px-2 whitespace-nowrap">Gimnasio</div>
+            <div class="sidebar-section-title text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-5 mb-1 px-2 whitespace-nowrap">Gimnasio</div>
         {:else}
             <div class="my-2 border-t border-slate-800/50"></div>
         {/if}
@@ -75,7 +77,7 @@
                 <CalendarCheck size={20} />
             {/snippet}
         </SidebarItem>
-        <SidebarItem to="/reports" label="Reporte Gimnasio" shortcut="F5" collapsed={!app.isSidebarOpen}>
+        <SidebarItem to="/reports" label="Reportes" shortcut="F5" collapsed={!app.isSidebarOpen}>
             {#snippet icon()}
                 <BarChart3 size={20} />
             {/snippet}
@@ -83,7 +85,7 @@
 
         <!-- Ventas Section -->
         {#if app.isSidebarOpen}
-            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-8 mb-2 px-2 whitespace-nowrap">Ventas</div>
+            <div class="sidebar-section-title text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-5 mb-1 px-2 whitespace-nowrap">Ventas</div>
         {:else}
             <div class="my-2 border-t border-slate-800/50"></div>
         {/if}
@@ -98,7 +100,7 @@
                 <Package size={20} />
             {/snippet}
         </SidebarItem>
-        <SidebarItem to="/sales-reports" label="Reporte Ventas" shortcut="F8" collapsed={!app.isSidebarOpen}>
+        <SidebarItem to="/sales-reports" label="Reporte de ventas" shortcut="F8" collapsed={!app.isSidebarOpen}>
             {#snippet icon()}
                 <Receipt size={20} />
             {/snippet}

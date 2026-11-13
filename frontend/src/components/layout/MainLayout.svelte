@@ -177,11 +177,39 @@
     }
 
     const membershipActive = $derived(attendanceModal.record?.membership_status === 'active');
+    const routeTitles: Record<string, string> = {
+        '/': 'Resumen',
+        '/members': 'Clientes',
+        '/payments': 'Pagos',
+        '/attendance': 'Asistencia',
+        '/reports': 'Reportes',
+        '/sales': 'Punto de venta',
+        '/inventory': 'Inventario',
+        '/sales-reports': 'Reporte de ventas',
+        '/admin': 'Administración',
+        '/settings': 'Configuración',
+    };
+
+    $effect(() => {
+        app.setTitle(routeTitles[router.location.split('?')[0]] ?? 'Resumen');
+    });
 </script>
 
 <div class="flex h-screen glossy-app overflow-hidden font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300 print:h-auto print:overflow-visible">
     {#if app.navigationMode === 'sidebar'}
-        <div class="shrink-0 h-screen">
+        {#if app.isSidebarOpen}
+            <button
+                type="button"
+                class="sidebar-mobile-backdrop"
+                onclick={() => app.toggleSidebar()}
+                aria-label="Cerrar navegación"
+            ></button>
+        {/if}
+        <div
+            class="app-sidebar-shell shrink-0 h-screen"
+            class:sidebar-expanded={app.isSidebarOpen}
+            style="width: {app.isSidebarOpen ? '244px' : '64px'}"
+        >
             <Sidebar />
         </div>
     {/if}
@@ -196,7 +224,7 @@
 
         <main class="flex-1 flex flex-col min-h-0 relative print:p-0 print:overflow-visible print:h-auto">
             <div class="flex-1 w-full max-w-[1920px] mx-auto flex flex-col min-h-0 print:h-auto print:max-w-none">
-                <div class="flex-1 overflow-y-auto overflow-x-auto p-4 md:p-8 custom-scrollbar print:p-0 print:overflow-visible print:h-auto">
+                <div class="flex-1 overflow-y-auto overflow-x-auto p-4 md:p-7 custom-scrollbar print:p-0 print:overflow-visible print:h-auto">
                     {@render children?.()}
                 </div>
             </div>

@@ -2,6 +2,7 @@
     import type { Snippet } from 'svelte';
     import { onMount } from 'svelte';
     import { replace } from 'svelte-spa-router';
+    import { LoaderCircle } from 'lucide-svelte';
     import { LicenseService } from '../../../bindings/gympro';
     import { hasActivationBypass } from '../../lib/activation-bypass';
 
@@ -59,54 +60,12 @@
 </script>
 
 {#if activated === null}
-    <div class="flex h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900">
-        <div class="flex flex-col items-center gap-6">
-            <!-- Animated rings -->
-            <div class="relative">
-                <!-- Glow -->
-                <div class="absolute inset-0 w-24 h-24 rounded-full bg-indigo-500/20 blur-2xl animate-pulse"></div>
-
-                <!-- Outer ring -->
-                <div class="relative w-24 h-24">
-                    <div
-                        class="absolute inset-0 rounded-full border-4 border-transparent border-t-indigo-500 border-r-indigo-400 animate-spin"
-                        style="animation-duration: 1.2s"
-                    ></div>
-                    <!-- Middle ring -->
-                    <div
-                        class="absolute inset-2 rounded-full border-4 border-transparent border-b-purple-500 border-l-purple-400 animate-spin"
-                        style="animation-duration: 1.8s; animation-direction: reverse"
-                    ></div>
-                    <!-- Inner ring -->
-                    <div
-                        class="absolute inset-4 rounded-full border-4 border-transparent border-t-emerald-500 border-r-emerald-400 animate-spin"
-                        style="animation-duration: 0.8s"
-                    ></div>
-                    <!-- Center -->
-                    <div class="absolute inset-0 flex items-center justify-center">
-                        <div class="w-10 h-10 rounded-full bg-indigo-500/20 backdrop-blur flex items-center justify-center border border-indigo-500/30">
-                            <svg class="w-5 h-5 text-indigo-400 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                                />
-                            </svg>
-                        </div>
-                    </div>
-                </div>
+    <div class="flex h-screen items-center justify-center bg-[var(--app-canvas)] text-slate-900 dark:text-slate-100" role="status" aria-live="polite">
+        <div class="flex flex-col items-center gap-4">
+            <div class="flex h-12 w-12 items-center justify-center rounded-full border border-indigo-200 bg-indigo-50 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+                <LoaderCircle class="h-6 w-6 animate-spin text-indigo-600 dark:text-indigo-400" />
             </div>
-
-            <!-- Text -->
-            <div class="text-center">
-                <p class="text-indigo-300 text-sm font-medium animate-pulse tracking-wide">Verificando licencia...</p>
-                <div class="flex gap-1.5 mt-3 justify-center">
-                    <div class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" style="animation-delay: 0ms"></div>
-                    <div class="w-1.5 h-1.5 rounded-full bg-purple-500 animate-bounce" style="animation-delay: 150ms"></div>
-                    <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style="animation-delay: 300ms"></div>
-                </div>
-            </div>
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Verificando licencia...</p>
         </div>
     </div>
 {:else if activated}

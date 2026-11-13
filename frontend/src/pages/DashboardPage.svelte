@@ -9,6 +9,7 @@
 
     let stats = $state<DashboardStats | null>(null);
     let loading = $state(true);
+    let loadError = $state(false);
     let expiryFilter = $state<'upcoming' | 'expired'>('upcoming');
 
     // Tarjetas interactivas: el click rota el periodo mostrado
@@ -29,12 +30,20 @@
     async function loadStats() {
         try {
             stats = await DashboardService.GetDashboardStats();
+            loadError = false;
             console.log('Dashboard Stats Loaded:', $state.snapshot(stats));
         } catch (error) {
             console.error('Error loading dashboard stats:', error);
+            loadError = true;
         } finally {
             loading = false;
         }
+    }
+
+    function retryStats() {
+        if (!stats) loading = true;
+        loadError = false;
+        void loadStats();
     }
 
     function getModeLabel(mode: string) {
@@ -64,7 +73,8 @@
 </script>
 
 {#if loading}
-    <div class="space-y-8 animate-pulse">
+    <div class="space-y-8 animate-pulse" role="status" aria-live="polite">
+        <span class="sr-only">Cargando resumen...</span>
         <header>
             <div class="h-8 w-48 bg-slate-200 dark:bg-slate-800 rounded mb-2"></div>
             <div class="h-4 w-64 bg-slate-200 dark:bg-slate-800 rounded"></div>
@@ -75,22 +85,48 @@
             {/each}
         </div>
     </div>
+{:else if !stats}
+    <div class="mx-auto flex min-h-[260px] w-full max-w-3xl flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900" role="alert">
+        <AlertTriangle class="mb-4 h-8 w-8 text-rose-600 dark:text-rose-400" />
+        <h1 class="text-xl font-semibold text-slate-900 dark:text-slate-100">No se pudo cargar el resumen</h1>
+        <p class="mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
+            No se pudieron recuperar los datos. Inténtalo de nuevo.
+        </p>
+        <button
+            type="button"
+            onclick={retryStats}
+            class="mt-5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+            Reintentar
+        </button>
+    </div>
 {:else}
     <div class="space-y-8 animate-in fade-in duration-500">
         <header>
-            <h1 class="text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Dashboard</h1>
+            <h1 class="text-3xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight">Resumen</h1>
             <p class="text-slate-500 dark:text-slate-400 text-sm">Bienvenido al panel de control de GymPro.</p>
         </header>
+
+        {#if loadError}
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200" role="status" aria-live="polite">
+                <p>No se pudieron actualizar los datos. Se muestran los últimos datos disponibles.</p>
+                <button
+                    type="button"
+                    onclick={retryStats}
+                    class="shrink-0 rounded-md px-2 py-1 font-medium underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 dark:focus-visible:ring-amber-300"
+                >
+                    Reintentar
+                </button>
+            </div>
+        {/if}
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="hover-animate-float">
                 <Card
                     title={`Asistencias (${getModeLabel(attendanceMode)})`}
                     value={(stats?.attendance?.[attendanceMode] || 0).toString()}
-                    trend={{ value: 0, isPositive: true }}
                     subtitle="Click para cambiar periodo"
                     onClick={() => (attendanceMode = nextMode(attendanceMode))}
-                    active={true}
                     class="cursor-pointer border-amber-500/20"
                 >
                     {#snippet icon()}
@@ -102,9 +138,7 @@
                 <Card
                     title="Clientes Activos"
                     value={(stats?.active_members || 0).toLocaleString()}
-                    trend={{ value: 0, isPositive: true }}
                     subtitle="Total registrados con plan vigente"
-                    active={true}
                     class="border-blue-500/20"
                 >
                     {#snippet icon()}
@@ -116,10 +150,8 @@
                 <Card
                     title={`Ingresos Gym (${getModeLabel(incomeMode)})`}
                     value={money(stats?.income?.[incomeMode])}
-                    trend={{ value: 0, isPositive: true }}
                     subtitle="Click para cambiar periodo"
                     onClick={() => (incomeMode = nextMode(incomeMode))}
-                    active={true}
                     class="cursor-pointer border-indigo-500/20"
                 >
                     {#snippet icon()}
@@ -131,10 +163,8 @@
                 <Card
                     title={`Ingresos Ventas (${getModeLabel(salesIncomeMode)})`}
                     value={money(stats?.sales_income?.[salesIncomeMode])}
-                    trend={{ value: 0, isPositive: true }}
                     subtitle="Ventas de productos en el periodo"
                     onClick={() => (salesIncomeMode = nextMode(salesIncomeMode))}
-                    active={true}
                     class="cursor-pointer border-emerald-500/20"
                 >
                     {#snippet icon()}
@@ -146,7 +176,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Recent Attendance -->
-            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm min-h-[300px]">
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 min-h-[200px]">
                 <h2 class="text-lg font-bold mb-4 text-slate-900 dark:text-slate-100 flex items-center gap-2">
                     <Clock size={20} class="text-indigo-500" />
                     Asistencias Recientes
@@ -182,25 +212,25 @@
             </div>
 
             <!-- Expiring Memberships -->
-            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm min-h-[300px]">
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 min-h-[200px]">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                         <AlertTriangle size={20} class={expiryFilter === 'upcoming' ? 'text-amber-500' : 'text-rose-500'} />
-                        {expiryFilter === 'upcoming' ? 'Pagos a Vencerse' : 'Vencidos (15 días)'}
+                        {expiryFilter === 'upcoming' ? 'Próximos vencimientos' : 'Membresías vencidas'}
                     </h2>
                     <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
                         <button
                             onclick={() => (expiryFilter = 'upcoming')}
                             class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {expiryFilter === 'upcoming'
-                                ? 'bg-amber-500 text-white shadow-md'
+                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300'
                                 : 'text-slate-500 dark:text-slate-400'}"
                         >
-                            Próximos
+                            Por vencer
                         </button>
                         <button
                             onclick={() => (expiryFilter = 'expired')}
                             class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all {expiryFilter === 'expired'
-                                ? 'bg-rose-500 text-white shadow-md'
+                                ? 'bg-rose-100 text-rose-900 dark:bg-rose-500/15 dark:text-rose-300'
                                 : 'text-slate-500 dark:text-slate-400'}"
                         >
                             Vencidos
@@ -223,8 +253,12 @@
                                         </div>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-xs font-black {member.days_remaining <= 2 ? 'text-rose-500' : 'text-amber-600'}">
-                                            {member.days_remaining <= 0 ? 'VENCE HOY' : `VENCE EN ${member.days_remaining} DÍAS`}
+                                        <p class="text-xs font-semibold {member.days_remaining <= 2
+                                            ? 'text-rose-800 dark:text-rose-300'
+                                            : 'text-amber-900 dark:text-amber-300'}">
+                                            {member.days_remaining <= 0
+                                                ? 'Vence hoy'
+                                                : `Vence en ${member.days_remaining} ${member.days_remaining === 1 ? 'día' : 'días'}`}
                                         </p>
                                         <p class="text-[10px] text-slate-400">{new Date(member.expiry_date).toLocaleDateString()}</p>
                                     </div>
@@ -232,7 +266,7 @@
                             {/each}
                         {:else}
                             <div class="flex flex-col items-center justify-center py-8 text-slate-500">
-                                <p class="text-sm italic">No hay pagos próximos a vencer.</p>
+                                <p class="text-sm italic">No hay membresías próximas a vencer.</p>
                             </div>
                         {/if}
                     {:else}
@@ -249,14 +283,16 @@
                                         </div>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-xs font-black text-rose-600">VENCIDO {Math.abs(member.days_remaining)} DÍAS</p>
+                                        <p class="text-xs font-semibold text-rose-800 dark:text-rose-300">
+                                            Venció hace {Math.abs(member.days_remaining)} {Math.abs(member.days_remaining) === 1 ? 'día' : 'días'}
+                                        </p>
                                         <p class="text-[10px] text-slate-400">{new Date(member.expiry_date).toLocaleDateString()}</p>
                                     </div>
                                 </div>
                             {/each}
                         {:else}
                             <div class="flex flex-col items-center justify-center py-8 text-slate-500">
-                                <p class="text-sm italic">No hay pagos vencidos recientemente.</p>
+                                <p class="text-sm italic">No hay membresías vencidas.</p>
                             </div>
                         {/if}
                     {/if}

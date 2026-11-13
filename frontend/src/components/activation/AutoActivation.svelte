@@ -56,8 +56,17 @@
         } catch (err) {
             status = 'error';
             message = 'Error al iniciar la activación';
-            toast.error('Error al inicializar: ' + (errMessage(err) || 'desconocido'));
+            console.error('Error initializing activation:', err);
         }
+    }
+
+    async function retryInit() {
+        hwid = '';
+        hwidQr = '';
+        licenseKey = '';
+        message = 'Verificando el identificador de este equipo...';
+        status = 'loading';
+        await init();
     }
 
     async function handleActivate() {
@@ -83,12 +92,11 @@
             } else {
                 status = 'error';
                 message = 'Clave de licencia inválida';
-                toast.error('❌ Clave de licencia no válida');
             }
         } catch (err) {
             status = 'error';
             message = 'Error al verificar: ' + (errMessage(err) || 'desconocido');
-            toast.error('❌ Error al activar: ' + (errMessage(err) || 'desconocido'));
+            console.error('Error verifying activation license:', err);
         }
     }
 
@@ -100,39 +108,32 @@
 </script>
 
 {#if status === 'loading'}
-    <div class="flex flex-col items-center justify-center py-24 px-4">
-        <div class="relative">
-            <div class="absolute inset-0 w-32 h-32 rounded-full bg-indigo-500/20 blur-2xl animate-pulse"></div>
-            <div class="relative w-32 h-32 flex items-center justify-center">
-                <div
-                    class="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 backdrop-blur flex items-center justify-center border border-indigo-500/30"
-                >
-                    <Loader2 class="w-8 h-8 text-indigo-400 animate-spin" />
-                </div>
-            </div>
+    <div class="min-h-screen flex flex-col items-center justify-center px-4 bg-[var(--app-canvas)]">
+        <div class="w-14 h-14 rounded-full bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center border border-indigo-200 dark:border-indigo-500/30">
+            <Loader2 class="w-6 h-6 text-indigo-600 dark:text-indigo-400 animate-spin" />
         </div>
-        <p class="mt-8 text-slate-300 text-sm font-medium animate-pulse">{message}</p>
+        <p class="mt-5 text-slate-600 dark:text-slate-300 text-sm font-medium">{message}</p>
     </div>
 {:else}
-    <div class="h-screen overflow-y-auto flex flex-col items-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-4">
+    <div class="min-h-screen overflow-y-auto flex flex-col items-center bg-[var(--app-canvas)] text-slate-900 dark:text-slate-100 p-4">
         <div class="w-full max-w-md my-auto">
             <!-- Brand Header -->
             <div class="text-center mb-8">
                 <div
-                    class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/25 mb-4"
+                    class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-indigo-600 mb-4"
                 >
-                    <Shield class="w-10 h-10 text-white" />
+                    <Shield class="w-7 h-7 text-white" />
                 </div>
-                <h1 class="text-3xl font-bold text-white tracking-tight">GymPro</h1>
-                <p class="text-slate-400 text-sm mt-1">Sistema de Gestión Deportiva</p>
+                <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight">GymPro</h1>
+                <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">Sistema de Gestión Deportiva</p>
             </div>
 
             <!-- Activation Card -->
-            <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl overflow-hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                 <!-- Header -->
-                <div class="px-6 py-4 border-b border-white/10 bg-gradient-to-r from-indigo-500/10 to-purple-500/10">
-                    <h2 class="text-lg font-semibold text-white flex items-center gap-2">
-                        <Key class="w-5 h-5 text-indigo-400" />
+                <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                    <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                        <Key class="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                         Activación de Licencia
                     </h2>
                 </div>
@@ -142,19 +143,22 @@
                     <!-- HWID -->
                     <div>
                         <!-- svelte-ignore a11y_label_has_associated_control -->
-                        <label class="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                            <Fingerprint class="w-4 h-4 text-indigo-400" />
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-2">
+                            <Fingerprint class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                             Identificador del Equipo (HWID)
                         </label>
                         <div class="flex gap-2">
                             <div
-                                class="flex-1 px-4 py-2.5 bg-slate-900/50 border border-slate-700/50 rounded-lg text-sm text-slate-300 font-mono truncate select-all"
+                                class="flex-1 px-4 py-2.5 bg-slate-50 dark:bg-slate-950/30 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 {hwid
+                                    ? 'font-mono truncate select-all'
+                                    : 'text-slate-500 italic'}"
                             >
-                                {hwid}
+                                {hwid || 'No disponible'}
                             </div>
                             <button
                                 onclick={copyHwid}
-                                class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-lg text-slate-400 hover:text-white transition-colors"
+                                disabled={!hwid}
+                                class="px-3 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                 title="Copiar HWID"
                             >
                                 {#if copied}
@@ -169,7 +173,7 @@
                                 <img
                                     src={hwidQr}
                                     alt="QR del HWID"
-                                    class="w-44 h-44 rounded-lg border border-slate-700/50 bg-white p-1"
+                                    class="w-44 h-44 rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-1"
                                 />
                                 <p class="text-xs text-slate-500">
                                     Escanea este código con la app activadora para obtener el HWID
@@ -194,15 +198,15 @@
                     {/if}
 
                     {#if status === 'error'}
-                        <div class="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                        <div class="flex items-center gap-3 p-4 bg-rose-50 border border-rose-200 dark:bg-rose-950/30 dark:border-rose-900/50 rounded-xl">
                             <div
-                                class="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0"
+                                class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center flex-shrink-0"
                             >
-                                <AlertCircle class="w-6 h-6 text-red-400" />
+                                <AlertCircle class="w-6 h-6 text-rose-700 dark:text-rose-300" />
                             </div>
                             <div>
-                                <p class="text-red-300 font-medium">Error</p>
-                                <p class="text-red-400/70 text-xs mt-0.5">{message}</p>
+                                <p class="text-rose-900 dark:text-rose-200 font-medium">Error</p>
+                                <p class="text-rose-800 dark:text-rose-300 text-xs mt-0.5">{message}</p>
                             </div>
                         </div>
                     {/if}
@@ -211,8 +215,8 @@
                     {#if status !== 'activated'}
                         <div>
                             <!-- svelte-ignore a11y_label_has_associated_control -->
-                            <label class="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-                                <Key class="w-4 h-4 text-indigo-400" />
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-2">
+                                <Key class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                                 Clave de Licencia
                             </label>
                             <!-- svelte-ignore a11y_autofocus -->
@@ -220,15 +224,22 @@
                                 bind:value={licenseKey}
                                 onkeydown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && handleActivate()}
                                 rows={3}
-                                placeholder="Pega aquí el token de activación generado por la app Activator..."
-                                class="w-full px-4 py-3 bg-slate-900/50 border border-slate-700/50 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all font-mono break-all resize-none"
+                                placeholder={hwid
+                                    ? 'Pega aquí el token de activación generado por la app Activator...'
+                                    : 'Se habilitará al obtener el identificador del equipo.'}
+                                class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-950/30 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all font-mono break-all resize-none disabled:cursor-not-allowed disabled:opacity-70"
                                 autofocus
                                 spellcheck="false"
-                                disabled={status === 'activating'}
+                                disabled={status === 'activating' || !hwid}
                             ></textarea>
                             <p class="text-xs text-slate-500 mt-2">
-                                Escanéa el QR de arriba con la app Activator para obtener el token y pégalo aquí.
-                                La licencia queda vinculada a este equipo.
+                                {#if hwidQr}
+                                    Escanea el QR con la app Activator para obtener el token y pégalo aquí. La licencia queda vinculada a este equipo.
+                                {:else if hwid}
+                                    No se pudo generar el QR. Copia el HWID y obtén el token desde la app Activator.
+                                {:else}
+                                    No se pudo obtener el identificador de este equipo. Pulsa «Intentar de Nuevo» para volver a intentarlo.
+                                {/if}
                             </p>
                         </div>
                     {/if}
@@ -238,8 +249,10 @@
                         <button
                             onclick={handleActivate}
                             title="Activar (Ctrl+Enter)"
-                            disabled={status === 'activating' || !licenseKey.trim()}
-                            class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 text-white font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 disabled:shadow-none"
+                            disabled={status === 'activating' || !hwid || !licenseKey.trim()}
+                            class="w-full py-3 {status === 'activating' || !licenseKey.trim()
+                                ? 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-not-allowed'
+                                : 'bg-indigo-600 hover:bg-indigo-700 text-white'} font-semibold rounded-xl transition-colors duration-150 flex items-center justify-center gap-2"
                         >
                             {#if status === 'activating'}
                                 <Loader2 class="w-5 h-5 animate-spin" />
@@ -255,7 +268,7 @@
                     {#if status === 'activated'}
                         <button
                             onclick={() => window.location.reload()}
-                            class="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold rounded-xl transition-all duration-200"
+                            class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors duration-150"
                         >
                             Ingresar al Sistema
                         </button>
@@ -264,12 +277,8 @@
                     <!-- Retry -->
                     {#if status === 'error'}
                         <button
-                            onclick={() => {
-                                status = 'ready';
-                                message = 'Ingresa tu clave de licencia';
-                                licenseKey = '';
-                            }}
-                            class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-all duration-200 border border-slate-700/50"
+                            onclick={retryInit}
+                            class="w-full py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium rounded-xl transition-colors duration-150 border border-slate-200 dark:border-slate-700"
                         >
                             Intentar de Nuevo
                         </button>
@@ -278,7 +287,7 @@
             </div>
 
             <!-- Footer -->
-            <p class="text-center text-slate-600 text-xs mt-6">
+            <p class="text-center text-slate-500 dark:text-slate-400 text-xs mt-6">
                 GymPro v1.1.0 — Todos los derechos reservados
             </p>
         </div>

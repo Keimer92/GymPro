@@ -1,3 +1,7 @@
+import colors from 'tailwindcss/colors';
+
+const systemBlue = colors.blue;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
@@ -7,8 +11,13 @@ export default {
   ],
   theme: {
     extend: {
+      colors: {
+        indigo: systemBlue,
+        purple: systemBlue,
+        violet: systemBlue,
+      },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
       },
     },
   },
