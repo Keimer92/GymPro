@@ -637,53 +637,45 @@
                 <div class="space-y-6 animate-in fade-in duration-500">
                     <!-- Pricing Plans Section -->
                     <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                        <div
-                            class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 flex items-center gap-3"
-                        >
-                            <div class="p-2 bg-emerald-100 dark:bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
-                                <DollarSign size={24} />
-                            </div>
+                        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                            <DollarSign size={18} class="text-slate-400 dark:text-slate-500" />
                             <div>
-                                <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Precios de Membresía</h2>
-                                <p class="text-xs text-slate-500 dark:text-slate-500">Gestiona los costos de los planes disponibles</p>
+                                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Precios de membresía</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Gestiona los costos de los planes disponibles</p>
                             </div>
-                        </div>
+                        </header>
 
-                        <div class="p-6">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {#each plans as plan (plan.id)}
-                                    <div
-                                        class="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800/50 dark:to-slate-900/50 p-5 rounded-xl border border-slate-200 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-shadow"
-                                    >
-                                        <div class="flex justify-between items-start mb-3">
-                                            <span class="text-slate-800 dark:text-slate-200 font-bold text-base">{plan.name}</span>
-                                            <span
-                                                class="text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 px-2 py-1 rounded-full border border-slate-200 dark:border-slate-700 font-medium"
-                                            >
-                                                {plan.duration_days} días
-                                            </span>
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-slate-400 dark:text-slate-500 text-xl font-light">C$</span>
-                                            <input
-                                                type="number"
-                                                value={plan.price}
-                                                oninput={(e) => handlePriceChange(plan.id, e.currentTarget.value)}
-                                                class="bg-transparent text-2xl font-bold text-emerald-600 dark:text-emerald-400 w-full focus:outline-none focus:border-b-2 border-emerald-300 dark:border-emerald-700"
-                                            />
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onclick={() => savePrice(plan)}
-                                            disabled={loading}
-                                            class="mt-3 w-full py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2"
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200 dark:bg-slate-800">
+                            {#each plans as plan (plan.id)}
+                                <div class="bg-white dark:bg-slate-900 px-6 py-5">
+                                    <div class="flex justify-between items-start gap-3 mb-3">
+                                        <span class="text-sm font-semibold text-slate-900 dark:text-slate-100">{plan.name}</span>
+                                        <span
+                                            class="text-[11px] font-mono text-slate-400 dark:text-slate-500 whitespace-nowrap"
                                         >
-                                            <Save size={16} />
-                                            {loading ? 'Guardando...' : 'Guardar'}
-                                        </button>
+                                            {plan.duration_days} días
+                                        </span>
                                     </div>
-                                {/each}
-                            </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-slate-400 dark:text-slate-500 text-sm font-light">C$</span>
+                                        <input
+                                            type="number"
+                                            value={plan.price}
+                                            oninput={(e) => handlePriceChange(plan.id, e.currentTarget.value)}
+                                            class="bg-transparent text-2xl font-semibold text-slate-900 dark:text-slate-100 w-full focus:outline-none border-b border-transparent focus:border-slate-300 dark:focus:border-slate-600 transition-colors"
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onclick={() => savePrice(plan)}
+                                        disabled={loading}
+                                        class="mt-4 w-full py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 rounded-lg font-medium text-xs transition-colors flex items-center justify-center gap-2"
+                                    >
+                                        <Save size={14} />
+                                        {loading ? 'Guardando...' : 'Guardar'}
+                                    </button>
+                                </div>
+                            {/each}
                         </div>
                     </div>
                 </div>
@@ -819,17 +811,13 @@
                 <div class="space-y-6 animate-in fade-in duration-500">
                     <!-- App Name Section -->
                     <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                        <div
-                            class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 flex items-center gap-3"
-                        >
-                            <div class="p-2 bg-indigo-100 dark:bg-indigo-500/10 rounded-lg text-indigo-600 dark:text-indigo-400">
-                                <Palette size={24} />
-                            </div>
+                        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                            <Palette size={18} class="text-slate-400 dark:text-slate-500" />
                             <div>
-                                <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Identidad Visual</h2>
-                                <p class="text-xs text-slate-500 dark:text-slate-500">Personaliza el logo y la apariencia del sistema</p>
+                                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Identidad visual</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Personaliza el logo y la apariencia del sistema</p>
                             </div>
-                        </div>
+                        </header>
 
                         <div class="p-6 space-y-8">
                             <!-- App Name -->
@@ -932,17 +920,13 @@
                 <div class="space-y-6 animate-in fade-in duration-500">
                     <!-- Receipt Settings Header -->
                     <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-                        <div
-                            class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 flex items-center gap-3"
-                        >
-                            <div class="p-2 bg-blue-100 dark:bg-blue-500/10 rounded-lg text-blue-600 dark:text-blue-400">
-                                <Printer size={24} />
-                            </div>
+                        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                            <Printer size={18} class="text-slate-400 dark:text-slate-500" />
                             <div>
-                                <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">Configuración de Recibos</h2>
-                                <p class="text-xs text-slate-500 dark:text-slate-500">Personaliza la información que aparece en los tickets</p>
+                                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Configuración de recibos</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Personaliza la información que aparece en los tickets</p>
                             </div>
-                        </div>
+                        </header>
 
                         <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <!-- Form Section -->
@@ -957,7 +941,7 @@
                                         name="gymName"
                                         value={receiptForm.gymName}
                                         oninput={handleReceiptChange}
-                                        class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                        class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                                         placeholder="Ej: MALPAISILLO GYM"
                                     />
                                 </div>
@@ -970,7 +954,7 @@
                                         name="address"
                                         value={receiptForm.address}
                                         oninput={handleReceiptChange}
-                                        class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                        class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                                         placeholder="Ej: Dirección del local..."
                                     />
                                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Usa '|' para separar en múltiples líneas</p>
@@ -984,7 +968,7 @@
                                         name="phone"
                                         value={receiptForm.phone}
                                         oninput={handleReceiptChange}
-                                        class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                        class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                                         placeholder="Ej: 8888-8888"
                                     />
                                 </div>
@@ -1000,7 +984,7 @@
                                             name="headerText"
                                             value={receiptForm.headerText}
                                             oninput={handleReceiptChange}
-                                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                                             placeholder="Ej: RECIBO"
                                         />
                                     </div>
@@ -1014,7 +998,7 @@
                                             name="footerText"
                                             value={receiptForm.footerText}
                                             oninput={handleReceiptChange}
-                                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                                             placeholder="Ej: ¡Gracias!"
                                         />
                                     </div>
@@ -1182,7 +1166,7 @@
                                         type="button"
                                         id="save-receipt-btn"
                                         onclick={saveReceiptSettings}
-                                        class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                                        class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2"
                                     >
                                         <Save size={18} />
                                         Guardar Cambios
@@ -1301,26 +1285,18 @@
             {#if isAdmin && activeTab === 'biometrics'}
                 <div class="space-y-6 animate-in fade-in duration-500 w-full">
                     <div
-                        class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800/80 overflow-hidden shadow-xl shadow-slate-100 dark:shadow-none transition-all"
+                        class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
                     >
                         <!-- Header -->
-                        <div
-                            class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-indigo-50/50 to-purple-50/50 dark:from-indigo-950/20 dark:to-purple-950/20 flex flex-wrap gap-4 items-center justify-between"
-                        >
-                            <div class="flex items-center gap-4">
-                                <div
-                                    class="w-12 h-12 rounded-2xl flex items-center justify-center bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 shadow-md shadow-indigo-500/10"
-                                >
-                                    <Fingerprint size={24} />
-                                </div>
-                                <div>
-                                    <h2 class="text-xl font-black text-slate-900 dark:text-slate-100">Configuración Biométrica</h2>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400">
-                                        Personaliza el comportamiento del lector de huellas DigitalPersona U.are.U 4500
-                                    </p>
-                                </div>
+                        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+                            <Fingerprint size={18} class="text-slate-400 dark:text-slate-500" />
+                            <div>
+                                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Configuración biométrica</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Comportamiento del lector DigitalPersona U.are.U 4500
+                                </p>
                             </div>
-                        </div>
+                        </header>
 
                         <!-- Content -->
                         <div class="p-8 space-y-8">
@@ -1405,9 +1381,9 @@
                                             class="p-5 bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-slate-200 dark:border-slate-800 flex gap-4"
                                         >
                                             <div
-                                                class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0"
+                                                class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0"
                                             >
-                                                <MousePointer2 size={20} />
+                                                <MousePointer2 size={18} />
                                             </div>
                                             <div>
                                                 <h4 class="text-sm font-bold text-slate-900 dark:text-slate-200 mb-1">
@@ -1424,9 +1400,9 @@
                                             class="p-5 bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-slate-200 dark:border-slate-800 flex gap-4"
                                         >
                                             <div
-                                                class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0"
+                                                class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0"
                                             >
-                                                <Info size={20} />
+                                                <Info size={18} />
                                             </div>
                                             <div>
                                                 <h4 class="text-sm font-bold text-slate-900 dark:text-slate-200 mb-1">
