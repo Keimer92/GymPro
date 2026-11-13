@@ -12,7 +12,6 @@
         Trash2,
         MessageSquare,
         User,
-        Database,
         Lock,
         ZoomIn,
         MousePointer2,
@@ -468,166 +467,8 @@
         <p class="text-slate-500 dark:text-slate-400">Administra los parámetros globales del sistema.</p>
     </header>
 
-    <div class="flex flex-col lg:flex-row gap-8 items-start">
-        <!-- Horizontal scrollable tabs for mobile/tablet - Vertical for desktop -->
-        <nav class="lg:w-72 flex-shrink-0">
-            <div
-                class="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-600"
-            >
-                <div class="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 px-4 mb-1 tracking-widest whitespace-nowrap lg:block hidden">
-                    General
-                </div>
-
-                <button
-                    type="button"
-                    onclick={() => (activeTab = 'appearance')}
-                    aria-pressed={activeTab === 'appearance'}
-                    class={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors group border shrink-0 ${
-                        activeTab === 'appearance'
-                            ? 'bg-indigo-600/10 border-indigo-600/20 text-indigo-700 dark:text-indigo-300'
-                            : 'bg-transparent border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                >
-                    <Monitor size={18} />
-                    <span class="whitespace-nowrap">Apariencia</span>
-                </button>
-
-                {#if isAdmin}
-                    <button
-                        type="button"
-                        onclick={() => (activeTab = 'memberships')}
-                        class={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all group border shrink-0 ${
-                            activeTab === 'memberships'
-                                ? 'bg-indigo-600/10 border-indigo-600/20 text-indigo-600 dark:text-indigo-400 shadow-sm shadow-indigo-500/10'
-                                : 'bg-transparent border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        <DollarSign
-                            size={20}
-                            class={activeTab === 'memberships' ? 'text-indigo-600 dark:text-indigo-400' : 'group-hover:scale-110 transition-transform'}
-                        />
-                        <span class="whitespace-nowrap">Membresías</span>
-                        {#if activeTab === 'memberships'}
-                            <div class="ml-auto w-1.5 h-5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></div>
-                        {/if}
-                    </button>
-                {/if}
-
-                {#if isAdmin}
-                    <button
-                        type="button"
-                        onclick={() => (activeTab = 'branding')}
-                        class={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all group border shrink-0 ${
-                            activeTab === 'branding'
-                                ? 'bg-indigo-600/10 border-indigo-600/20 text-indigo-600 dark:text-indigo-400 shadow-sm shadow-indigo-500/10'
-                                : 'bg-transparent border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        <Palette
-                            size={20}
-                            class={activeTab === 'branding' ? 'text-indigo-600 dark:text-indigo-400' : 'group-hover:scale-110 transition-transform'}
-                        />
-                        <span class="whitespace-nowrap">Personalización</span>
-                        {#if activeTab === 'branding'}
-                            <div class="ml-auto w-1.5 h-5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></div>
-                        {/if}
-                    </button>
-                {/if}
-
-                {#if isAdmin}
-                    <button
-                        type="button"
-                        onclick={() => (activeTab = 'receipt')}
-                        class={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all group border shrink-0 ${
-                            activeTab === 'receipt'
-                                ? 'bg-indigo-600/10 border-indigo-600/20 text-indigo-600 dark:text-indigo-400 shadow-sm shadow-indigo-500/10'
-                                : 'bg-transparent border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        <Printer
-                            size={20}
-                            class={activeTab === 'receipt' ? 'text-indigo-600 dark:text-indigo-400' : 'group-hover:scale-110 transition-transform'}
-                        />
-                        <span class="whitespace-nowrap">Recibos</span>
-                        {#if activeTab === 'receipt'}
-                            <div class="ml-auto w-1.5 h-5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></div>
-                        {/if}
-                    </button>
-                {/if}
-
-                {#if isAdmin}
-                    <button
-                        type="button"
-                        onclick={() => (activeTab = 'biometrics')}
-                        class={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all group border shrink-0 ${
-                            activeTab === 'biometrics'
-                                ? 'bg-indigo-600/10 border-indigo-600/20 text-indigo-600 dark:text-indigo-400 shadow-sm shadow-indigo-500/10'
-                                : 'bg-transparent border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        <Fingerprint
-                            size={20}
-                            class={activeTab === 'biometrics' ? 'text-indigo-600 dark:text-indigo-400' : 'group-hover:scale-110 transition-transform'}
-                        />
-                        <span class="whitespace-nowrap">Biometría</span>
-                        {#if activeTab === 'biometrics'}
-                            <div class="ml-auto w-1.5 h-5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></div>
-                        {/if}
-                    </button>
-                {/if}
-
-                <div
-                    class="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 px-4 mt-6 mb-1 tracking-widest whitespace-nowrap lg:block hidden"
-                >
-                    Avanzado
-                </div>
-
-                {#if isAdmin}
-                    <button
-                        type="button"
-                        onclick={() => (activeTab = 'data')}
-                        class={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all group border shrink-0 ${
-                            activeTab === 'data'
-                                ? 'bg-rose-600/10 border-rose-600/20 text-rose-600 dark:text-rose-400 shadow-sm shadow-rose-500/10'
-                                : 'bg-transparent border-transparent text-slate-500 dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/10 hover:text-rose-600 dark:hover:text-rose-400'
-                        }`}
-                    >
-                        <Database
-                            size={20}
-                            class={activeTab === 'data' ? 'text-rose-600 dark:text-rose-400' : 'group-hover:scale-110 transition-transform'}
-                        />
-                        <span class="whitespace-nowrap">Datos</span>
-                        {#if activeTab === 'data'}
-                            <div class="ml-auto w-1.5 h-5 bg-rose-600 dark:bg-rose-400 rounded-full"></div>
-                        {/if}
-                    </button>
-                {/if}
-
-                {#if isAdmin}
-                    <button
-                        type="button"
-                        onclick={() => (activeTab = 'info')}
-                        class={`flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all group border shrink-0 ${
-                            activeTab === 'info'
-                                ? 'bg-slate-600/10 border-slate-600/20 text-slate-900 dark:text-slate-100 shadow-sm shadow-slate-500/10'
-                                : 'bg-transparent border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        <Info
-                            size={20}
-                            class={activeTab === 'info' ? 'text-slate-900 dark:text-slate-100' : 'group-hover:scale-110 transition-transform'}
-                        />
-                        <span class="whitespace-nowrap">Info del Sistema</span>
-                        {#if activeTab === 'info'}
-                            <div class="ml-auto w-1.5 h-5 bg-slate-900 dark:bg-slate-100 rounded-full"></div>
-                        {/if}
-                    </button>
-                {/if}
-            </div>
-        </nav>
-
         <!-- Main Content Area -->
-        <div class="flex-1 w-full min-h-[500px]">
+        <div class="w-full min-h-[500px]">
             {#if activeTab === 'appearance'}
                 <div class="max-w-3xl space-y-5 animate-in fade-in duration-200">
                     <header>
@@ -1529,7 +1370,6 @@
                 <DataManagement />
             {/if}
         </div>
-    </div>
 </div>
 
 <!-- Password Setup Warning Modal - optional for default admin -->
