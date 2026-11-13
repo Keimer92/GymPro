@@ -110,6 +110,7 @@
     });
     let showFiltersPopover = $state(false);
     let isSubmitting = $state(false);
+    let remindersRunning = false;
     let isWhatsappConfigOpen = $state(false);
     let isSilentPrinting = $state(false);
     let deleteConfirm = $state<{ isOpen: boolean; paymentId: string | null }>({
@@ -898,7 +899,8 @@
             // --- TRY TO SEND RECEIPT IMAGE FIRST ---
             const currentWaStatus = app.whatsappStatus;
             if (currentWaStatus === 'connected') {
-                const toastId = toast.loading('Generando recibo para enviar...');
+                const toastId = `wa-receipt-${payment.id}`;
+                toast.loading('Generando recibo para enviar...', { id: toastId });
                 try {
                     // Prepare receipt data using REAL payment data from backend
                     if (!payment.full_name) payment.full_name = member.full_name;
@@ -1082,8 +1084,15 @@
         if (lastDate === todayStr) return; // Ya se revisó hoy
 
         const processReminders = async () => {
+            // Evita envíos (y toasts) duplicados si el efecto se reevalúa
+            // mientras el lote anterior sigue en curso.
+            if (remindersRunning) return;
+            remindersRunning = true;
+            app.setLastReminderCheckDate(todayStr);
+
             let sentCount = 0;
 
+            try {
             // Agrupar para obtener solo el último pago por cliente
             const latestPaymentsByMember = new Map<string, PaymentWithMember>();
             pays.forEach((p) => {
@@ -1117,10 +1126,12 @@
             if (sentCount > 0) {
                 toast.success(`Se han enviado ${sentCount} recordatorios de vencimiento automático.`);
             }
-            app.setLastReminderCheckDate(todayStr);
+            } finally {
+                remindersRunning = false;
+            }
         };
 
-        processReminders();
+        void processReminders().catch((err) => console.error('Fallo en recordatorios automáticos:', err));
     });
 
     function getReportTitle() {
@@ -1637,16 +1648,20 @@
 
     async function sendManualReminder(payment: PaymentWithMember) {
         const member = members.find((m) => m.id === payment.member_id);
-        if (member) {
-            const expiry = startOfDay(parseISO(payment.expiry_date));
-            const diff = differenceInDays(expiry, startOfDay(new Date()));
-            toast.promise(sendExpirationMessage(member, payment, diff), {
-                loading: 'Enviando recordatorio...',
-                success: '¡Recordatorio enviado con éxito!',
-                error: 'Error al enviar recordatorio',
-            });
-        } else {
+        if (!member) {
             toast.error('Cliente no encontrado');
+            return;
+        }
+
+        const expiry = startOfDay(parseISO(payment.expiry_date));
+        const diff = differenceInDays(expiry, startOfDay(new Date()));
+        const toastId = `wa-reminder-${payment.id}`;
+        toast.loading('Enviando recordatorio...', { id: toastId });
+        try {
+            await sendExpirationMessage(member, payment, diff);
+            toast.success('¡Recordatorio enviado con éxito!', { id: toastId });
+        } catch {
+            toast.error('Error al enviar recordatorio', { id: toastId });
         }
     }
 </script>
