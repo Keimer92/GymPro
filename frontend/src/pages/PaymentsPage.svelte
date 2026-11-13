@@ -1963,20 +1963,20 @@
             </div>
 
             <div class="overflow-auto max-h-[calc(100vh-425px)]">
-                <table class="min-w-full divide-y divide-slate-800">
-                        <thead class="bg-slate-900 sticky top-0 z-10">
+                <table class="min-w-full border-separate border-spacing-0">
+                        <thead class="bg-slate-900">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Cliente</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Plan</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Monto</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Fecha Pago</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Peso (lb)</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Vencimiento</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Renovación</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider sticky right-0 z-20 bg-slate-900 border-l border-slate-800">Acciones</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider border-b border-slate-800 sticky top-0 z-10 bg-slate-900">Cliente</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider border-b border-slate-800 sticky top-0 z-10 bg-slate-900">Plan</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider border-b border-slate-800 sticky top-0 z-10 bg-slate-900">Monto</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider border-b border-slate-800 sticky top-0 z-10 bg-slate-900">Fecha Pago</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider border-b border-slate-800 sticky top-0 z-10 bg-slate-900">Peso (lb)</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider border-b border-slate-800 sticky top-0 z-10 bg-slate-900">Vencimiento</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider border-b border-slate-800 sticky top-0 z-10 bg-slate-900">Renovación</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider sticky top-0 right-0 z-30 bg-slate-900 border-b border-l border-slate-800">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-slate-800 divide-y divide-slate-700">
+                        <tbody class="bg-slate-800">
                             {#if filteredPayments.length === 0}
                                 <tr>
                                     <td colspan={8} class="px-6 py-12 text-center text-slate-400">No se encontraron pagos</td>
@@ -1984,14 +1984,14 @@
                             {:else}
                                 {#each filteredPayments as payment (payment.id)}
                                     <tr class="group hover:bg-slate-700/30 transition-colors">
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-200">{payment.full_name}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400">{payment.plan_name || '-'}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm font-bold text-emerald-400">C$ {payment.amount.toFixed(2)}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400">{formatPaymentDate(payment.payment_date)}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400">{payment.weight ? `${payment.weight} lb` : '-'}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-indigo-400 font-bold">{formatPaymentDate(payment.expiry_date)}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-rose-400 font-bold">{formatRenewalDate(payment.expiry_date)}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-300 sticky right-0 z-20 bg-slate-800 group-hover:bg-slate-700 border-l border-slate-700">
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-200 border-b border-slate-700">{payment.full_name}</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400 border-b border-slate-700">{payment.plan_name || '-'}</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm font-bold text-emerald-400 border-b border-slate-700">C$ {payment.amount.toFixed(2)}</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400 border-b border-slate-700">{formatPaymentDate(payment.payment_date)}</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400 border-b border-slate-700">{payment.weight ? `${payment.weight} lb` : '-'}</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-indigo-400 font-bold border-b border-slate-700">{formatPaymentDate(payment.expiry_date)}</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-rose-400 font-bold border-b border-slate-700">{formatRenewalDate(payment.expiry_date)}</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-300 sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 border-b border-l border-slate-700">
                                             <div class="flex items-center justify-end gap-2">
                                                 <button
                                                     onclick={() => handleEdit(payment)}
