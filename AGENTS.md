@@ -13,17 +13,25 @@
 
 ## WhatsApp engine source of truth
 
-The canonical WhatsApp engine is maintained at `D:\Mis Proyectos\Core Station\Whatsapp`.
-Make all engine behavior and protocol changes there first. Do not edit the generated
-bundle in this repository by hand.
+The canonical WhatsApp engine now lives **inside Compass Go** at
+`D:\Mis Proyectos\Rust\Compass Go\corekit\whatsapp`. Make all engine behavior
+and protocol changes there first; it ships with `compass-go.exe` because
+`install.bat` / `dist.bat` copy `corekit/` next to the binary. Do not edit the
+generated bundle by hand.
 
-After changing the canonical engine, run `node bundle.mjs --asset` from that source
-directory, then copy the complete `out\whatsapp-engine-bundle\` output into
-`D:\Mis Proyectos\Go + Wails v3\GymPro\resources\whatsapp-engine-bundle\`.
-Keep Go integration and lifecycle changes in this repository, and validate both
-the source engine and the rebuilt app bundle. Windows release builds copy
-`resources\node.exe` and that bundle beside `bin\gympro.exe`; the installer
-uses the NSIS package path to include both under `resources\`.
+After changing the engine, run `node bundle.mjs` from that source directory. The
+bundle is produced at `corekit/whatsapp/whatsapp-engine-bundle/` (next to
+`node.exe`); `bundle.mjs` outputs it at the engine root, not under `out/`.
+
+**GymPro keeps no local `resources/` copy of the engine.** Compass stages the
+runtime automatically: GymPro's root contains the `use-whatsapp-engine` marker,
+so the Compass build/release flow (`stageWhatsappEngine`) copies `node.exe` +
+`whatsapp-engine-bundle` from the canonical engine into `bin\resources\` next to
+`bin\gympro.exe`. Do not copy the bundle by hand and do not keep a
+`resources\whatsapp-engine-bundle` in this repository. The NSIS installer
+packages `bin\`, which already includes `bin\resources\`. Keep Go integration
+and lifecycle changes in this repository, and validate both the source engine
+and the rebuilt app bundle.
 
 ## Cloudflare D1 worker source of truth
 
@@ -101,8 +109,8 @@ download and install it silently.
 1. Bump `APP_VERSION` in `build/windows/Taskfile.yml` and `ProductVersion` /
    `file_version` in `build/windows/info.json`.
 2. Build and package the installer (`wails3 package`), which produces
-   `bin\gympro-amd64-installer.exe` including `resources\` (Node runtime and
-   WhatsApp engine bundle).
+   `bin\gympro-amd64-installer.exe` including `bin\resources\` (Node runtime and
+   WhatsApp engine bundle, staged there by Compass from the canonical engine).
 3. Compute the SHA-256 of the installer and publish it with the canonical
    helper (`node scripts/publish-update.mjs --dir worker/instances/gympro
    --manifest update.json --file <installer>`). It uploads the artifact to the

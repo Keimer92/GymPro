@@ -56,7 +56,6 @@ tasks:
         vars:
           ARCH: '{{.ARCH}}'
       - '{{if eq .OBFUSCATED "true"}}garble {{.GARBLE_ARGS}} build{{else}}go build{{end}} {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}.exe"'
-      - task: copy:whatsapp-runtime
       - cmd: powershell Remove-item *.syso
         platforms: [windows]
       - cmd: rm -f *.syso
@@ -67,21 +66,6 @@ tasks:
       GOOS: windows
       CGO_ENABLED: '{{.CGO_ENABLED | default "0"}}'
       GOARCH: '{{.ARCH | default ARCH}}'
-
-  copy:whatsapp-runtime:
-    summary: Copies the Node runtime and WhatsApp engine beside the release binary
-    cmds:
-      - cmd: >-
-          powershell -NoProfile -ExecutionPolicy Bypass -File build/windows/copy-whatsapp-runtime.ps1 -SourceDirectory resources -DestinationDirectory "{{.BIN_DIR}}\resources"
-        platforms: [windows]
-      - cmd: |
-          set -eu
-          mkdir -p "{{.BIN_DIR}}/resources"
-          if [ ! -f "{{.BIN_DIR}}/resources/node.exe" ] || ! cmp -s resources/node.exe "{{.BIN_DIR}}/resources/node.exe"; then
-            cp resources/node.exe "{{.BIN_DIR}}/resources/node.exe"
-          fi
-          cp -R resources/whatsapp-engine-bundle "{{.BIN_DIR}}/resources/"
-        platforms: [linux, darwin]
 
   build:docker:
     summary: Cross-compiles for Windows using Docker with Zig (for CGO builds on non-Windows)
