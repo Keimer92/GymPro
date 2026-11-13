@@ -518,6 +518,11 @@ if (typeof window !== "undefined") {
     onEvent('d1-sync-complete', () => {
         app.loadSettingsFromBackend();
     });
+    // La limpieza de clientes inactivos corre en segundo plano al arrancar; si
+    // borró algo, las listas visibles deben recargarse.
+    onEvent('maintenance-cleanup', () => {
+        app.triggerRefresh();
+    });
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
         if (app.theme === "system") applyTheme("system");
     });

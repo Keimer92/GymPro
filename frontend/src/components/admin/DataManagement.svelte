@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import {
         Database,
         AlertTriangle,
@@ -14,12 +15,13 @@
         Shield,
         RefreshCw,
         FolderDown,
-        Upload
+        Upload,
+        Power
     } from 'lucide-svelte';
     import { toast } from 'svelte-sonner';
     import { push } from 'svelte-spa-router';
     import { Dialogs } from '@wailsio/runtime';
-    import { BackupService, CloudService, WhatsappService } from '../../../bindings/gympro';
+    import { AutoStartService, BackupService, CloudService, WhatsappService } from '../../../bindings/gympro';
     import { errMessage } from '../../lib/errors';
     import { activationBypassStorageKey } from '../../lib/activation-bypass';
 
@@ -52,6 +54,35 @@
     let importingTables = $state(false);
     let selectedFilePath = $state<string | null>(null);
     let checkedTables = $state<Record<string, boolean>>(buildDefaultCheckedTables());
+
+    // Arranque con Windows: sólo la versión instalada puede registrarlo (en
+    // desarrollo el ejecutable vive en una carpeta temporal).
+    let autoStart = $state({ supported: false, enabled: false, path: '' });
+    let savingAutoStart = $state(false);
+
+    onMount(async () => {
+        try {
+            const status = await AutoStartService.Status();
+            if (status) autoStart = status;
+        } catch (error) {
+            console.error('Error reading auto-start status:', error);
+        }
+    });
+
+    async function toggleAutoStart() {
+        if (!autoStart.supported || savingAutoStart) return;
+        savingAutoStart = true;
+        try {
+            const status = await AutoStartService.SetEnabled(!autoStart.enabled);
+            if (status) autoStart = status;
+            toast.success(autoStart.enabled ? 'GymPro se iniciará con Windows' : 'Arranque automático desactivado');
+        } catch (error) {
+            console.error('Error updating auto-start:', error);
+            toast.error('No se pudo cambiar el arranque automático: ' + errMessage(error));
+        } finally {
+            savingAutoStart = false;
+        }
+    }
 
     async function handleResetWhatsApp() {
         try {
@@ -160,6 +191,48 @@
 </script>
 
 <div class="space-y-6 animate-in fade-in duration-500">
+    <!-- Inicio automático con Windows -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+            <Power size={18} class="text-slate-400 dark:text-slate-500 shrink-0" strokeWidth={1.75} />
+            <div class="min-w-0">
+                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Inicio automático</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Abre GymPro al encender el equipo</p>
+            </div>
+        </header>
+        <div class="px-6 py-5 flex items-center justify-between gap-6">
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Iniciar con Windows</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {#if !autoStart.supported}
+                        Disponible sólo en la versión instalada de GymPro.
+                    {:else if autoStart.enabled}
+                        GymPro se abrirá automáticamente al iniciar sesión.
+                    {:else}
+                        GymPro no se abrirá automáticamente al iniciar sesión.
+                    {/if}
+                </p>
+            </div>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={autoStart.enabled}
+                aria-label="Iniciar GymPro con Windows"
+                onclick={toggleAutoStart}
+                disabled={!autoStart.supported || savingAutoStart}
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed {autoStart.enabled
+                    ? 'bg-emerald-500'
+                    : 'bg-slate-300 dark:bg-slate-700'}"
+            >
+                <span
+                    class="inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform {autoStart.enabled
+                        ? 'translate-x-6'
+                        : 'translate-x-1'}"
+                ></span>
+            </button>
+        </div>
+    </div>
+
     <!-- WhatsApp Session Management -->
     <div class="bg-white dark:bg-slate-900 glossy-card rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
         <div class="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 flex items-center gap-3">

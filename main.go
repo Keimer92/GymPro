@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"log/slog"
 
@@ -118,6 +119,24 @@ app = application.New(application.Options{
 		StartState: application.WindowStateMaximised,
 		URL:        "/",
 	})
+
+	// Limpieza automática: los clientes con 4 meses o más sin un pago vigente
+	// se borran de la base junto con sus pagos y asistencias. Corre en segundo
+	// plano unos segundos después de abrir, para no retrasar el arranque ni
+	// escribir en la base mientras la UI está cargando.
+	go func() {
+		time.Sleep(4 * time.Second)
+		removed, err := services.NewMemberService(database).DeleteInactiveMembers(4)
+		if err != nil {
+			log.Printf("⚠️ Limpieza de clientes inactivos: %v", err)
+			return
+		}
+		if removed == 0 {
+			return
+		}
+		log.Printf("🧹 Limpieza automática: %d clientes sin pago en 4 meses eliminados", removed)
+		emitEvent("maintenance-cleanup", map[string]any{"members": removed})
+	}()
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
