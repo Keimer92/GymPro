@@ -171,6 +171,10 @@
 
     // ---- WhatsApp ----
     async function handleStartWhatsapp() {
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. WhatsApp no está disponible.');
+            return;
+        }
         const toastId = toast.loading('Iniciando WhatsApp...');
         try {
             app.setWhatsappStatus('connecting');
@@ -206,6 +210,10 @@
     }
 
     async function handleVerifyWhatsapp() {
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. No se puede probar WhatsApp.');
+            return;
+        }
         const toastId = toast.loading('Probando conexión con WhatsApp...');
         try {
             const isLinked = await WhatsappService.IsWhatsAppLinked();
@@ -290,6 +298,7 @@
     }
 
     async function fetchGdBackupsLive() {
+        if (!connectivity.online) return;
         const stored = localStorage.getItem('gympro-google-drive-settings');
         if (!stored) return;
         let currentSettings: GoogleDriveSettings;
@@ -402,6 +411,10 @@
     }
 
     async function triggerManualBackupFromTopbar() {
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. No se puede respaldar en Google Drive.');
+            return;
+        }
         const stored = localStorage.getItem('gympro-google-drive-settings');
         if (!stored) {
             toast.error('Por favor vincula tu cuenta de Google Drive desde el ícono de Drive en la barra superior.');
@@ -680,6 +693,10 @@
     // Sincronización manual contra el Worker + D1 de Cloudflare.
     async function handleManualSync() {
         if (app.isSyncing || !app.cloudStatus.configured) return;
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. No se puede sincronizar con la nube.');
+            return;
+        }
         isManualSync = true;
         const toastId = toast.loading('Sincronizando con Cloudflare D1...');
         try {

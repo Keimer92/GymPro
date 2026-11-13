@@ -3,6 +3,7 @@
     import QRCode from 'qrcode';
     import { WhatsappService } from '../../../bindings/gympro';
     import { app, type WhatsappStatus as StoreWhatsappStatus } from '../../lib/app-store.svelte';
+    import { connectivity } from '../../lib/connectivity.svelte';
     import { onEvent } from '../../lib/events';
 
     interface WhatsappStatusPayload {
@@ -56,18 +57,11 @@
             }
         });
 
-        // AUTO-INICIO de WhatsApp al arranque: si hay sesión guardada se conecta solo.
+        // Estado inicial para mostrar en la UI (local, no necesita red).
         (async () => {
             try {
-                console.log('WA_TRACE: Solicitando inicio automático del motor...');
-                await WhatsappService.StartWhatsApp(null);
-            } catch (error) {
-                console.error('Error en el auto-inicio de WhatsApp:', error);
-            }
-
-            // Estado inicial para mostrar en la UI
-            try {
                 const initialStatus = await WhatsappService.GetWhatsAppStatus();
+                if (disposed) return;
                 if (initialStatus) {
                     app.setWhatsappStatus(initialStatus.status as StoreWhatsappStatus);
                     if (initialStatus.message) app.setWhatsappMessage(initialStatus.message);
@@ -84,5 +78,19 @@
             disposed = true;
             off();
         };
+    });
+
+    // AUTO-INICIO del motor: sólo con internet. Si la app arrancó sin red (por
+    // ejemplo con el inicio automático de Windows), se intenta al reconectar.
+    // Se espera a la primera comprobación real (`checked`) para no arrancar el
+    // motor en un equipo que acaba de encenderse sin red.
+    let engineStarted = false;
+    $effect(() => {
+        if (!connectivity.checked || !connectivity.online || engineStarted) return;
+        engineStarted = true;
+        console.log('WA_TRACE: Solicitando inicio automático del motor...');
+        WhatsappService.StartWhatsApp(null).catch((error) => {
+            console.error('Error en el auto-inicio de WhatsApp:', error);
+        });
     });
 </script>

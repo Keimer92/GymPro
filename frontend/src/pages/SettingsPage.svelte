@@ -28,6 +28,7 @@
     import { SettingsService, UserService, WhatsappService } from '../../bindings/gympro';
     import type { PricingPlan } from '../lib/types';
     import { app, type ReceiptSettings } from '../lib/app-store.svelte';
+    import { connectivity } from '../lib/connectivity.svelte';
     import { errMessage } from '../lib/errors';
     import { update } from '../lib/update-store.svelte';
     import Receipt from '../components/Receipt.svelte';
@@ -396,6 +397,11 @@
 
         const phone = prompt('Ingresa un número de WhatsApp para la prueba (con código de área, ej: 50588888888):');
         if (!phone) return;
+
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. No se puede enviar el mensaje de prueba.');
+            return;
+        }
 
         const toastId = toast.loading('Enviando mensaje de prueba...');
         try {

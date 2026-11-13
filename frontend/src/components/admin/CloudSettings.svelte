@@ -22,6 +22,7 @@
     import { toast } from 'svelte-sonner';
     import { CloudService } from '../../../bindings/gympro';
     import { app, emptyCloudStatus } from '../../lib/app-store.svelte';
+    import { connectivity } from '../../lib/connectivity.svelte';
     import { errMessage } from '../../lib/errors';
     import { performCloudSync, refreshCloudStatus, parseServerTime } from '../../lib/cloud-sync';
 
@@ -119,6 +120,10 @@
             toast.error('URL del worker y clave de conexión son requeridos');
             return;
         }
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. No se puede probar el worker.');
+            return;
+        }
         isTesting = true;
         try {
             await CloudService.TestConnection(workerUrl, key);
@@ -134,6 +139,10 @@
     async function handleSave() {
         if (!workerUrl || !key) {
             toast.error('URL del worker y clave de conexión son requeridos');
+            return;
+        }
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. Conéctate para validar la configuración.');
             return;
         }
         isSyncing = true;
@@ -155,6 +164,10 @@
             toast.error('Configura la conexión a la nube primero');
             return;
         }
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. No se puede sincronizar.');
+            return;
+        }
         try {
             const result = await performCloudSync(full);
             toast.success(summarise(result));
@@ -170,6 +183,10 @@
      */
     async function handleRestore() {
         showRestoreConfirm = false;
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. No se puede restaurar desde la nube.');
+            return;
+        }
         isRestoring = true;
         try {
             const res = await CloudService.RestoreFromCloud();

@@ -49,6 +49,7 @@
         MemberListItem,
     } from '../lib/types';
     import { app } from '../lib/app-store.svelte';
+    import { connectivity } from '../lib/connectivity.svelte';
     import { onEvent } from '../lib/events';
     import { errMessage } from '../lib/errors';
     import { playSound } from '../lib/audio';
@@ -886,6 +887,10 @@
 
     async function sendWhatsAppReceiptWithImage(member: Member, payment: any) {
         if (!member.phone) return;
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. El recibo no se pudo enviar por WhatsApp.');
+            return;
+        }
 
         let cleanPhone = '';
 
@@ -1076,6 +1081,9 @@
         const lastDate = app.lastReminderCheckDate;
 
         if (!waEnabled || !sendReminder || pays.length === 0 || mems.length === 0) return;
+        // Sin internet el motor no puede entregar nada: no se intenta ni se
+        // marca el día como revisado, así el lote corre cuando vuelva la red.
+        if (!connectivity.checked || !connectivity.online) return;
 
         const currentWaStatus = app.whatsappStatus;
         if (currentWaStatus !== 'connected') return; // Solo revisar si está activo y vinculado el celular silenciosamente
@@ -1650,6 +1658,10 @@
         const member = members.find((m) => m.id === payment.member_id);
         if (!member) {
             toast.error('Cliente no encontrado');
+            return;
+        }
+        if (!connectivity.online) {
+            toast.error('Sin conexión a internet. El recordatorio no se pudo enviar.');
             return;
         }
 

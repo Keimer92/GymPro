@@ -1,4 +1,5 @@
 import { BackupService } from '../../bindings/gympro';
+import { connectivity } from './connectivity.svelte';
 
 export const GOOGLE_DRIVE_SETTINGS_KEY = 'gympro-google-drive-settings';
 
@@ -135,6 +136,13 @@ export async function runAutomaticGoogleDriveBackupIfNeeded() {
 
         // If it's not time to backup, skip!
         if (Date.now() - lastBackup < intervalMs) {
+            return;
+        }
+
+        // Sin internet no se intenta: `lastBackupTime` no se actualiza, así que
+        // el respaldo se hace en cuanto vuelva la conexión.
+        if (!connectivity.online) {
+            console.log('GD_BACKUP: Sin conexión a internet; se reintenta en el próximo ciclo.');
             return;
         }
 
