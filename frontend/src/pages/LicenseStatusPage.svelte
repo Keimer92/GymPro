@@ -11,6 +11,7 @@
     import { toast } from 'svelte-sonner';
     import { LicenseService } from '../../bindings/gympro';
     import { onEvent } from '../lib/events';
+    import { isDevActivationActive } from '../lib/activation-bypass';
 
     let licenseKey = $state<string>('');
     let status = $state<string>('NO ACTIVADA');
@@ -47,6 +48,16 @@
             return;
         }
 
+        // Acceso de pruebas (desarrollo): se reconoce como activación plena sin
+        // necesidad de verificar una firma externa.
+        if (isDevActivationActive()) {
+            status = 'ACTIVADA';
+            loading = false;
+            toast.success('Licencia de pruebas activada');
+            lastVerification = new Date().toLocaleString('es-NI');
+            return;
+        }
+
         const loadingToast = toast.loading('Verificando licencia...');
 
         try {
@@ -79,7 +90,11 @@
     onMount(() => {
         const k = localStorage.getItem('license_key') || '';
         licenseKey = k;
-        if (!k) status = 'NO ACTIVADA';
+        if (isDevActivationActive()) {
+            status = 'ACTIVADA';
+        } else if (!k) {
+            status = 'NO ACTIVADA';
+        }
         loading = false;
 
         return onEvent('license-updated', () => {

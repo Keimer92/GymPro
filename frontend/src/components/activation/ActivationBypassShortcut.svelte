@@ -4,8 +4,10 @@
     import { toast } from 'svelte-sonner';
     import {
         activationBypassStorageKey,
+        devLicenseKey,
         matchesActivationBypassCredentials,
     } from '../../lib/activation-bypass';
+    import { emitEvent } from '../../lib/events';
 
     let isOpen = $state(false);
     let username = $state('');
@@ -74,6 +76,9 @@
 
         try {
             localStorage.setItem(activationBypassStorageKey, 'true');
+            // Deja el programa "full activado": la licencia de prueba se reconoce
+            // como válida en todas las pantallas (estado de licencia, reactivación).
+            localStorage.setItem('license_key', devLicenseKey);
         } catch (error) {
             console.error('Error al habilitar el acceso de pruebas:', error);
             errorMessage = 'No se pudo guardar el acceso de prueba en este equipo.';
@@ -82,6 +87,7 @@
 
         closeModal();
         toast.success('Acceso de pruebas habilitado');
+        emitEvent('license-updated', {});
         replace('/login');
     }
 </script>

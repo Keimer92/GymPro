@@ -15,6 +15,7 @@
     import { LicenseService } from '../../../bindings/gympro';
     import { errMessage } from '../../lib/errors';
     import { emitEvent } from '../../lib/events';
+    import { isDevActivationActive } from '../../lib/activation-bypass';
 
     let { onActivationSuccess }: { onActivationSuccess?: () => void } = $props();
 
@@ -42,6 +43,14 @@
                         return;
                     }
                 } catch {}
+            }
+
+            // Acceso de pruebas (desarrollo): el programa ya está "full activado".
+            if (isDevActivationActive()) {
+                status = 'activated';
+                message = 'Licencia de pruebas activada';
+                if (onActivationSuccess) onActivationSuccess();
+                return;
             }
 
             const deviceHwid = await LicenseService.GetHWID();

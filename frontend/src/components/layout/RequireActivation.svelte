@@ -4,7 +4,7 @@
     import { replace } from 'svelte-spa-router';
     import { LoaderCircle } from 'lucide-svelte';
     import { LicenseService } from '../../../bindings/gympro';
-    import { hasActivationBypass } from '../../lib/activation-bypass';
+    import { hasActivationBypass, isDevActivationLicense } from '../../lib/activation-bypass';
 
     let { children }: { children?: Snippet } = $props();
 
@@ -36,6 +36,12 @@
             const storedKey = localStorage.getItem('license_key');
             if (!storedKey) {
                 activated = false;
+                return;
+            }
+
+            // Licencia de prueba del acceso de desarrollo: activación plena.
+            if (isDevActivationLicense(storedKey)) {
+                activated = true;
                 return;
             }
 
