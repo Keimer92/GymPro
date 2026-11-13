@@ -797,15 +797,18 @@
                     weight: newPayment.weight ? parseFloat(newPayment.weight) : null,
                     user_id: app.user?.id ?? null,
                 } as any);
-                toast.success('Pago actualizado correctamente');
-                playSound('success');
+                const memberUpd = members.find((m) => m.id === newPayment.memberId);
+                const sendReceiptUpd = app.whatsappEnabled && app.sendPaymentConfirmation && !!memberUpd?.phone;
+                // Si se enviará el recibo, él muestra el toast de confirmación
+                // combinado (pago + recibo) para no duplicar el aviso.
+                if (!sendReceiptUpd) {
+                    toast.success('Pago actualizado correctamente');
+                    playSound('success');
+                }
 
                 // Send WhatsApp if enabled
-                if (app.whatsappEnabled && app.sendPaymentConfirmation) {
-                    const member = members.find((m) => m.id === newPayment.memberId);
-                    if (member && member.phone) {
-                        sendWhatsAppReceiptWithImage(member, savedPayment);
-                    }
+                if (sendReceiptUpd && memberUpd) {
+                    sendWhatsAppReceiptWithImage(memberUpd, savedPayment, true);
                 }
             } else {
                 // Create new payment
@@ -822,15 +825,16 @@
                     duration_days: finalDuration,
                     weight: newPayment.weight ? parseFloat(newPayment.weight) : null,
                 } as any);
-                toast.success('Pago registrado correctamente');
-                playSound('success');
+                const memberNew = members.find((m) => m.id === newPayment.memberId);
+                const sendReceiptNew = app.whatsappEnabled && app.sendPaymentConfirmation && !!memberNew?.phone;
+                if (!sendReceiptNew) {
+                    toast.success('Pago registrado correctamente');
+                    playSound('success');
+                }
 
                 // Send WhatsApp if enabled
-                if (app.whatsappEnabled && app.sendPaymentConfirmation) {
-                    const member = members.find((m) => m.id === newPayment.memberId);
-                    if (member && member.phone) {
-                        sendWhatsAppReceiptWithImage(member, savedPayment);
-                    }
+                if (sendReceiptNew && memberNew) {
+                    sendWhatsAppReceiptWithImage(memberNew, savedPayment, true);
                 }
             }
 
@@ -891,7 +895,7 @@
         });
     }
 
-    async function sendWhatsAppReceiptWithImage(member: Member, payment: any) {
+    async function sendWhatsAppReceiptWithImage(member: Member, payment: any, confirmWithToast = false) {
         if (!member.phone) return;
         if (!connectivity.online) {
             toast.error('Sin conexión a internet. El recibo no se pudo enviar por WhatsApp.');
@@ -968,8 +972,12 @@
                     dbg(`resultado envío: ok=${sendResult.ok} error=${sendResult.error || ''}`);
 
                     if (sendResult.ok) {
-                        // Un solo toast: el de guardar el pago ya informó éxito.
-                        toast.dismiss(toastId);
+                        // Un solo toast verde de confirmación (no duplicar con el
+                        // del pago cuando confirmWithToast va activo).
+                        toast.success(
+                            confirmWithToast ? 'Pago registrado · Recibo enviado por WhatsApp' : 'Recibo enviado por WhatsApp',
+                            { id: toastId },
+                        );
                         app.addWhatsappLog({
                             type: 'payment',
                             recipientName: member.full_name,
@@ -978,7 +986,13 @@
                             messageText: 'Recibo enviado como imagen',
                         });
                     } else {
-                        toast.error(sendResult.error || 'No se pudo enviar el recibo', { id: toastId });
+                        // El pago SÍ se guardó; solo falló el recibo. Si veníamos
+                        // confirmando el pago, lo aclaramos para no perder esa
+                        // información en el aviso.
+                        const msg = confirmWithToast
+                            ? 'Pago registrado, pero el recibo no se envió'
+                            : (sendResult.error || 'No se pudo enviar el recibo');
+                        toast.error(msg, { id: toastId });
                         app.addWhatsappLog({
                             type: 'payment',
                             recipientName: member.full_name,
@@ -993,7 +1007,10 @@
                 } catch (err) {
                     console.error('Fallo envío de imagen WA:', err);
                     dbg(`EXCEPCIÓN envío imagen: ${errMessage(err)}`);
-                    toast.error('Fallo al enviar el recibo por WhatsApp', { id: toastId });
+                    const msg = confirmWithToast
+                        ? 'Pago registrado, pero falló el envío del recibo'
+                        : 'Fallo al enviar el recibo por WhatsApp';
+                    toast.error(msg, { id: toastId });
                     app.addWhatsappLog({
                         type: 'payment',
                         recipientName: member.full_name,
