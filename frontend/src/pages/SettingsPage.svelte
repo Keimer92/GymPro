@@ -33,6 +33,7 @@
     import type { PricingPlan } from '../lib/types';
     import { app, type ReceiptSettings } from '../lib/app-store.svelte';
     import { errMessage } from '../lib/errors';
+    import { update } from '../lib/update-store.svelte';
     import Receipt from '../components/Receipt.svelte';
     import DataManagement from '../components/admin/DataManagement.svelte';
 
@@ -357,6 +358,12 @@
         loadPlans();
     });
 
+    // La pestaña Info muestra la versión real del binario y permite forzar
+    // una comprobación manual (el aviso automático ocurre al abrir la app).
+    $effect(() => {
+        if (activeTab === 'info') void update.loadInfo();
+    });
+
     /** Equivalente a window.history.replaceState({}, '', '/') del original, pero en hash routing. */
     function clearPasswordQueryParam() {
         window.history.replaceState({}, '', `${window.location.pathname}#/`);
@@ -528,6 +535,23 @@
      */
     function focusOnMount(node: HTMLInputElement) {
         node.focus();
+    }
+
+    async function checkForUpdates() {
+        const result = await update.check(true);
+        if (!result) {
+            toast.error(update.error || 'No se pudo comprobar si hay actualizaciones');
+            return;
+        }
+        if (!result.configured) {
+            toast.error('Las actualizaciones no están configuradas');
+            return;
+        }
+        if (result.available) {
+            toast.info(`Nueva versión disponible: v${result.version}`);
+        } else {
+            toast.success('Estás usando la última versión');
+        }
     }
 
     function handleLogoUpload(event: LogoEvent) {
@@ -775,7 +799,7 @@
                                     </div>
                                 </div>
                                 <span class="text-[11px] font-mono px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                                    v1.1.0
+                                    v{update.current || '1.1.0'}
                                 </span>
                             </header>
                             <div class="px-6 py-5 space-y-5">
@@ -801,6 +825,19 @@
                                         <dd class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1">Activación por hardware ID</dd>
                                     </div>
                                 </dl>
+                                <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/70">
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                                        Se comprueban automáticamente al abrir la aplicación.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onclick={checkForUpdates}
+                                        disabled={update.checking}
+                                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                                    >
+                                        {update.checking ? 'Comprobando…' : 'Buscar actualizaciones'}
+                                    </button>
+                                </div>
                             </div>
                         </section>
                     </div>

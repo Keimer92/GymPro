@@ -19,6 +19,11 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// Version es la versión publicada de GymPro. En release se inyecta con
+// -ldflags "-X main.Version=1.2.0"; el valor por defecto sólo aplica en
+// desarrollo.
+var Version = "1.1.0"
+
 func setupLogging() {
 	dir := appcfg.LogsDir()
 	if err := os.MkdirAll(dir, 0o755); err == nil {
@@ -80,14 +85,22 @@ func main() {
 	}
 	log.Println("✅ Base de datos lista:", appcfg.DBPath())
 
-	core := NewCoreService(database)
+core := NewCoreService(database)
 
-	app := application.New(application.Options{
+// El servicio de actualizaciones necesita la app para cerrarla cuando el
+// instalador va a reemplazar el ejecutable, y la app necesita los servicios
+// para construirse: el cierre se resuelve con un puntero diferido.
+var app *application.App
+app = application.New(application.Options{
 		Name:        "GymPro",
 		Description: "Gestión de gimnasio",
 		Services: append(
 			[]application.Service{application.NewService(core)},
-			apiServices(database, emitEvent)...,
+			apiServices(database, emitEvent, Version, func() {
+				if app != nil {
+					app.Quit()
+				}
+			})...,
 		),
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
