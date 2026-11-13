@@ -49,3 +49,67 @@ The credentials are included in the compiled frontend so the bypass works in
 release builds. This mechanism is not secure against anyone who can inspect the
 bundle or executable. Do not use it as a substitute for secure activation or
 extend it to other screens.
+
+## Versioning and automatic updates
+
+GymPro updates itself with a signed-digest NSIS installer. The app checks a
+manifest on every launch and, when a newer version is published, offers to
+download and install it silently.
+
+### Version source of truth
+
+- The binary version is `main.Version` (`main.go`). Release builds inject it
+  from `APP_VERSION` in `build/windows/Taskfile.yml` with
+  `-ldflags "-X main.Version=..."`. The value in `main.go` is only the
+  development default.
+- `ProductVersion` and `file_version` in `build/windows/info.json` must match
+  `APP_VERSION`; they feed the installer and Windows file metadata.
+- The version exposed in Settings → Info comes from the running binary
+  (`UpdateService.Info()`), never from a hardcoded string.
+
+### Update check flow
+
+- `UpdateService.Check()` (`internal/services/update.go`) fetches a JSON
+  manifest at `GYMPRO_UPDATE_URL` (`.env` override), defaulting to
+  `https://gympro-d1-sync.pedroluisnfc.workers.dev/updates/latest`.
+- Requests include `?version=<current>&platform=windows`. The endpoint returns
+  `200` with the manifest, `204` when there is nothing new, or `404` when no
+  manifest is published (treated as an error, not as "up to date").
+- Manifest shape:
+
+```json
+{
+  "version": "1.2.0",
+  "notes": "Release notes shown in the update dialog.",
+  "url": "https://.../GymPro-1.2.0-Setup.exe",
+  "sha256": "<sha256 of the installer>",
+  "mandatory": false
+}
+```
+
+- The frontend (`lib/update-store.svelte.ts` +
+  `components/managers/UpdateManager.svelte`) checks 2.5 s after launch, shows
+  a neutral modal with notes and progress, and exposes a manual "Buscar
+  actualizaciones" action in Settings → Info.
+- `DownloadAndInstall()` downloads to `%TEMP%\gympro-update`, verifies the
+  SHA-256 digest when present, launches the installer with `ShellExecute
+  "runas" /S` (UAC only when installed under Program Files), then quits the app
+  so the installer can replace `gympro.exe` and `resources\`.
+
+### Publishing a release
+
+1. Bump `APP_VERSION` in `build/windows/Taskfile.yml` and `ProductVersion` /
+   `file_version` in `build/windows/info.json`.
+2. Build and package the installer (`wails3 package`), which produces
+   `bin\gympro-amd64-installer.exe` including `resources\` (Node runtime and
+   WhatsApp engine bundle).
+3. Compute the SHA-256 of the installer, upload it to the CDN/R2 bucket, and
+   publish the manifest above.
+4. Serve `/updates/latest` from the canonical Worker
+   (`D:\Mis Proyectos\Core Station\Cloudflare D1`). Make that route change in
+   the canonical Worker first, deploy it there, then validate the app check
+   against the deployed route.
+
+Always publish the `sha256` and sign the installer with a code-signing
+certificate so Windows SmartScreen does not block the silent update.
+
