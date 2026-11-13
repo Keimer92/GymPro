@@ -1,4 +1,6 @@
 import type { DateText } from "./types";
+import { SettingsService } from '../../bindings/gympro';
+import { onEvent } from './events';
 
 export type Theme = "system" | "light" | "dark";
 export type LogoEffect = "sheen" | "gradient" | "ring" | "float" | "none" | "nudge";
@@ -399,6 +401,68 @@ class AppStore {
             fingerprintSteps: this.fingerprintSteps || 4,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 0 }));
+        this.pushSettingsToBackend();
+    }
+
+    // ── Configuración global sincronizada ──────────────────────────────────
+    // Campos de la app que viajan con el sync (tabla app_settings en la nube).
+    // Lo demás es local al dispositivo: sesión, notificaciones, historial de
+    // WhatsApp, estado de la nube, etc.
+    private syncedSettingsKeys = [
+        'theme', 'accentColor', 'logo', 'logoEffect', 'appName', 'receiptSettings',
+        'navigationMode', 'sidebarWidth', 'defaultPrinter', 'cloudEnabled',
+        'whatsappEnabled', 'whatsappConfig', 'sendPaymentConfirmation',
+        'sendExpirationReminder', 'reminderMessage', 'fingerprintSteps',
+    ] as const;
+
+    private settingsSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+    private buildSyncedSettings(): Record<string, unknown> {
+        const out: Record<string, unknown> = {};
+        for (const key of this.syncedSettingsKeys) {
+            out[key] = (this as never as Record<string, unknown>)[key];
+        }
+        return out;
+    }
+
+    /** Empuja la configuración global a la BD (y de ahí al sync) de forma debounced. */
+    private pushSettingsToBackend() {
+        if (this.settingsSyncTimer) clearTimeout(this.settingsSyncTimer);
+        this.settingsSyncTimer = setTimeout(() => {
+            this.settingsSyncTimer = null;
+            const payload = JSON.stringify(this.buildSyncedSettings());
+            SettingsService.SaveAppSettings(payload).catch((error) => {
+                console.warn('No se pudo guardar la configuración en la nube:', error);
+            });
+        }, 600);
+    }
+
+    /**
+     * Carga la configuración global desde la BD/la nube y la aplica. Con el
+     * guard `igual` evita re-empujar lo mismo (así no entra en un ciclo de
+     * re-sync de configuración en los distintos dispositivos).
+     */
+    async loadSettingsFromBackend() {
+        try {
+            const payload = await SettingsService.GetAppSettings();
+            const data = JSON.parse(payload || '{}') as Record<string, unknown>;
+            if (!data || Object.keys(data).length === 0) return;
+            if (JSON.stringify(this.buildSyncedSettings()) === JSON.stringify(data)) return;
+
+            for (const key of this.syncedSettingsKeys) {
+                const value = data[key];
+                if (value !== undefined && value !== null) {
+                    (this as never as Record<string, unknown>)[key] = value;
+                }
+            }
+            if (typeof document !== 'undefined') {
+                applyTheme(this.theme);
+                if (this.accentColor) setAccentCSSVars(this.accentColor);
+            }
+            this.persist();
+        } catch (error) {
+            console.warn('No se pudo cargar la configuración desde la nube:', error);
+        }
     }
 
     /** Equivalente a onRehydrateStorage: repara el interruptor de nube y aplica el accent. */
@@ -447,7 +511,13 @@ class AppStore {
 
 export const app = new AppStore();
 app.hydrate();
+// La configuración global viaja con el sync: al arrancar y tras cada
+// sincronización se trae desde la nube (el guard evita ciclos de re-empuje).
+app.loadSettingsFromBackend();
 if (typeof window !== "undefined") {
+    onEvent('d1-sync-complete', () => {
+        app.loadSettingsFromBackend();
+    });
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
         if (app.theme === "system") applyTheme("system");
     });
