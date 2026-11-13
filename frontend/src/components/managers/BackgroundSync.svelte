@@ -10,6 +10,14 @@
     let wasSyncing = app.isSyncing;
     let wasSyncPaused = app.syncPaused;
 
+    // Reintento con espera creciente tras un fallo de red. La app ahora arranca
+    // con Windows, así que es normal que el primer sync ocurra antes de que el
+    // equipo tenga red/DNS: sin este reintento, el sync no volvía a intentarse
+    // hasta que el usuario hiciera un cambio local.
+    const RETRY_INICIAL_MS = 30_000;
+    const RETRY_MAX_MS = 300_000;
+    let retryDelay = RETRY_INICIAL_MS;
+
     function scheduleSync(delayMs = 250) {
         if (disposed) return;
         if (syncTimer) clearTimeout(syncTimer);
@@ -75,6 +83,14 @@
                 realtimeConnected: Boolean(payload?.connected),
             });
         });
+        const offSyncError = onEvent('d1-sync-error', () => {
+            if (disposed || app.syncPaused) return;
+            scheduleSync(retryDelay);
+            retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
+        });
+        const offSyncComplete = onEvent('d1-sync-complete', () => {
+            retryDelay = RETRY_INICIAL_MS;
+        });
 
         scheduleSync(0);
         return () => {
@@ -82,6 +98,8 @@
             if (syncTimer) clearTimeout(syncTimer);
             offRemoteChange();
             offRealtimeStatus();
+            offSyncError();
+            offSyncComplete();
         };
     });
 </script>

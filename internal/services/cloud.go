@@ -419,13 +419,21 @@ func (s *CloudService) SyncAuto() (*syncengine.Result, error) {
 }
 
 func (s *CloudService) sync(opts syncengine.Options) (*syncengine.Result, error) {
-	client, _, err := s.client()
+	client, cfg, err := s.client()
 	if err != nil {
+		log.Printf("⚠️ Sync (%s): %v", opts.Source, err)
 		s.emitEvent("d1-sync-error", map[string]string{"message": err.Error()})
 		return nil, err
 	}
 	res, err := syncengine.SyncAll(s.reg, s.db, client, opts, s.emit)
 	if err != nil {
+		// El panel de la nube sólo vive en memoria: sin esta línea, el error se
+		// pierde al cerrar la app y no queda rastro para diagnosticar.
+		worker := ""
+		if cfg != nil {
+			worker = cfg.WorkerURL
+		}
+		log.Printf("⚠️ Sync (%s) contra %s: %v", opts.Source, worker, err)
 		s.emitEvent("d1-sync-error", map[string]string{"message": err.Error()})
 		return nil, apperr.InternalText(err.Error())
 	}
