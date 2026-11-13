@@ -20,7 +20,7 @@
     class="app-sidebar relative h-full flex flex-col glossy-sidebar z-30 print:hidden transition-all duration-200"
     style="width: 100%"
 >
-    <div class="flex items-center shrink-0 border-b border-slate-200 dark:border-slate-700 {app.isSidebarOpen ? 'justify-between px-4 h-14' : 'justify-center px-0 h-14'}">
+    <div class="flex items-center shrink-0 border-b border-slate-200 dark:border-slate-700 {app.isSidebarOpen ? 'justify-between px-4 h-16' : 'justify-center px-0 h-16'}">
         {#if app.isSidebarOpen}
             <div class="flex items-center gap-3 min-w-0">
                 <div

@@ -1186,7 +1186,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator {
 @media (max-width: 720px) {
   .app-sidebar-shell {
     position: fixed;
-    top: 56px;
+    top: 64px;
     bottom: 0;
     left: 0;
     z-index: 70;
@@ -1202,7 +1202,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator {
 
   .sidebar-mobile-backdrop {
     position: fixed;
-    inset: 56px 0 0;
+    inset: 64px 0 0;
     z-index: 50;
     display: block;
     border: 0;
@@ -1211,7 +1211,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator {
 
   .topbar-brand {
     left: 50vw;
-    max-width: 48px;
+    max-width: 56px;
   }
 
   .topbar-brand-copy {

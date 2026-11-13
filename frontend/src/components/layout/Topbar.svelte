@@ -809,7 +809,7 @@
 </script>
 
 <header
-    class="h-14 glossy-topbar px-4 md:px-6 flex items-center justify-between sticky top-0 z-[60] relative transition-colors duration-200"
+    class="h-16 glossy-topbar px-4 md:px-6 flex items-center justify-between sticky top-0 z-[60] relative transition-colors duration-200"
 >
     <div class="flex items-center gap-2 md:gap-3 min-w-0">
         <!-- GymPro Banner - Only in Tabs Mode -->
@@ -886,7 +886,7 @@
 
     <div class="topbar-brand flex items-center justify-center gap-2 md:gap-3 min-w-0">
         <div class="logo-badge p-1 rounded-md flex-shrink-0">
-            <img src={app.logo || '/logo.png'} alt="" class="logo-img h-6 w-6 object-contain" />
+            <img src={app.logo || '/logo.png'} alt="" class="logo-img h-12 w-12 object-contain" />
         </div>
         <div class="topbar-brand-copy min-w-0">
             <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
