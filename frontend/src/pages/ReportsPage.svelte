@@ -437,14 +437,6 @@
 
     <header class="print:hidden">
         <div class="flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3 min-w-0">
-                <FileText class="text-indigo-500 flex-shrink-0" size={32} />
-                <div class="min-w-0">
-                    <h1 class="font-bold text-slate-100 text-3xl">Reportes</h1>
-                    <p class="text-slate-400 text-xs mt-0.5 truncate">Visualiza ingresos y vencimientos</p>
-                </div>
-            </div>
-
             <div class="flex items-center gap-2 flex-wrap">
                 {#if viewMode === 'income'}
                     <div class="flex items-center gap-2 bg-emerald-500/10 px-4 py-2 rounded-lg border border-emerald-500/20">

@@ -69,6 +69,11 @@ var specs = func() []syncengine.TableSpec {
 		{"audit_logs", []string{
 			"id", "user_id", "username", "action", "details", "entity_type",
 			"entity_id", "created_at", "updated_at"}, false},
+		// Configuración global de la app (acento, tema, recibo, recordatorios,
+		// identidad, WhatsApp…) en una sola fila JSON. Es global: el dispositivo
+		// que la toque la empuja y el resto la recibe al sincronizar.
+		{"app_settings", []string{
+			"id", "payload", "updated_at"}, true},
 	}
 
 	out := make([]syncengine.TableSpec, 0, len(lista))
@@ -95,7 +100,8 @@ var specs = func() []syncengine.TableSpec {
 //	+ wire) acordado con la caché de internal/biometric, no un parche al motor.
 //
 //	 settings: tabla legada que sólo se sembraba en el DDL; ni esta app ni la de
-//	Tauri la leen ni escriben (los precios viven en pricing_plans).
+//	Tauri la leen ni escriben (los precios viven en pricing_plans). La
+//	configuración global de la app viaja ahora en app_settings.
 var excluidas = []string{"user_fingerprints", "fingerprint_templates", "settings"}
 
 // New construye el registry validando el contrato.

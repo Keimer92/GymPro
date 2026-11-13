@@ -102,11 +102,6 @@
     </div>
 {:else}
     <div class="space-y-8 animate-in fade-in duration-500">
-        <header>
-            <h1 class="text-3xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight">Resumen</h1>
-            <p class="text-slate-500 dark:text-slate-400 text-sm">Bienvenido al panel de control de GymPro.</p>
-        </header>
-
         {#if loadError}
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200" role="status" aria-live="polite">
                 <p>No se pudieron actualizar los datos. Se muestran los últimos datos disponibles.</p>

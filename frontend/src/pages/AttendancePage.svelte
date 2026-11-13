@@ -215,11 +215,6 @@
 
 <div class="space-y-8 animate-in fade-in duration-500">
     <header class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-3xl font-black text-slate-100">Asistencias</h1>
-            <p class="text-slate-400">Sistema en modo de detección automática.</p>
-        </div>
-
         <div class="flex items-center flex-wrap gap-3">
             <!-- Total Count Component -->
             <div class="flex items-center gap-2 bg-blue-500/10 px-4 py-2 rounded-2xl border border-blue-500/20 shadow-lg shadow-blue-500/5">

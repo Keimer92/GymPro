@@ -1366,14 +1366,6 @@
             {#if activeTab === 'history'}
                 <div class="w-full h-full p-6 pt-2 flex flex-col animate-in slide-in-from-right-8 duration-500">
                     <header class="flex flex-col md:flex-row justify-between items-end mb-6 gap-4">
-                        <div>
-                            <h1 class="text-3xl font-black text-slate-100 tracking-tight flex items-center gap-3">
-                                <History class="text-emerald-500" size={32} />
-                                Historial de Ventas
-                            </h1>
-                            <p class="text-slate-500 mt-1">Consulta y gestiona las transacciones realizadas</p>
-                        </div>
-
                         <!-- Date Filters Segmented Control -->
                         <div class="bg-slate-900 p-1 rounded-xl flex gap-1 shadow-lg border border-slate-800 relative">
                             {#each ['today', 'week', 'month', 'custom'] as filter (filter)}

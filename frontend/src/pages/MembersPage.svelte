@@ -497,13 +497,6 @@
 </script>
 
 <div class="space-y-6 space-y-8 animate-in fade-in duration-500">
-    <header class="flex justify-between items-center gap-4">
-        <div>
-            <h1 class="text-3xl font-black text-slate-100 tracking-tight">Gestión de Clientes</h1>
-            <p class="text-slate-400 font-medium">Administra los miembros de tu gimnasio hoy.</p>
-        </div>
-    </header>
-
     <!-- Desktop View: Regular Table -->
     <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800">
         <div class="p-6 border-b border-slate-800">

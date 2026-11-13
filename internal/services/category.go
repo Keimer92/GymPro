@@ -2,6 +2,7 @@ package services
 
 import (
 	"database/sql"
+	"strings"
 
 	"gympro/internal/apperr"
 	"gympro/internal/models"
@@ -135,4 +136,41 @@ func (s *SettingsService) UpdatePlanPrice(payload models.UpdatePlanDto) (*models
 		return nil, apperr.Database(err)
 	}
 	return &p, nil
+}
+
+// AppSettings guarda toda la configuración global de la app (color de acento,
+// tema, recibo, recordatorios de WhatsApp, identidad, etc.) en una sola fila
+// JSON. Viaja con el sync (ver syncschema) para que cualquier dispositivo
+// sincronizado mantenga la misma configuración. El frontend decide qué campos
+// incluir; aquí solo persistimos el blob.
+const appSettingsID = "global"
+
+func (s *SettingsService) GetAppSettings() (string, error) {
+	var payload string
+	err := s.db.QueryRow(
+		"SELECT payload FROM app_settings WHERE id = ?", appSettingsID).Scan(&payload)
+	if err == sql.ErrNoRows {
+		return "{}", nil
+	}
+	if err != nil {
+		return "{}", apperr.Database(err)
+	}
+	if strings.TrimSpace(payload) == "" {
+		return "{}", nil
+	}
+	return payload, nil
+}
+
+func (s *SettingsService) SaveAppSettings(payload string) error {
+	if strings.TrimSpace(payload) == "" {
+		payload = "{}"
+	}
+	_, err := s.db.Exec(
+		`INSERT INTO app_settings (id, payload, updated_at) VALUES (?, ?, datetime('now'))
+		 ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = datetime('now')`,
+		appSettingsID, payload)
+	if err != nil {
+		return apperr.Database(err)
+	}
+	return nil
 }

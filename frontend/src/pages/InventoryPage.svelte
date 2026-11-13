@@ -461,10 +461,6 @@
 <div class="space-y-6 space-y-8 animate-in fade-in duration-500">
     <!-- Header -->
     <header class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
-        <div>
-            <h1 class="text-3xl font-black text-slate-100">Inventario</h1>
-            <p class="text-slate-400">Gestiona tus productos, existencias y precios.</p>
-        </div>
         <div class="flex gap-2">
             <button
                 type="button"

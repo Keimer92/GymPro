@@ -161,4 +161,12 @@ const schemaSQL = `
             FOREIGN KEY (sale_id) REFERENCES sales(id),
             FOREIGN KEY (product_id) REFERENCES products(id)
         );
+
+        CREATE TABLE IF NOT EXISTS app_settings (
+            id TEXT PRIMARY KEY NOT NULL,
+            payload TEXT NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+
+        INSERT OR IGNORE INTO app_settings (id, payload, updated_at) VALUES ('global', '{}', datetime('now'));
 `

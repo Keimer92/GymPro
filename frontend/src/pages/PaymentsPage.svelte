@@ -1708,15 +1708,8 @@
         <div class="mt-12 text-center text-[10px] text-gray-400 uppercase tracking-tighter">*** Fin del Reporte ***</div>
     </div>
 
-    <header class="flex flex-col xl:flex-row gap-4 justify-between items-start xl:items-center">
-        <div>
-            <div>
-                <h1 class="text-3xl font-bold text-slate-100">Gestión de Pagos</h1>
-                <p class="text-slate-400">Administra los pagos de tus clientes.</p>
-            </div>
-        </div>
-
-        <div class="flex flex-row flex-wrap gap-3 items-start xl:items-center w-full xl:w-auto">
+    <header class="flex flex-col xl:flex-row gap-3 xl:justify-between items-start xl:items-center">
+        <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
             <!-- Filtro por Plan -->
             <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
                 <select
@@ -1981,7 +1974,7 @@
                                 <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Peso (lb)</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Vencimiento</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Renovación</th>
-                                <th class="px-4 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider">Acciones</th>
+                                <th class="px-4 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider sticky right-0 z-20 bg-slate-900 border-l border-slate-800">Acciones</th>
                             </tr>
                         </thead>
                         <tbody class="bg-slate-800 divide-y divide-slate-700">
@@ -1991,7 +1984,7 @@
                                 </tr>
                             {:else}
                                 {#each filteredPayments as payment (payment.id)}
-                                    <tr class="hover:bg-slate-700/30 transition-colors">
+                                    <tr class="group hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-200">{payment.full_name}</td>
                                         <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400">{payment.plan_name || '-'}</td>
                                         <td class="px-4 py-3 whitespace-nowrap text-sm font-bold text-emerald-400">C$ {payment.amount.toFixed(2)}</td>
@@ -1999,7 +1992,7 @@
                                         <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400">{payment.weight ? `${payment.weight} lb` : '-'}</td>
                                         <td class="px-4 py-3 whitespace-nowrap text-sm text-indigo-400 font-bold">{formatPaymentDate(payment.expiry_date)}</td>
                                         <td class="px-4 py-3 whitespace-nowrap text-sm text-rose-400 font-bold">{formatRenewalDate(payment.expiry_date)}</td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-300">
+                                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-300 sticky right-0 z-20 bg-slate-800 group-hover:bg-slate-700 border-l border-slate-700">
                                             <div class="flex items-center justify-end gap-2">
                                                 <button
                                                     onclick={() => handleEdit(payment)}
