@@ -131,15 +131,6 @@
 {:else}
     <div class="space-y-8 animate-in fade-in duration-500">
         <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-3">
-                    <Shield class="text-indigo-600 dark:text-indigo-400" size={32} />
-                    Panel de Administración
-                </h1>
-                <p class="text-slate-500 dark:text-slate-400 mt-2">
-                    Centro de control avanzado para la gestión del sistema y seguridad.
-                </p>
-            </div>
             <div class="flex items-center gap-2 px-4 py-2 bg-emerald-100 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-lg text-sm font-medium border border-emerald-200 dark:border-emerald-800">
                 <Activity size={16} />
                 <span>Sistema Operativo: Normal</span>

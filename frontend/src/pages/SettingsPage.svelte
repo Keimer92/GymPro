@@ -462,11 +462,6 @@
 </script>
 
 <div class="space-y-8 animate-in fade-in duration-500">
-    <header>
-        <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">Configuración</h1>
-        <p class="text-slate-500 dark:text-slate-400">Administra los parámetros globales del sistema.</p>
-    </header>
-
         <!-- Main Content Area -->
         <div class="w-full min-h-[500px]">
             {#if activeTab === 'appearance'}
