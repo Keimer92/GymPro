@@ -23,7 +23,7 @@
     import { CloudService } from '../../../bindings/gympro';
     import { app, emptyCloudStatus } from '../../lib/app-store.svelte';
     import { errMessage } from '../../lib/errors';
-    import { performCloudSync, refreshCloudStatus } from '../../lib/cloud-sync';
+    import { performCloudSync, refreshCloudStatus, parseServerTime } from '../../lib/cloud-sync';
 
     interface SyncGroup {
         title: string;
@@ -91,6 +91,15 @@
     // null | undefined; ambos casos significan "cero filas".
     function sum(map: { [_ in string]?: number } | null | undefined): number {
         return Object.values(map ?? {}).reduce<number>((a, b) => a + Number(b ?? 0), 0);
+    }
+
+    // El servidor entrega UTC sin zona; parseServerTime lo normaliza antes de
+    // mostrarlo en la hora local del equipo.
+    function formatLastSync(value?: string | null): string {
+        const date = parseServerTime(value);
+        return date
+            ? date.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+            : 'Pendiente';
     }
 
     function summarise(result: Awaited<ReturnType<typeof performCloudSync>>): string {
@@ -343,9 +352,7 @@
                         <div class="flex justify-between items-center text-xs p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm">
                             <span class="text-slate-500 font-medium">Última sincronización:</span>
                             <span class="text-slate-900 dark:text-slate-100 font-bold tracking-tight">
-                                {status.lastSync
-                                    ? new Date(status.lastSync).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-                                    : 'Pendiente'}
+                                {status.lastSync ? formatLastSync(status.lastSync) : 'Pendiente'}
                             </span>
                         </div>
                         <div class="flex justify-between items-center text-xs p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm">

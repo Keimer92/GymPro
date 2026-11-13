@@ -31,7 +31,7 @@
     import { LOGO_EFFECT_OPTIONS, logoEffectClass } from '../../lib/logoEffect';
     import { onEvent } from '../../lib/events';
     import { errMessage } from '../../lib/errors';
-    import { performCloudSync, refreshCloudStatus } from '../../lib/cloud-sync';
+    import { performCloudSync, refreshCloudStatus, parseServerTime } from '../../lib/cloud-sync';
     import {
         pruneOldGoogleDriveBackups,
         DEFAULT_CLIENT_ID,
@@ -169,16 +169,17 @@
 
     // ---- WhatsApp ----
     async function handleStartWhatsapp() {
+        const toastId = toast.loading('Iniciando WhatsApp...');
         try {
             app.setWhatsappStatus('connecting');
             await WhatsappService.StartWhatsApp(true);
-            toast.info('Iniciando WhatsApp... Escanea el QR cuando aparezca');
+            toast.success('WhatsApp iniciado · Escanea el QR cuando aparezca', { id: toastId });
         } catch (error: unknown) {
             const errorMsg = errMessage(error);
             if (errorMsg.includes('ya se está iniciando') || errorMsg.includes('Motor ya activo')) {
-                toast.info('WhatsApp ya se está iniciando. Espera un momento...');
+                toast.info('WhatsApp ya se está iniciando. Espera un momento...', { id: toastId });
             } else {
-                toast.error(`Error al iniciar: ${errorMsg}`);
+                toast.error(`Error al iniciar: ${errorMsg}`, { id: toastId });
             }
             app.setWhatsappStatus('disconnected');
         }
@@ -203,17 +204,17 @@
     }
 
     async function handleVerifyWhatsapp() {
+        const toastId = toast.loading('Probando conexión con WhatsApp...');
         try {
-            toast.info('Probando conexión con WhatsApp...');
             const isLinked = await WhatsappService.IsWhatsAppLinked();
             if (isLinked) {
-                toast.success('WhatsApp está conectado y funcional');
+                toast.success('WhatsApp está conectado y funcional', { id: toastId });
                 await WhatsappService.StartWhatsApp(null);
             } else {
-                toast.warning('WhatsApp no está vinculado');
+                toast.warning('WhatsApp no está vinculado', { id: toastId });
             }
         } catch (error) {
-            toast.error('Error al probar la conexión');
+            toast.error('Error al probar la conexión', { id: toastId });
         }
     }
 
@@ -601,6 +602,14 @@
     // marca de tiempo del servidor (UTC) que trae cloudStatus.lastSync.
     let lastSyncLocal = $state<string | null>(null);
 
+    // Marca del servidor interpretada como UTC y mostrada en hora local.
+    const lastSyncServerLabel = $derived.by(() => {
+        const date = parseServerTime(app.cloudStatus.lastSync);
+        return date
+            ? date.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+            : null;
+    });
+
     function addSyncLogs(entries: SyncLogEntry[]) {
         syncLogs = [...entries, ...syncLogs].slice(0, 50);
     }
@@ -677,9 +686,10 @@
                 throw new Error('El motor de sync reportó un resultado no exitoso');
             }
             const status = await refreshCloudStatus();
+            const syncedAt = parseServerTime(status.lastSync);
             toast.success(
-                status.lastSync
-                    ? `Sincronizado con Cloudflare · ${new Date(status.lastSync).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+                syncedAt
+                    ? `Sincronizado con Cloudflare · ${syncedAt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
                     : 'Sincronizado con Cloudflare',
                 { id: toastId },
             );
@@ -1718,13 +1728,8 @@
                                     </span>
                                 {:else if lastSyncLocal}
                                     {lastSyncLocal}
-                                {:else if app.cloudStatus.lastSync}
-                                    {new Date(app.cloudStatus.lastSync).toLocaleString('es-ES', {
-                                        day: '2-digit',
-                                        month: 'short',
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                    })}
+                                {:else if lastSyncServerLabel}
+                                    {lastSyncServerLabel}
                                 {:else}
                                     <span class="text-slate-500">Nunca</span>
                                 {/if}
