@@ -25,6 +25,19 @@ the source engine and the rebuilt app bundle. Windows release builds copy
 `resources\node.exe` and that bundle beside `bin\gympro.exe`; the installer
 uses the NSIS package path to include both under `resources\`.
 
+## Cloudflare D1 worker source of truth
+
+The canonical Cloudflare D1 sync Worker is maintained at
+`D:\Mis Proyectos\Core Station\Cloudflare D1`. Make all Worker behavior, the
+`/ws` realtime channel, D1 schema, and sync-protocol changes there first. Do not
+edit the deployed Worker or its bundle from this repository by hand.
+
+After changing the canonical Worker, deploy it from that source directory
+following its own workflow, then validate both the source Worker and the rebuilt
+app (Go sync client + frontend realtime listeners) end to end. Keep Go
+integration and lifecycle changes (sync client, realtime watcher, settings
+sync) in this repository.
+
 ## Activation development bypass
 
 On `/activation`, `Ctrl+Shift+K` opens the development access dialog in both
