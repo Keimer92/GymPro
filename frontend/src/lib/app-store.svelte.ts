@@ -240,9 +240,18 @@ class AppStore {
 
     localDbChangeTrigger = $state(0);
 
+    // Petición explícita de sincronizar (activación, inicio de sesión, vuelta
+    // de la conexión). BackgroundSync la escucha y dispara el sync de inmediato
+    // en vez de esperar al ciclo periódico.
+    syncRequestTrigger = $state(0);
+
     triggerRefresh(localDatabaseChanged = true) {
         this.refreshTrigger = Date.now();
         if (localDatabaseChanged) this.localDbChangeTrigger += 1;
+    }
+
+    requestSync() {
+        this.syncRequestTrigger += 1;
     }
 
     setIsSyncing(isSyncing: boolean) {

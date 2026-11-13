@@ -11,6 +11,20 @@
 - Preserve existing workflows, permissions, data, and integrations when
   changing the interface.
 
+## Do not build the binary
+
+- Never compile or package GymPro on your own: no `go build`, `wails3 build`,
+  `wails3 package`, `task`, NSIS, or any command that produces
+  `bin/gympro.exe`, the installer, or a release artifact.
+- Type-checking, tests, `go vet`, `npm run check`, and `npm run build` (the
+  frontend bundle only) are allowed; they do not produce the application
+  binary.
+- Building is the user's decision. Wait for an explicit request ("compila",
+  "reconstruye el release", "genera el instalador") before producing any
+  binary or overwriting files under `bin/`.
+- When a change is ready, report it and tell the user it needs a rebuild
+  instead of building it yourself.
+
 ## WhatsApp engine source of truth
 
 The canonical WhatsApp engine now lives **inside Compass Go** at

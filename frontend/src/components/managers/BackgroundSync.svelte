@@ -3,6 +3,7 @@
     import { app } from '../../lib/app-store.svelte';
     import { onEvent } from '../../lib/events';
     import { performCloudSyncAuto, refreshCloudStatus } from '../../lib/cloud-sync';
+    import { connectivity } from '../../lib/connectivity.svelte';
 
     let disposed = false;
     let syncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -14,7 +15,10 @@
     // con Windows, así que es normal que el primer sync ocurra antes de que el
     // equipo tenga red/DNS: sin este reintento, el sync no volvía a intentarse
     // hasta que el usuario hiciera un cambio local.
-    const RETRY_INICIAL_MS = 30_000;
+    // Los primeros reintentos son cortos: al abrir por primera vez el equipo
+    // puede tardar unos segundos en tener red, y no queremos que el usuario
+    // espere minutos a que aparezcan sus datos.
+    const RETRY_INICIAL_MS = 5_000;
     const RETRY_MAX_MS = 300_000;
     // Sincronización periódica: aunque el canal WebSocket en tiempo real falle
     // (o no esté desplegado), las máquinas siguen intercambiando cambios cada
@@ -61,6 +65,27 @@
 
     $effect(() => {
         if (app.localDbChangeTrigger > 0) scheduleSync(350);
+    });
+
+    // Activación, inicio de sesión o cualquier acción que pida datos frescos:
+    // sincroniza de inmediato en lugar de esperar al ciclo periódico.
+    $effect(() => {
+        if (app.syncRequestTrigger > 0) {
+            retryDelay = RETRY_INICIAL_MS;
+            scheduleSync(0);
+        }
+    });
+
+    // Si el arranque coincidió con una caída de red, al volver la conexión se
+    // sincroniza sin esperar el reintento programado.
+    let wasOnline = connectivity.online;
+    $effect(() => {
+        const online = connectivity.online;
+        if (!wasOnline && online) {
+            retryDelay = RETRY_INICIAL_MS;
+            scheduleSync(0);
+        }
+        wasOnline = online;
     });
 
     $effect(() => {

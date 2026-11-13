@@ -125,6 +125,7 @@
             if (!response) throw new Error('login falló');
 
             app.login(toSessionUser(response));
+            app.requestSync();
             push('/');
         } catch {
             localStorage.removeItem('gympro_remember_username');
@@ -172,6 +173,9 @@
             }
 
             app.login(toSessionUser(response));
+            // Tras iniciar sesión se piden los datos de la nube ya: si el sync
+            // de arranque falló o llegó tarde, esto lo reintenta al momento.
+            app.requestSync();
 
             if (rememberSession) {
                 localStorage.setItem('gympro_remember_username', username);
