@@ -37,6 +37,12 @@
     import DataManagement from '../components/admin/DataManagement.svelte';
 
     type Tab = 'appearance' | 'memberships' | 'info' | 'branding' | 'receipt' | 'data' | 'biometrics';
+    const SETTINGS_TABS: Tab[] = ['appearance', 'memberships', 'info', 'branding', 'receipt', 'data', 'biometrics'];
+
+    function getSettingsTab(query: string | undefined): Tab | null {
+        const requestedTab = new URLSearchParams(query ?? '').get('tab');
+        return SETTINGS_TABS.find((tab) => tab === requestedTab) ?? null;
+    }
 
     /**
      * Mismo shape que `get_plans`, pero `price` admite '' mientras el input numérico
@@ -51,9 +57,14 @@
     // Case-insensitive admin check
     const isAdmin = $derived(currentUser?.role?.toLowerCase() === 'admin');
 
-    // Staff defaults to receipt tab, Admin defaults to memberships
-    // (valor inicial, como el useState del original: no reacciona a cambios de rol en vivo)
-    let activeTab = $state<Tab>(app.user?.role?.toLowerCase() === 'admin' ? 'memberships' : 'receipt');
+    let activeTab = $state<Tab>(
+        getSettingsTab(router.querystring) ?? (app.user?.role?.toLowerCase() === 'admin' ? 'memberships' : 'appearance'),
+    );
+
+    $effect(() => {
+        const requestedTab = getSettingsTab(router.querystring);
+        if (requestedTab) activeTab = requestedTab;
+    });
     let showPasswordSetup = $state(false);
     let showPasswordForm = $state(false);
 

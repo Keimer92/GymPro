@@ -4,6 +4,7 @@
         Users,
         CreditCard,
         CalendarCheck,
+        ChevronDown,
         ChevronLeft,
         ChevronRight,
         BicepsFlexed,
@@ -11,9 +12,36 @@
         ShoppingCart,
         BarChart3,
         Receipt,
+        Monitor,
+        DollarSign,
+        Palette,
+        Printer,
+        FingerprintPattern as Fingerprint,
+        Database,
+        Info,
+        Settings,
     } from 'lucide-svelte';
+    import { router } from 'svelte-spa-router';
     import { app } from '../../lib/app-store.svelte';
     import SidebarItem from './SidebarItem.svelte';
+
+    const isAdmin = $derived((app.user?.role ?? '').toLowerCase() === 'admin');
+    const isSettingsRoute = $derived(router.location.startsWith('/settings'));
+    let settingsExpanded = $state(false);
+
+    $effect(() => {
+        if (isSettingsRoute) settingsExpanded = true;
+    });
+
+    function toggleSettingsMenu() {
+        if (!app.isSidebarOpen) {
+            app.toggleSidebar();
+            settingsExpanded = true;
+            return;
+        }
+
+        settingsExpanded = !settingsExpanded;
+    }
 </script>
 
 <aside
@@ -105,5 +133,70 @@
                 <Receipt size={20} />
             {/snippet}
         </SidebarItem>
+
+        <button
+            type="button"
+            onclick={toggleSettingsMenu}
+            class="sidebar-item group relative flex items-center w-full min-h-9 rounded-lg px-3 py-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 {isSettingsRoute
+                ? 'sidebar-item-active'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-slate-100'}"
+            aria-label={!app.isSidebarOpen
+                ? 'Expandir navegación y configuración'
+                : settingsExpanded
+                  ? 'Ocultar opciones de configuración'
+                  : 'Mostrar opciones de configuración'}
+            aria-expanded={app.isSidebarOpen && settingsExpanded}
+            title="Configuración"
+        >
+            <span class={`sidebar-item-icon ${app.isSidebarOpen ? 'mr-3' : 'mx-auto'} shrink-0`}>
+                <Settings size={20} />
+            </span>
+            {#if app.isSidebarOpen}
+                <span class="sidebar-item-label flex-1 text-left font-medium text-[13px]">Configuración</span>
+                <ChevronDown size={16} class={`shrink-0 transition-transform duration-150 ${settingsExpanded ? 'rotate-180' : ''}`} />
+            {/if}
+        </button>
+
+        {#if app.isSidebarOpen && settingsExpanded}
+            <div class="ml-3 space-y-0.5 border-l border-slate-300 pl-2 dark:border-slate-700">
+                <SidebarItem to="/settings?tab=appearance" label="Apariencia">
+                    {#snippet icon()}
+                        <Monitor size={16} />
+                    {/snippet}
+                </SidebarItem>
+                {#if isAdmin}
+                    <SidebarItem to="/settings?tab=memberships" label="Membresías">
+                        {#snippet icon()}
+                            <DollarSign size={16} />
+                        {/snippet}
+                    </SidebarItem>
+                    <SidebarItem to="/settings?tab=branding" label="Personalización">
+                        {#snippet icon()}
+                            <Palette size={16} />
+                        {/snippet}
+                    </SidebarItem>
+                    <SidebarItem to="/settings?tab=receipt" label="Recibos">
+                        {#snippet icon()}
+                            <Printer size={16} />
+                        {/snippet}
+                    </SidebarItem>
+                    <SidebarItem to="/settings?tab=biometrics" label="Biometría">
+                        {#snippet icon()}
+                            <Fingerprint size={16} />
+                        {/snippet}
+                    </SidebarItem>
+                    <SidebarItem to="/settings?tab=data" label="Datos">
+                        {#snippet icon()}
+                            <Database size={16} />
+                        {/snippet}
+                    </SidebarItem>
+                    <SidebarItem to="/settings?tab=info" label="Info del Sistema">
+                        {#snippet icon()}
+                            <Info size={16} />
+                        {/snippet}
+                    </SidebarItem>
+                {/if}
+            </div>
+        {/if}
     </nav>
 </aside>
