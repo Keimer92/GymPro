@@ -33,6 +33,18 @@ packages `bin\`, which already includes `bin\resources\`. Keep Go integration
 and lifecycle changes in this repository, and validate both the source engine
 and the rebuilt app bundle.
 
+**Debug mode (`wails3 dev`) reuses the canonical engine directly — no copy.**
+`wails3 dev` builds with `wails3 build DEV=true` and does not go through
+Compass's staging, so `bin\resources\` is empty. To avoid copying the engine
+into GymPro, `internal/whatsapp/engineFile` honors the env var
+`COMPASS_WHATSAPP_ENGINE` (the same one Compass Go uses in
+`internal/tasks/whatsapp_engine.go`): when set, it resolves `node.exe` and
+`whatsapp-engine-bundle/index.js` straight from that directory. Point it at the
+canonical engine, e.g. `D:\Mis Proyectos\Rust\Compass Go\corekit\whatsapp`.
+Prerequisite: the bundle must exist there, so run `node bundle.mjs` in the
+canonical engine at least once (Compass's own build does this). If the bundle is
+missing, debug fails with "No se encontró el bundle del motor".
+
 ## Cloudflare D1 worker source of truth
 
 The canonical Cloudflare D1 sync Worker is maintained at

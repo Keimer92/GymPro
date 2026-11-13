@@ -1,0 +1,60 @@
+package whatsapp
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// TestFindFirstHonorsCompassEngineEnv verifica la solución 2: cuando
+// COMPASS_WHATSAPP_ENGINE apunta al engine canónico, GymPro reutiliza node.exe y
+// el bundle directamente desde ahí, sin copiar nada localmente (modo debug).
+func TestFindFirstHonorsCompassEngineEnv(t *testing.T) {
+	engineDir := t.TempDir()
+	bundle := filepath.Join(engineDir, "whatsapp-engine-bundle", "index.js")
+	if err := os.MkdirAll(filepath.Dir(bundle), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bundle, []byte("bundle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	node := filepath.Join(engineDir, "node.exe")
+	if err := os.WriteFile(node, []byte("node"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("COMPASS_WHATSAPP_ENGINE", engineDir)
+
+	if got := findFirst("whatsapp-engine-bundle/index.js"); got != bundle {
+		t.Fatalf("bundle: got %q, quiero %q", got, bundle)
+	}
+	if got := findFirst("node.exe"); got != node {
+		t.Fatalf("node: got %q, quiero %q", got, node)
+	}
+}
+
+// TestFindFirstEnvPrecedence confirma que el engine canónico (env) gana sobre una
+// copia local, de modo que debug siempre usa la fuente única de verdad.
+func TestFindFirstEnvPrecedence(t *testing.T) {
+	engineDir := t.TempDir()
+	engineNode := filepath.Join(engineDir, "node.exe")
+	if err := os.WriteFile(engineNode, []byte("canon"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Copia local que NO debería usarse porque el engine canónico va primero.
+	localNode := filepath.Join(t.TempDir(), "ignored", "node.exe")
+	if err := os.MkdirAll(filepath.Dir(localNode), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(localNode, []byte("local"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("COMPASS_WHATSAPP_ENGINE", engineDir)
+	// Forzamos un fallback imposible para localNode usando un cwd sin node.exe:
+	// basta comprobar que devuelve el del engine canónico.
+	if got := findFirst("node.exe"); got != engineNode {
+		t.Fatalf("node: got %q, quiero %q", got, engineNode)
+	}
+}

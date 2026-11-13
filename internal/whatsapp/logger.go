@@ -69,9 +69,18 @@ func waCritical(format string, a ...any) {
 
 // engineFile localiza recursos del motor. En producción viven junto al exe y en
 // desarrollo en el árbol del proyecto (cwd = raíz del repo al correr `wails3 dev`).
+//
+// Si COMPASS_WHATSAPP_ENGINE apunta al engine canónico (la misma variable que usa
+// Compass Go en internal/tasks/whatsapp_engine.go), se reutiliza directamente sin
+// copiar nada a GymPro: node.exe y whatsapp-engine-bundle ya viven ahí. Esto cubre
+// el modo debug (`wails3 dev`), que no pasa por el staging de Compass.
 func engineFile(rel string) string {
 	exe := appcfg.ExecutableDir()
-	bases := []string{
+	bases := make([]string, 0, 11)
+	if eng := strings.TrimSpace(os.Getenv("COMPASS_WHATSAPP_ENGINE")); eng != "" {
+		bases = append(bases, eng)
+	}
+	bases = append(bases,
 		exe,
 		filepath.Join(exe, "bin"),
 		filepath.Join(exe, "resources"),
@@ -81,7 +90,7 @@ func engineFile(rel string) string {
 		filepath.Join(exe, "..", "..", "resources"),
 		".",
 		"resources",
-	}
+	)
 	for _, b := range bases {
 		p := filepath.Join(b, rel)
 		if info, err := os.Stat(p); err == nil && !info.IsDir() {
