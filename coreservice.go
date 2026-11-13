@@ -12,6 +12,7 @@ import (
 
 	"gympro/internal/appcfg"
 	"gympro/internal/apperr"
+	"gympro/internal/whatsapp"
 	"time"
 )
 
@@ -178,6 +179,10 @@ func (s *CoreService) DeleteTempFile(path string) error {
 // con Cloudflare). Sirve para diagnosticar desde el frontend flujos que en
 // release no tienen consola (generación de recibos, etc.).
 func (s *CoreService) DebugLog(message string) error {
+	// El log del Escritorio concentra la traza completa del flujo de WhatsApp,
+	// incluidos los fallos que sólo se ven en la interfaz (recibo, envío, QR).
+	whatsapp.DiagFromFrontend(message)
+
 	dir := appcfg.LogsDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

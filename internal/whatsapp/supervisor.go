@@ -245,6 +245,15 @@ func (s *Supervisor) run(generation uint64, runDone chan struct{}) {
 	appData := appcfg.AppDataDir()
 	waLog("app_data_dir: " + appData)
 
+	authDir := filepath.Join(appData, "whatsapp_auth")
+	DiagHeader(
+		"node: "+node,
+		"bundle: "+bundle,
+		"work_dir: "+appData,
+		"auth_dir: "+authDir+" ("+describeAuthDir(authDir)+")",
+		"engine_env: "+strings.TrimSpace(os.Getenv("COMPASS_WHATSAPP_ENGINE")),
+	)
+
 	cmd, stdin, stdout, stderr, err := startEngine(node, bundle, appData)
 	if err != nil {
 		s.failStart(generation, "❌ Error al lanzar el sidecar de Node: "+err.Error())
@@ -448,9 +457,10 @@ func (s *Supervisor) SendDirect(number, message string) (string, error) {
 		return "", errors.New("El motor de WhatsApp no está iniciado")
 	}
 
-	payload, _ := json.Marshal(map[string]any{"type": "send", "number": cleaned, "text": message})
-	waLog("ENVIAR TEXTO -> number=" + cleaned)
-	waLog("Payload: " + string(payload))
+    payload, _ := json.Marshal(map[string]any{"type": "send", "number": cleaned, "text": message})
+    waLog("ENVIAR TEXTO -> number=" + cleaned)
+    waDiag("ENVÍO", fmt.Sprintf("texto a %s (%d caracteres)", cleaned, len(message)))
+    waLog("Payload: " + string(payload))
 
 	s.writeMu.Lock()
 	_, err := stdin.Write(append(payload, '\n'))
@@ -485,8 +495,9 @@ func (s *Supervisor) SendImage(number, imagePath, caption string) error {
 		"imagePath": imagePath,
 		"caption":   caption,
 	})
-	waLog(fmt.Sprintf("ENVIAR IMAGEN -> number=%s imagePath=%s caption=%s", number, imagePath, caption))
-	waLog("Payload: " + string(payload))
+    waLog(fmt.Sprintf("ENVIAR IMAGEN -> number=%s imagePath=%s caption=%s", number, imagePath, caption))
+    waDiag("ENVÍO", fmt.Sprintf("imagen a %s | %s", number, describeFile(imagePath)))
+    waLog("Payload: " + string(payload))
 
 	s.writeMu.Lock()
 	_, err := stdin.Write(append(payload, '\n'))

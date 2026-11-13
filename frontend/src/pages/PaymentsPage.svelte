@@ -896,8 +896,12 @@
     }
 
     async function sendWhatsAppReceiptWithImage(member: Member, payment: any, confirmWithToast = false) {
-        if (!member.phone) return;
+        if (!member.phone) {
+            dbg(`recibo omitido: ${member.full_name} no tiene teléfono`);
+            return;
+        }
         if (!connectivity.online) {
+            dbg(`recibo omitido: sin conexión a internet (${member.full_name})`);
             toast.error('Sin conexión a internet. El recibo no se pudo enviar por WhatsApp.');
             return;
         }
@@ -1021,9 +1025,12 @@
                     });
                     hiddenReceiptData = null;
                 }
+            } else {
+                dbg(`recibo omitido: WhatsApp no conectado (wa=${currentWaStatus}) para ${member.full_name}`);
             }
         } catch (error) {
             console.error('Error sending WhatsApp:', error);
+            dbg(`EXCEPCIÓN general envío recibo: ${errMessage(error)}`);
             toast.error('No se pudo enviar el recibo por WhatsApp');
             app.addWhatsappLog({
                 type: 'payment',

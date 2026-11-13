@@ -15,6 +15,7 @@ import (
 	"gympro/internal/appcfg"
 	"gympro/internal/db"
 	"gympro/internal/services"
+	"gympro/internal/whatsapp"
 )
 
 //go:embed all:frontend/dist
@@ -67,6 +68,8 @@ func webviewDataDir() string {
 
 func main() {
 	setupLogging()
+	// El log de diagnóstico de WhatsApp (Escritorio) indica qué build lo generó.
+	whatsapp.AppVersion = Version
 
 	// Antes de abrir la BD: un .env junto al ejecutable (o en la carpeta de
 	// datos) puede fijar GYMPRO_PROFILE y las credenciales de la nube.

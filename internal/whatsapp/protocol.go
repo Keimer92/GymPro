@@ -1,6 +1,7 @@
 package whatsapp
 
 import (
+	"fmt"
 	"strings"
 
 	"gympro/internal/models"
@@ -77,12 +78,14 @@ func outboundPayload(fields map[string]any) map[string]any {
 func (s *Supervisor) handleMotorLine(line string) {
 	switch {
 	case strings.HasPrefix(line, "QR_DATA_URL:"):
+		waDiag("MOTOR", fmt.Sprintf("QR recibido como imagen (%d caracteres)", len(line)))
 		s.emitStatus(&models.WhatsappStatus{
 			Status:  "qr",
 			QR:      strPtr(strings.TrimSpace(strings.ReplaceAll(line, "QR_DATA_URL:", ""))),
 			Message: strPtr("✓ ¡Listo! Escanea el código QR"),
 		})
 	case strings.HasPrefix(line, "QR:"):
+		waDiag("MOTOR", fmt.Sprintf("QR recibido como texto (%d caracteres)", len(line)))
 		s.emitStatus(&models.WhatsappStatus{
 			Status:  "qr",
 			QR:      strPtr(strings.TrimSpace(strings.ReplaceAll(line, "QR:", ""))),
@@ -90,6 +93,7 @@ func (s *Supervisor) handleMotorLine(line string) {
 		})
 	case strings.HasPrefix(line, "QR_ERROR:"):
 		errMsg := strings.TrimSpace(strings.ReplaceAll(line, "QR_ERROR:", ""))
+		waDiag("MOTOR", "QR_ERROR: "+errMsg)
 		s.emitStatus(&models.WhatsappStatus{
 			Status:  "disconnected",
 			Message: strPtr("❌ Error generando QR: " + errMsg),
