@@ -30,6 +30,7 @@
         Settings,
         Fingerprint,
         MessageSquare,
+        Filter,
     } from 'lucide-svelte';
     import html2canvas from 'html2canvas';
     import { toast } from 'svelte-sonner';
@@ -90,7 +91,7 @@
     const appPrintStyleOpen = '<sty' + 'le data-app-print>';
     const styleClose = '</sty' + 'le>';
 
-    type PeriodMode = 'all' | 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'custom';
+    type PeriodMode = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'custom';
 
     // --- Estado de la página ---
     let paginatedData = $state<PaginatedPayments | null>(null);
@@ -105,7 +106,7 @@
     let renewalMemberName = $state('');
     let editingPaymentId = $state<string | null>(null);
     let printPayment = $state<PaymentWithMember | null>(null);
-    let filterPeriod = $state<PeriodMode>('all');
+    let filterPeriod = $state<PeriodMode>('daily');
     let selectedPlanFilter = $state<string>(localStorage.getItem('payments_selected_plan_filter') || '');
     let dateRange = $state({
         start: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
@@ -400,8 +401,6 @@
     // Client-side period filter only (search is server-side)
     const filteredPayments = $derived.by(() => {
         return payments.filter((payment) => {
-            if (filterPeriod === 'all') return true;
-
             const paymentDate = parseISO(payment.payment_date);
             const now = new Date();
 
@@ -445,6 +444,39 @@
     }
 
     const totalAmount = $derived(filteredPayments.reduce((sum, payment) => sum + payment.amount, 0));
+
+    // Periodo como popover (mismos elementos que ReportsPage).
+    const periodOptions: { value: PeriodMode; label: string }[] = [
+        { value: 'daily', label: 'Diario' },
+        { value: 'weekly', label: 'Semanal' },
+        { value: 'biweekly', label: 'Quincenal' },
+        { value: 'monthly', label: 'Mensual' },
+        { value: 'custom', label: 'Rango de fechas' },
+    ];
+
+    const periodLabel = $derived.by(() => {
+        switch (filterPeriod) {
+            case 'daily':
+                return 'Hoy';
+            case 'weekly':
+                return 'Semanal';
+            case 'biweekly':
+                return 'Quincenal';
+            case 'monthly':
+                return `${monthNames[selectedMonthYear.month]} ${selectedMonthYear.year}`;
+            default: {
+                const s = dateRange.start ? format(parseISO(dateRange.start), 'd MMM', { locale: es }) : '…';
+                const e = dateRange.end ? format(parseISO(dateRange.end), 'd MMM', { locale: es }) : '…';
+                return `${s} - ${e}`;
+            }
+        }
+    });
+
+    function selectPeriod(value: PeriodMode) {
+        filterPeriod = value;
+        // Deja el popover abierto cuando el periodo necesita elegir fechas.
+        showFiltersPopover = value === 'monthly' || value === 'custom';
+    }
 
     // Years available in the month filter (current year + years present in payments, desc)
     const availableYears = $derived.by(() => {
@@ -1793,15 +1825,46 @@
         <div class="mt-12 text-center text-[10px] text-gray-400 uppercase tracking-tighter">*** Fin del Reporte ***</div>
     </div>
 
-    <header class="flex flex-col xl:flex-row gap-3 xl:justify-between items-start xl:items-center shrink-0">
-        <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
+    <!-- Filtros + resumen en una sola fila (WXGA) -->
+    <div class="bg-slate-800/50 p-3 rounded-2xl border border-slate-700 flex flex-wrap items-center gap-2 print:hidden shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Periodo como popover -->
+            <div class="relative shrink-0">
+                <button type="button" onclick={() => (showFiltersPopover = !showFiltersPopover)} class="flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 hover:bg-slate-800 transition-colors" title="Periodo del reporte">
+                    <Filter size={15} class="text-slate-400" />
+                    <span class="whitespace-nowrap">{periodLabel}</span>
+                    <ChevronDown size={14} class="text-slate-400 transition-transform {showFiltersPopover ? 'rotate-180' : ''}" />
+                </button>
+                {#if showFiltersPopover}
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
+                    <div class="fixed inset-0 z-40" onclick={() => (showFiltersPopover = false)}></div>
+                    <div class="absolute top-full left-0 mt-2 z-50 w-60 bg-slate-800 border border-slate-700 rounded-xl shadow-xl shadow-black/50 p-1.5 animate-in fade-in zoom-in-95 duration-150 origin-top-left">
+                        {#each periodOptions as option (option.value)}
+                            <button type="button" onclick={() => selectPeriod(option.value)} class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left transition-colors {filterPeriod === option.value ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-slate-100'}">
+                                <span>{option.label}</span>
+                                {#if filterPeriod === option.value}<span class="text-[10px] font-bold uppercase tracking-wider opacity-80">Activo</span>{/if}
+                            </button>
+                        {/each}
+                        {#if filterPeriod === 'monthly'}
+                            <div class="mt-1.5 pt-2 border-t border-slate-700 grid grid-cols-2 gap-1.5 px-1 pb-0.5">
+                                <select value={selectedMonthYear.year} onchange={(e) => (selectedMonthYear = { ...selectedMonthYear, year: parseInt((e.currentTarget as HTMLSelectElement).value) })} class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" aria-label="Año">{#each availableYears as year (year)}<option value={year}>{year}</option>{/each}</select>
+                                <select value={selectedMonthYear.month} onchange={(e) => (selectedMonthYear = { ...selectedMonthYear, month: parseInt((e.currentTarget as HTMLSelectElement).value) })} class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" aria-label="Mes">{#each monthNames as name, i (i)}<option value={i}>{name}</option>{/each}</select>
+                            </div>
+                        {/if}
+                        {#if filterPeriod === 'custom'}
+                            <div class="mt-1.5 pt-2 border-t border-slate-700 px-1 pb-0.5 grid grid-cols-2 gap-1.5">
+                                <label class="block"><span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Desde</span><input type="date" value={dateRange.start} oninput={(e) => (dateRange = { ...dateRange, start: (e.currentTarget as HTMLInputElement).value })} class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" /></label>
+                                <label class="block"><span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Hasta</span><input type="date" value={dateRange.end} oninput={(e) => (dateRange = { ...dateRange, end: (e.currentTarget as HTMLInputElement).value })} class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" /></label>
+                            </div>
+                        {/if}
+                    </div>
+                {/if}
+            </div>
+
             <!-- Filtro por Plan -->
-            <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
-                <select
-                    value={selectedPlanFilter}
-                    onchange={(e) => handlePlanFilterChange((e.currentTarget as HTMLSelectElement).value)}
-                    class="bg-transparent text-slate-200 text-xs font-bold px-3 py-2 outline-none cursor-pointer min-w-[150px]"
-                >
+            <div class="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700 shrink-0">
+                <select value={selectedPlanFilter} onchange={(e) => handlePlanFilterChange((e.currentTarget as HTMLSelectElement).value)} class="bg-transparent text-slate-200 text-xs font-bold px-2.5 py-2 outline-none cursor-pointer min-w-[130px]">
                     <option value="" class="bg-slate-800 text-slate-400 italic">Todos los planes</option>
                     <option value="Diario" class="bg-slate-800">Diario</option>
                     <option value="Semanal" class="bg-slate-800">Semanal</option>
@@ -1810,128 +1873,31 @@
                 </select>
             </div>
 
-            <div class="relative w-full xl:w-auto">
-                <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 overflow-x-auto max-w-full scrollbar-hide">
-                    <button
-                        onclick={() => {
-                            filterPeriod = 'all';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap {filterPeriod === 'all'
-                            ? 'bg-indigo-600 text-white shadow-lg'
-                            : 'text-slate-400 hover:text-slate-200'}">TODOS</button
-                    >
-                    <button
-                        onclick={() => {
-                            filterPeriod = 'daily';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap {filterPeriod === 'daily'
-                            ? 'bg-indigo-600 text-white shadow-lg'
-                            : 'text-slate-400 hover:text-slate-200'}">HOY</button
-                    >
-                    <button
-                        onclick={() => {
-                            filterPeriod = 'weekly';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap {filterPeriod === 'weekly'
-                            ? 'bg-indigo-600 text-white shadow-lg'
-                            : 'text-slate-400 hover:text-slate-200'}">SEMANAL</button
-                    >
-                    <button
-                        onclick={() => {
-                            filterPeriod = 'biweekly';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap {filterPeriod === 'biweekly'
-                            ? 'bg-indigo-600 text-white shadow-lg'
-                            : 'text-slate-400 hover:text-slate-200'}">QUINCENAL</button
-                    >
-                    <button
-                        onclick={() => {
-                            if (filterPeriod === 'monthly') {
-                                showFiltersPopover = !showFiltersPopover;
-                            } else {
-                                filterPeriod = 'monthly';
-                                showFiltersPopover = true;
-                            }
-                        }}
-                        class="px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap {filterPeriod === 'monthly'
-                            ? 'bg-indigo-600 text-white shadow-lg'
-                            : 'text-slate-400 hover:text-slate-200'}">MENSUAL</button
-                    >
-                    <button
-                        onclick={() => {
-                            if (filterPeriod === 'custom') {
-                                showFiltersPopover = !showFiltersPopover;
-                            } else {
-                                filterPeriod = 'custom';
-                                showFiltersPopover = true;
-                            }
-                        }}
-                        class="px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap {filterPeriod === 'custom'
-                            ? 'bg-indigo-600 text-white shadow-lg'
-                            : 'text-slate-400 hover:text-slate-200'}">RANGO</button
-                    >
-                </div>
+            <!-- Banner de pagos -->
+            <span class="px-2.5 py-1.5 rounded-lg text-xs font-bold border shrink-0 {!paginatedData ? 'bg-slate-500/10 text-slate-400 border-slate-500/20' : paginatedData.total <= 10 ? 'bg-green-500/10 text-green-400 border-green-500/20' : paginatedData.total <= 30 ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}">
+                {paginatedData?.total || 0} {paginatedData?.total === 1 ? 'pago' : 'pagos'}
+            </span>
 
-                {#if showFiltersPopover && (filterPeriod === 'monthly' || filterPeriod === 'custom')}
-                    <div class="absolute top-full right-0 mt-3 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
-                        <div class="bg-slate-800 border border-slate-700 p-3 rounded-xl shadow-xl shadow-black/50 flex items-center gap-3 min-w-max relative">
-                            <div class="absolute -top-1.5 right-8 w-3 h-3 bg-slate-800 border-t border-l border-slate-700 transform rotate-45"></div>
-                            {#if filterPeriod === 'monthly'}
-                                <div class="flex items-center gap-2">
-                                    <select
-                                        value={selectedMonthYear.year}
-                                        onchange={(e) => (selectedMonthYear = { ...selectedMonthYear, year: parseInt((e.currentTarget as HTMLSelectElement).value) })}
-                                        class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-md block p-1.5 outline-none"
-                                    >
-                                        {#each availableYears as year (year)}
-                                            <option value={year}>{year}</option>
-                                        {/each}
-                                    </select>
-                                    <select
-                                        value={selectedMonthYear.month}
-                                        onchange={(e) => (selectedMonthYear = { ...selectedMonthYear, month: parseInt((e.currentTarget as HTMLSelectElement).value) })}
-                                        class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-md block p-1.5 outline-none"
-                                    >
-                                        {#each monthNames as name, i (i)}
-                                            <option value={i}>{name}</option>
-                                        {/each}
-                                    </select>
-                                </div>
-                            {/if}
-                            {#if filterPeriod === 'custom'}
-                                <div class="flex items-center gap-2">
-                                    <input
-                                        type="date"
-                                        value={dateRange.start}
-                                        oninput={(e) => (dateRange = { ...dateRange, start: (e.currentTarget as HTMLInputElement).value })}
-                                        class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-md block p-1.5 outline-none"
-                                    />
-                                    <span class="text-slate-400">-</span>
-                                    <input
-                                        type="date"
-                                        value={dateRange.end}
-                                        oninput={(e) => (dateRange = { ...dateRange, end: (e.currentTarget as HTMLInputElement).value })}
-                                        class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-md block p-1.5 outline-none"
-                                    />
-                                </div>
-                            {/if}
-                            <div class="h-6 w-px bg-slate-700 mx-1"></div>
-                            <button
-                                onclick={() => (showFiltersPopover = false)}
-                                class="p-1.5 hover:bg-slate-700 rounded-full text-slate-400 hover:text-slate-200 transition-colors"
-                                aria-label="Cerrar filtros"
-                            >
-                                <X size={14} />
-                            </button>
-                        </div>
-                    </div>
-                {/if}
+            <!-- Total -->
+            <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20 shrink-0">
+                <DollarSign size={16} class="text-emerald-400" />
+                <span class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider">Total</span>
+                <span class="text-sm font-bold text-emerald-400 leading-none">C$ {totalAmount.toFixed(2)}</span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
+            <!-- Buscador -->
+            <div class="relative flex-1 min-w-[220px] lg:w-64 lg:flex-none">
+                <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+                <input type="text" placeholder="Buscar pagos por cliente..." class="pl-10 pr-20 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full transition-all" value={searchTerm} oninput={(e) => (searchTerm = (e.currentTarget as HTMLInputElement).value)} onfocus={() => (isSearchFocused = true)} onblur={() => setTimeout(() => (isSearchFocused = false), 300)} />
+                <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : isSearchFocused && app.sensorState === 'connected' ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse' : 'opacity-0'}">{isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}</span>
+                    <Fingerprint size={16} class="transition-all duration-300 {isProcessingFingerprint ? 'text-emerald-400 animate-pulse scale-110' : isSearchFocused && app.sensorState === 'connected' ? 'text-indigo-400 animate-pulse scale-105' : 'text-slate-500 opacity-60'}" />
+                </div>
             </div>
 
+            <PdfPrintActions onExportPdf={handleExportPDF} targetId="pdf-report-container" class="shrink-0" />
             <button
                 onclick={() => app.setWhatsappEnabled(!app.whatsappEnabled)}
                 oncontextmenu={(e) => {
@@ -1986,66 +1952,12 @@
                 <span class="font-semibold relative z-10">Registrar Pago</span>
             </button>
         </div>
-    </header>
+    </div>
+
 
     <!-- Payments Table Section -->
     <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800 flex flex-col flex-1 min-h-0">
-        <div class="p-6 border-b border-slate-800 pb-20 sm:pb-6 flex flex-col flex-1 min-h-0">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4 shrink-0">
-                <div class="flex items-center gap-3 w-full sm:w-auto overflow-x-auto scrollbar-hide">
-                    <h2 class="text-xl font-bold text-white whitespace-nowrap">Historial</h2>
-                    <PdfPrintActions onExportPdf={handleExportPDF} targetId="pdf-report-container" />
-                    <span
-                        class="px-2.5 py-1 rounded-lg text-xs font-bold border {!paginatedData
-                            ? 'bg-slate-500/10 text-slate-400 border-slate-500/20'
-                            : paginatedData.total <= 10
-                              ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                              : paginatedData.total <= 30
-                                ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                                : 'bg-red-500/10 text-red-400 border-red-500/20'}"
-                    >
-                        {paginatedData?.total || 0} {paginatedData?.total === 1 ? 'pago' : 'pagos'}
-                    </span>
-                </div>
-
-                <div class="relative flex-1 w-full max-w-md">
-                    <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                    <input
-                        type="text"
-                        placeholder="Buscar pagos por cliente..."
-                        class="pl-10 pr-24 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full transition-all"
-                        value={searchTerm}
-                        oninput={(e) => (searchTerm = (e.currentTarget as HTMLInputElement).value)}
-                        onfocus={() => (isSearchFocused = true)}
-                        onblur={() => setTimeout(() => (isSearchFocused = false), 300)}
-                    />
-                    <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                        <span
-                            class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                : isSearchFocused && app.sensorState === 'connected'
-                                  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'
-                                  : 'opacity-0'}"
-                        >
-                            {isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}
-                        </span>
-                        <Fingerprint
-                            size={18}
-                            class="transition-all duration-300 {isProcessingFingerprint
-                                ? 'text-emerald-400 animate-pulse scale-110'
-                                : isSearchFocused && app.sensorState === 'connected'
-                                  ? 'text-indigo-400 animate-pulse scale-105'
-                                  : 'text-slate-500 opacity-60'}"
-                        />
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20 ml-auto sm:ml-0">
-                    <DollarSign size={16} class="text-emerald-400" />
-                    <span class="text-xs text-emerald-200 font-medium">Total:</span>
-                    <span class="text-sm font-bold text-emerald-400">C$ {totalAmount.toFixed(2)}</span>
-                </div>
-            </div>
+        <div class="p-6 border-b border-slate-800 flex flex-col flex-1 min-h-0">
 
             <div class="flex-1 min-h-0 overflow-auto">
                 <table class="min-w-full border-separate border-spacing-0">
