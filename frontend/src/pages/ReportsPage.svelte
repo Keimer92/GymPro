@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { format, isBefore, parseISO, isWithinInterval, startOfDay, endOfDay, subDays, isValid } from 'date-fns';
+    import { format, isBefore, parseISO, isWithinInterval, startOfDay, endOfDay, subDays, addDays, isValid } from 'date-fns';
     import { es } from 'date-fns/locale';
     import { FileText, Filter, DollarSign, UserX, AlertCircle, ChevronDown } from 'lucide-svelte';
     import { toast } from 'svelte-sonner';
@@ -11,7 +11,7 @@
     import Pagination from '../components/ui/Pagination.svelte';
     import PdfPrintActions from '../components/ui/PdfPrintActions.svelte';
 
-    type ReportType = 'all' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
+    type ReportType = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'range';
     type ViewMode = 'income' | 'expirations';
 
     let payments = $state<PaymentWithMember[]>([]);
@@ -25,9 +25,11 @@
 
     let selectedYear = $state(currentYear);
     let selectedMonth = $state(currentMonth); // 0-11
-    let reportType = $state<ReportType>('all');
+    let reportType = $state<ReportType>('daily');
     let viewMode = $state<ViewMode>('income');
     let selectedDate = $state(format(new Date(), 'yyyy-MM-dd'));
+    let rangeStart = $state(format(new Date(), 'yyyy-MM-dd'));
+    let rangeEnd = $state(format(new Date(), 'yyyy-MM-dd'));
     let selectedMember = $state<string>('all');
     let selectedUser = $state<string>('all');
     let memberSearchTerm = $state('');
@@ -38,18 +40,16 @@
     const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
     const periodOptions: { value: ReportType; label: string }[] = [
-        { value: 'all', label: 'Todos' },
         { value: 'daily', label: 'Diario' },
         { value: 'weekly', label: 'Semanal' },
         { value: 'biweekly', label: 'Quincenal' },
         { value: 'monthly', label: 'Mensual' },
+        { value: 'range', label: 'Rango de fechas' },
     ];
 
     // Etiqueta corta del periodo activo para el botón del popover.
     const periodLabel = $derived.by(() => {
         switch (reportType) {
-            case 'all':
-                return 'Todos';
             case 'daily': {
                 const date = parseISO(selectedDate);
                 return isValid(date) ? format(date, 'd MMM', { locale: es }) : 'Diario';
@@ -58,6 +58,11 @@
                 return 'Semanal';
             case 'biweekly':
                 return 'Quincenal';
+            case 'range': {
+                const s = rangeStart ? format(parseISO(rangeStart), 'd MMM', { locale: es }) : '…';
+                const e = rangeEnd ? format(parseISO(rangeEnd), 'd MMM', { locale: es }) : '…';
+                return `${s} - ${e}`;
+            }
             default:
                 return `${months[selectedMonth]} ${selectedYear}`;
         }
@@ -65,9 +70,17 @@
 
     function selectPeriod(value: ReportType) {
         reportType = value;
-        if (value === 'daily') selectedDate = format(new Date(), 'yyyy-MM-dd');
-        // Mensual deja el popover abierto para elegir año y mes.
-        showFiltersPopover = value === 'monthly';
+        if (value === 'daily' && !selectedDate) selectedDate = format(new Date(), 'yyyy-MM-dd');
+        // Deja el popover abierto cuando el periodo necesita elegir fechas.
+        showFiltersPopover = value === 'daily' || value === 'monthly' || value === 'range';
+    }
+
+    // ¿La fecha cae dentro del rango [inicio, fin] (inclusive)?
+    function inRange(date: Date, start: string, end: string): boolean {
+        const t = date.getTime();
+        const s = start ? startOfDay(parseISO(start)).getTime() : -Infinity;
+        const e = end ? endOfDay(parseISO(end)).getTime() : Infinity;
+        return t >= s && t <= e;
     }
 
     function formatDateNI(dateStr: string | Date) {
@@ -174,9 +187,7 @@
 
                 const dateStr = format(date, 'yyyy-MM-dd');
 
-                if (reportType === 'all') {
-                    return true;
-                } else if (reportType === 'daily') {
+                if (reportType === 'daily') {
                     if (!selectedDate) return true;
                     return dateStr === selectedDate;
                 } else if (reportType === 'monthly') {
@@ -191,6 +202,8 @@
                     const end = endOfDay(now);
                     const start = startOfDay(subDays(now, 14));
                     return isWithinInterval(date, { start, end });
+                } else if (reportType === 'range') {
+                    return inRange(date, rangeStart, rangeEnd);
                 }
                 return true;
             }).sort((a, b) => {
@@ -227,23 +240,23 @@
                     if (!payment.expiry_date) return false;
                     const expiryDate = parseISO(payment.expiry_date);
 
-                    if (reportType === 'all') {
-                        return true;
-                    } else if (reportType === 'daily') {
+                    if (reportType === 'daily') {
                         if (!selectedDate) return true;
                         return format(expiryDate, 'yyyy-MM-dd') === selectedDate;
                     } else if (reportType === 'monthly') {
                         return expiryDate.getFullYear() === selectedYear && expiryDate.getMonth() === selectedMonth;
                     } else if (reportType === 'weekly') {
                         const now = new Date();
-                        const end = endOfDay(now);
-                        const start = startOfDay(subDays(now, 6)); // 7 days including today
+                        const start = startOfDay(now);
+                        const end = endOfDay(addDays(now, 6)); // próximos 7 días
                         return isWithinInterval(expiryDate, { start, end });
                     } else if (reportType === 'biweekly') {
                         const now = new Date();
-                        const end = endOfDay(now);
-                        const start = startOfDay(subDays(now, 14)); // 15 days including today
+                        const start = startOfDay(now);
+                        const end = endOfDay(addDays(now, 14)); // próximos 15 días
                         return isWithinInterval(expiryDate, { start, end });
+                    } else if (reportType === 'range') {
+                        return inRange(expiryDate, rangeStart, rangeEnd);
                     }
                     return true;
                 })
@@ -258,9 +271,7 @@
         if (viewMode === 'income') base = 'Reporte de Membresías';
         else if (viewMode === 'expirations') base = 'Reporte de Vencimientos';
 
-        if (reportType === 'all') {
-            return `${base} - Todos`;
-        } else if (reportType === 'daily') {
+        if (reportType === 'daily') {
             if (!selectedDate) return `${base} - Fecha no seleccionada`;
             const date = parseISO(selectedDate);
             if (!isValid(date)) return `${base} - Fecha inválida`;
@@ -271,6 +282,10 @@
         } else if (reportType === 'biweekly') {
             const date = new Date();
             return `${base} - Quincena de ${formatDateNI(subDays(date, 14))} al ${formatDateNI(date)}`;
+        } else if (reportType === 'range') {
+            const s = rangeStart ? formatDateNI(rangeStart) : '…';
+            const e = rangeEnd ? formatDateNI(rangeEnd) : '…';
+            return `${base} - Del ${s} al ${e}`;
         } else {
             return `${base} - ${months[selectedMonth]} ${selectedYear}`;
         }
@@ -560,6 +575,43 @@
                                         <option value={i}>{m}</option>
                                     {/each}
                                 </select>
+                            </div>
+                        {/if}
+
+                        {#if reportType === 'daily'}
+                            <div class="mt-1.5 pt-2 border-t border-slate-700 px-1 pb-0.5">
+                                <label class="block">
+                                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Día</span>
+                                    <input
+                                        type="date"
+                                        value={selectedDate}
+                                        onchange={(e) => (selectedDate = e.currentTarget.value)}
+                                        class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
+                                    />
+                                </label>
+                            </div>
+                        {/if}
+
+                        {#if reportType === 'range'}
+                            <div class="mt-1.5 pt-2 border-t border-slate-700 px-1 pb-0.5 grid grid-cols-2 gap-1.5">
+                                <label class="block">
+                                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Desde</span>
+                                    <input
+                                        type="date"
+                                        value={rangeStart}
+                                        onchange={(e) => (rangeStart = e.currentTarget.value)}
+                                        class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
+                                    />
+                                </label>
+                                <label class="block">
+                                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Hasta</span>
+                                    <input
+                                        type="date"
+                                        value={rangeEnd}
+                                        onchange={(e) => (rangeEnd = e.currentTarget.value)}
+                                        class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
+                                    />
+                                </label>
                             </div>
                         {/if}
                     </div>
