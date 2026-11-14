@@ -69,6 +69,8 @@
     let expandedLogId = $state<string | null>(null);
     let editingName = $state(false);
     let tempName = $state('');
+    // Confirmación en dos pasos del "Volver a vincular" del estado conectado.
+    let confirmRelink = $state(false);
 
     const isAdmin = $derived(app.user?.role?.toLowerCase() === 'admin');
     const unreadCount = $derived(app.notifications.filter((n) => !n.read).length);
@@ -1128,6 +1130,7 @@
                     showAccentMenu = false;
                     showGdMenu = false;
                     showLogoEffectMenu = false;
+                    confirmRelink = false;
                 }}
                 title={app.whatsappSessionError
                     ? 'WhatsApp: sesión corrupta, reescanear el QR'
@@ -1421,6 +1424,45 @@
                                         Cerrar Sesión
                                     </button>
                                 </div>
+
+                                <!-- Volver a vincular: siempre disponible, con confirmación
+                                     porque borra la sesión y obliga a escanear un QR nuevo. -->
+                                {#if confirmRelink}
+                                    <div class="rounded-xl border border-slate-700 bg-slate-800/40 p-3 space-y-2">
+                                        <p class="text-[11px] text-slate-300">
+                                            Se borrará la sesión guardada y tendrás que escanear un QR nuevo para
+                                            volver a vincular este equipo.
+                                        </p>
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <button
+                                                type="button"
+                                                onclick={() => (confirmRelink = false)}
+                                                class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold transition-colors"
+                                            >
+                                                Cancelar
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onclick={() => {
+                                                    confirmRelink = false;
+                                                    handleRelinkWhatsapp();
+                                                }}
+                                                class="py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors"
+                                            >
+                                                Sí, revincular
+                                            </button>
+                                        </div>
+                                    </div>
+                                {:else}
+                                    <button
+                                        type="button"
+                                        onclick={() => (confirmRelink = true)}
+                                        class="w-full py-2 text-slate-500 hover:text-slate-300 text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5"
+                                    >
+                                        <RefreshCcw size={11} />
+                                        Volver a vincular
+                                    </button>
+                                {/if}
                             </div>
                         {/if}
 
