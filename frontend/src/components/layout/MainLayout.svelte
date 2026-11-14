@@ -82,14 +82,30 @@
 
         let disposed = false;
         let off: (() => void) | undefined;
+        let offStatus: (() => void) | undefined;
 
         const setupScanning = async () => {
             try {
+                // Escucha antes de arrancar para no perder el primer estado.
+                offStatus = onEvent<{ state: string; message: string; readers: number }>(
+                    'fingerprint-sensor-status',
+                    (status) => {
+                        if (disposed || !status) return;
+                        app.setSensorStatus(status.state, status.message, status.readers);
+                    },
+                );
+
                 // Solo inicia si no está activo (estado en Go)
                 await BiometricService.StartBackgroundScan();
                 console.log('Servicio de escaneo en segundo plano iniciado');
 
                 if (disposed) return;
+
+                // Estado inicial: el evento pudo emitirse antes de este montaje.
+                const current = await BiometricService.GetSensorStatus();
+                if (!disposed && current) {
+                    app.setSensorStatus(current.state, current.message, current.readers);
+                }
 
                 off = onEvent<string>('fingerprint-scanned', (template) => {
                     if (disposed) return;
@@ -98,6 +114,7 @@
                 });
             } catch (error) {
                 console.error('Error al iniciar el servicio de escaneo:', error);
+                if (!disposed) app.setSensorStatus('unavailable', errMessage(error));
             }
         };
 
@@ -108,6 +125,7 @@
             window.removeEventListener('keydown', handleGlobalKeyDown, true);
             // NO se detiene el escaneo: debe sobrevivir a los cambios de ruta
             off?.();
+            offStatus?.();
             if (modalTimeout) {
                 clearTimeout(modalTimeout);
                 modalTimeout = null;

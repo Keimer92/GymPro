@@ -1,6 +1,7 @@
 package biometric
 
 import (
+	"fmt"
 	"time"
 
 	"gympro/internal/apperr"
@@ -39,6 +40,7 @@ func (m *Manager) StartBackgroundScan() error {
 
 	m.shouldStop.Store(false)
 	m.isListening.Store(true)
+	m.setSensor(SensorStarting, "Iniciando sensor de huellas...", 0)
 
 	go func() {
 		// El guard equivale al CleanupGuard de Rust: la bandera se apaga
@@ -48,17 +50,39 @@ func (m *Manager) StartBackgroundScan() error {
 		for !m.shouldStop.Load() {
 			sdk, err := digitalpersona.New()
 			if err != nil {
+				// Sin DLL no hay nada que reintentar: el sensor no está disponible.
+				m.setSensor(SensorUnavailable, err.Error(), 0)
 				println("Error initializing driver for background scan: " + err.Error())
 				return
 			}
+
+			// Sonda de lectores antes de abrir: si no hay ninguno conectado, el
+			// estado real es "desconectado" y no "activo".
+			readers, probeErr := sdk.ReaderCount()
+			if probeErr != nil {
+				m.setSensor(SensorUnavailable, probeErr.Error(), 0)
+				time.Sleep(scanRetryDelay)
+				continue
+			}
+			if readers == 0 {
+				m.setSensor(SensorDisconnected, "No se detectó ningún lector de huellas conectado.", 0)
+				time.Sleep(scanRetryDelay)
+				continue
+			}
+
+			m.setSensor(SensorConnected, fmt.Sprintf("%d lector(es) de huellas detectado(s).", readers), int(readers))
+
 			emit := m.emitter()
-			_ = sdk.StartListening(&m.shouldStop, func(template string) {
+			listenErr := sdk.StartListening(&m.shouldStop, func(template string) {
 				if emit != nil {
 					emit("fingerprint-scanned", template)
 				}
 			})
 			if m.shouldStop.Load() {
 				break
+			}
+			if listenErr != nil {
+				m.setSensor(SensorDisconnected, listenErr.Error(), 0)
 			}
 			time.Sleep(scanRetryDelay)
 		}

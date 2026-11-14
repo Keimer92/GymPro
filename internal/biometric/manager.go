@@ -21,6 +21,23 @@ type cachedFingerprint struct {
 	fmd      []byte
 }
 
+// SensorState es el estado real del lector, derivado del escaneo de fondo.
+type SensorState string
+
+const (
+	SensorStarting     SensorState = "starting"
+	SensorConnected    SensorState = "connected"
+	SensorDisconnected SensorState = "disconnected"
+	SensorUnavailable  SensorState = "unavailable"
+)
+
+// SensorStatus viaja al frontend (mapa JSON) y alimenta el indicador de sensor.
+type SensorStatus struct {
+	State   string `json:"state"`
+	Message string `json:"message"`
+	Readers int    `json:"readers"`
+}
+
 // Manager es único por proceso (Shared): el estado de escucha y la caché
 // deben ser los mismos para attendance y para BiometricService.
 type Manager struct {
@@ -28,6 +45,8 @@ type Manager struct {
 
 	mu   sync.Mutex
 	emit Emit
+
+	sensor SensorStatus
 
 	cache       []cachedFingerprint
 	cacheLoaded bool
@@ -49,7 +68,31 @@ func Shared(db *sql.DB) *Manager {
 }
 
 func New(db *sql.DB) *Manager {
-	return &Manager{db: db}
+	return &Manager{
+		db:     db,
+		sensor: SensorStatus{State: string(SensorStarting), Message: "Iniciando sensor de huellas..."},
+	}
+}
+
+// Status devuelve el último estado conocido del lector.
+func (m *Manager) Status() SensorStatus {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.sensor
+}
+
+// setSensor actualiza el estado y lo publica al frontend solo si cambió, para
+// que el indicador deje de mentir cuando el lector se desconecta.
+func (m *Manager) setSensor(state SensorState, message string, readers int) {
+	next := SensorStatus{State: string(state), Message: message, Readers: readers}
+	m.mu.Lock()
+	prev := m.sensor
+	m.sensor = next
+	emit := m.emit
+	m.mu.Unlock()
+	if prev != next && emit != nil {
+		emit("fingerprint-sensor-status", next)
+	}
 }
 
 // SetEmitter acepta un func anónimo para que whatsapp.Emit (tipo nominado)

@@ -211,37 +211,73 @@
     }
 
     const filteredAttendance = $derived(records.filter((record) => record.full_name.toLowerCase().includes(searchTerm.toLowerCase())));
+
+    // El indicador refleja el estado real del lector (lo publica el escaneo de
+    // fondo en Go); nunca se muestra "activo" por defecto.
+    const sensorView = $derived.by(() => {
+        switch (app.sensorState) {
+            case 'connected':
+                return {
+                    label: 'Sensor activo',
+                    tone: 'bg-indigo-900/20 border-indigo-500/50 text-indigo-300',
+                    icon: 'animate-pulse',
+                    live: true,
+                };
+            case 'starting':
+                return {
+                    label: 'Sensor iniciando…',
+                    tone: 'bg-amber-900/20 border-amber-500/40 text-amber-300',
+                    icon: '',
+                    live: false,
+                };
+            case 'disconnected':
+                return {
+                    label: 'Sensor desconectado',
+                    tone: 'bg-rose-900/20 border-rose-500/40 text-rose-300',
+                    icon: '',
+                    live: false,
+                };
+            default:
+                return {
+                    label: 'Sensor no disponible',
+                    tone: 'bg-slate-800/60 border-slate-600 text-slate-400',
+                    icon: '',
+                    live: false,
+                };
+        }
+    });
 </script>
 
 <div class="space-y-8 animate-in fade-in duration-500">
-    <header class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div class="flex items-center flex-wrap gap-3">
+    <!-- Filters Ribbon -->
+    <div class="bg-slate-800/50 p-3 rounded-3xl border border-slate-700 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+        <div class="flex flex-wrap items-center gap-3">
             <!-- Total Count Component -->
-            <div class="flex items-center gap-2 bg-blue-500/10 px-4 py-2 rounded-2xl border border-blue-500/20 shadow-lg shadow-blue-500/5">
-                <Users size={20} class="text-blue-400" />
-                <div class="flex flex-col leading-none">
-                    <span class="text-[10px] text-blue-200 font-bold uppercase tracking-wider">Hoy</span>
-                    <span class="text-lg font-black text-blue-400">{filteredAttendance.length}</span>
-                </div>
+            <div class="flex items-center gap-2 bg-blue-500/10 px-3 py-1.5 rounded-xl border border-blue-500/20 shrink-0">
+                <Users size={16} class="text-blue-400" />
+                <span class="text-[10px] text-blue-200 font-bold uppercase tracking-wider">Hoy</span>
+                <span class="text-sm font-black text-blue-400 leading-none">{filteredAttendance.length}</span>
             </div>
 
             <!-- Status Indicator -->
-            <div class="flex items-center gap-3 px-4 py-2 rounded-2xl border transition-all duration-500 shadow-lg bg-indigo-900/20 border-indigo-500/50 text-indigo-300">
+            <div
+                class="flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all duration-500 shrink-0 {sensorView.tone}"
+                title={app.sensorMessage || sensorView.label}
+            >
                 <div class="relative">
-                    <Fingerprint size={20} class="animate-pulse" />
-                    <span class="absolute -top-1 -right-1 flex h-2 w-2">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
-                    </span>
+                    <Fingerprint size={16} class={sensorView.icon} />
+                    {#if sensorView.live}
+                        <span class="absolute -top-1 -right-1 flex h-1.5 w-1.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-indigo-500"></span>
+                        </span>
+                    {/if}
                 </div>
-                <span class="font-bold text-sm">Sensor Activo</span>
+                <span class="font-bold text-xs whitespace-nowrap">{sensorView.label}</span>
             </div>
-        </div>
-    </header>
 
-    <!-- Filters Ribbon -->
-    <div class="bg-slate-800/50 p-4 rounded-3xl border border-slate-700 flex flex-col lg:flex-row gap-4 lg:items-center justify-between">
-        <div class="flex flex-wrap items-center gap-4">
+            <div class="h-6 w-px bg-slate-700 hidden lg:block"></div>
+
             <div class="flex items-center gap-2 text-slate-300">
                 <Filter size={18} />
                 <span class="font-medium text-sm">Periodo:</span>
@@ -369,15 +405,15 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-4 w-full lg:w-auto">
-            <div class="h-8 w-px bg-slate-700 hidden lg:block mx-2"></div>
+        <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <div class="h-8 w-px bg-slate-700 hidden lg:block"></div>
 
             <div class="relative flex-1 lg:flex-none">
                 <Search size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                     type="text"
                     placeholder="Buscar cliente..."
-                    class="pl-10 pr-24 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full lg:w-64 transition-all"
+                    class="pl-10 pr-24 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full lg:w-56 transition-all"
                     value={searchTerm}
                     oninput={(e) => (searchTerm = e.currentTarget.value)}
                     onfocus={() => (isSearchFocused = true)}
@@ -389,7 +425,7 @@
                     <span
                         class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            : isSearchFocused
+                            : isSearchFocused && app.sensorState === 'connected'
                                 ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'
                                 : 'opacity-0'}"
                     >
@@ -399,7 +435,7 @@
                         size={18}
                         class="transition-all duration-300 {isProcessingFingerprint
                             ? 'text-emerald-400 animate-pulse scale-110'
-                            : isSearchFocused
+                            : isSearchFocused && app.sensorState === 'connected'
                                 ? 'text-indigo-400 animate-pulse scale-105'
                                 : 'text-slate-500 opacity-60'}"
                     />

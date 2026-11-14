@@ -19,6 +19,10 @@ func New() (*Sdk, error) {
 		"\n- Fallo al cargar dpfpdd.dll: el driver DigitalPersona solo está disponible en Windows")
 }
 
+func (s *Sdk) ReaderCount() (uint32, error) {
+	return 0, apperrNotLoaded("\n- driver no disponible en esta plataforma")
+}
+
 func (s *Sdk) VerifyConnection() (string, error) {
 	return "", apperrNotLoaded("\n- driver no disponible en esta plataforma")
 }

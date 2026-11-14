@@ -115,11 +115,11 @@ func (s *Sdk) dpCapture(dev uintptr, param *CaptureParam, timeout uint32,
 	return int32(r)
 }
 
-// VerifyConnection inicializa el driver, cuenta lectores y lo libera.
-// Los mensajes son los de Rust: se usan como traza y como error si falla.
-func (s *Sdk) VerifyConnection() (string, error) {
+// ReaderCount inicializa el driver, cuenta lectores y lo libera. Es la sonda
+// barata que usa el escaneo de fondo para saber si el sensor está conectado.
+func (s *Sdk) ReaderCount() (uint32, error) {
 	if res := s.dpInit(); res != Success {
-		return "", apperr.Biometric("Error inicializando driver: %d", res)
+		return 0, apperr.Biometric("Error inicializando driver: %d", res)
 	}
 
 	var devCnt uint32
@@ -128,13 +128,23 @@ func (s *Sdk) VerifyConnection() (string, error) {
 
 	switch res {
 	case Success, eMoreData, eMoreDataRaw:
-		if devCnt > 0 {
-			return fmt.Sprintf("Conexión exitosa: %d lector(es) detectado(s).", devCnt), nil
-		}
-		return "Driver cargado correctamente, pero no se detectaron lectores conectados.", nil
+		return devCnt, nil
 	default:
-		return "", apperr.Biometric("Error consultando dispositivos: %d", res)
+		return 0, apperr.Biometric("Error consultando dispositivos: %d", res)
 	}
+}
+
+// VerifyConnection inicializa el driver, cuenta lectores y lo libera.
+// Los mensajes son los de Rust: se usan como traza y como error si falla.
+func (s *Sdk) VerifyConnection() (string, error) {
+	devCnt, err := s.ReaderCount()
+	if err != nil {
+		return "", err
+	}
+	if devCnt > 0 {
+		return fmt.Sprintf("Conexión exitosa: %d lector(es) detectado(s).", devCnt), nil
+	}
+	return "Driver cargado correctamente, pero no se detectaron lectores conectados.", nil
 }
 
 // firstReaderDevInfos consulta dispositivos y deja el handle listo para abrir.
@@ -255,6 +265,12 @@ func (s *Sdk) StartListening(shouldStop *atomic.Bool, onTemplate func(base64Imag
 			continue
 		}
 		if res != eMoreDataRaw && res != Success && res != eMoreData {
+			// Un fallo de dispositivo (lector desconectado o roto) no se
+			// recupera sondeando: se sale para que el escaneo de fondo vuelva
+			// a contar lectores y publique el estado real.
+			if isFatalDeviceError(res) {
+				return apperr.Biometric("El lector de huellas dejó de responder")
+			}
 			time.Sleep(500 * time.Millisecond)
 			continue
 		}

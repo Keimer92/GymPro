@@ -68,3 +68,9 @@ func IsMatch(score uint32) bool { return score < MatchThreshold }
 
 // isMoreData acepta las tres formas en que el driver señala "buffer insuficiente".
 func isMoreData(res int32) bool { return res == eMoreData || res == eMoreDataRaw }
+
+// isFatalDeviceError distingue un lector que desapareció (desconectado, sin
+// alimentación) de un error transitorio que el bucle puede reintentar.
+func isFatalDeviceError(res int32) bool {
+	return res == eDeviceFailure || res == eInvalidDevice || res == eFailure
+}

@@ -6,6 +6,8 @@ export type Theme = "system" | "light" | "dark";
 export type LogoEffect = "sheen" | "gradient" | "ring" | "float" | "none" | "nudge";
 export type NavigationMode = "sidebar" | "tabs";
 export type SensorMode = "attendance" | "enrollment" | "identification";
+/** Estado real del lector de huellas, publicado por el escaneo de fondo. */
+export type SensorState = "starting" | "connected" | "disconnected" | "unavailable";
 export type WhatsappStatus = "disconnected" | "connecting" | "connected" | "qr";
 
 export interface SessionUser {
@@ -149,6 +151,11 @@ class AppStore {
     syncPaused = $state(false);
 
     sensorMode = $state<SensorMode>("attendance");
+    /** El indicador "Sensor activo" solo debe mostrarse cuando el backend
+     *  confirma un lector abierto; arranca en "starting" hasta la primera sonda. */
+    sensorState = $state<SensorState>("starting");
+    sensorMessage = $state("");
+    sensorReaders = $state(0);
     defaultPrinter = $state<string | null>(null);
     notifications = $state<Notification[]>([]);
 
@@ -262,6 +269,13 @@ class AppStore {
 
     setSensorMode(mode: SensorMode) {
         this.sensorMode = mode;
+    }
+
+    setSensorStatus(state: string, message = "", readers = 0) {
+        const valid: SensorState[] = ["starting", "connected", "disconnected", "unavailable"];
+        this.sensorState = valid.includes(state as SensorState) ? (state as SensorState) : "unavailable";
+        this.sensorMessage = message;
+        this.sensorReaders = readers;
     }
 
     setDefaultPrinter(printer: string | null) {

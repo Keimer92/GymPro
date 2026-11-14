@@ -38,6 +38,12 @@ func (s *BiometricService) StopBackgroundScan() error {
 	return s.manager().StopBackgroundScan()
 }
 
+// GetSensorStatus devuelve el estado real del lector tal como lo observó el
+// escaneo de fondo (conectado, desconectado, no disponible o iniciando).
+func (s *BiometricService) GetSensorStatus() biometric.SensorStatus {
+	return s.manager().Status()
+}
+
 // RegisterFingerprint almacena la plantilla (base64 → BLOB), como el INSERT
 // RETURNING de commands/biometrics.rs.
 func (s *BiometricService) RegisterFingerprint(data models.CreateFingerprintDto) (*models.UserFingerprint, error) {

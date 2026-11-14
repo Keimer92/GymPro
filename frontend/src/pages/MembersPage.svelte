@@ -570,7 +570,7 @@
                             <span
                                 class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
                                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                    : isSearchFocused
+                                    : isSearchFocused && app.sensorState === 'connected'
                                       ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'
                                       : 'opacity-0'}"
                             >
@@ -580,7 +580,7 @@
                                 size={18}
                                 class="transition-all duration-300 {isProcessingFingerprint
                                     ? 'text-emerald-400 animate-pulse scale-110'
-                                    : isSearchFocused
+                                    : isSearchFocused && app.sensorState === 'connected'
                                       ? 'text-indigo-400 animate-pulse scale-105'
                                       : 'text-slate-500 opacity-60'}"
                             />
