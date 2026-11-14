@@ -1181,7 +1181,7 @@
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div class="fixed inset-0 z-10" onclick={() => (showWhatsappHistory = false)}></div>
                 <div
-                    class="absolute right-0 top-full mt-2 w-[720px] max-w-[calc(100vw-1.5rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+                    class="fixed left-1/2 -translate-x-1/2 top-[72px] w-[720px] max-w-[calc(100vw-1.5rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
                 >
                     <!-- Header -->
                     <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-800/50">
