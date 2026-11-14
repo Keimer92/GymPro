@@ -106,9 +106,9 @@
             {placeholder}
             aria-label="Buscar"
             title="Buscar"
-            class="p-2 rounded-lg text-slate-300 hover:bg-indigo-500/15 hover:text-indigo-300 border border-transparent hover:border-indigo-500/40 transition-all"
+            class="p-2 rounded-lg text-slate-300 hover:bg-indigo-500/15 hover:text-indigo-300 border border-indigo-500/30 hover:border-indigo-500/60 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/60 transition-all"
         >
-            <Search size={18} />
+            <Search size={18} class="drop-shadow-[0_0_6px_rgba(99,102,241,0.5)]" />
         </button>
     {/if}
 </div>

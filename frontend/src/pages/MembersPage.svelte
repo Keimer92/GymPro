@@ -552,33 +552,14 @@
                     </div>
                 </div>
 
-                <!-- Buscador flotante + indicador de huella -->
-                <div class="flex items-center gap-2 mx-4 shrink-0">
+                <!-- Buscador flotante -->
+                <div class="flex items-center mx-4 shrink-0">
                     <ExpandableSearch
                         bind:value={searchTerm}
                         onfocus={() => (isSearchFocused = true)}
                         onblur={() => setTimeout(() => (isSearchFocused = false), 300)}
                         placeholder="Buscar por nombre, teléfono o escanea una huella..."
                     />
-                    <div class="flex items-center gap-1.5 pointer-events-none">
-                        <span
-                            class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                : isSearchFocused && app.sensorState === 'connected'
-                                  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'
-                                  : 'opacity-0'}"
-                        >
-                            {isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}
-                        </span>
-                        <Fingerprint
-                            size={18}
-                            class="transition-all duration-300 {isProcessingFingerprint
-                                ? 'text-emerald-400 animate-pulse scale-110'
-                                : isSearchFocused && app.sensorState === 'connected'
-                                  ? 'text-indigo-400 animate-pulse scale-105'
-                                  : 'text-slate-500 opacity-60'}"
-                        />
-                    </div>
                 </div>
 
                 <!-- Buttons -->

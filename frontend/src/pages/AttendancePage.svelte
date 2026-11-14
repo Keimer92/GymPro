@@ -409,32 +409,13 @@
         <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
             <div class="h-8 w-px bg-slate-700 hidden lg:block"></div>
 
-            <div class="flex items-center gap-2 lg:flex-none shrink-0">
+            <div class="flex items-center lg:flex-none shrink-0">
                 <ExpandableSearch
                     bind:value={searchTerm}
                     onfocus={() => (isSearchFocused = true)}
                     onblur={() => setTimeout(() => (isSearchFocused = false), 300)}
                     placeholder="Buscar cliente..."
                 />
-                <div class="flex items-center gap-1.5 pointer-events-none">
-                    <span
-                        class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
-                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            : isSearchFocused && app.sensorState === 'connected'
-                                ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'
-                                : 'opacity-0'}"
-                    >
-                        {isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}
-                    </span>
-                    <Fingerprint
-                        size={18}
-                        class="transition-all duration-300 {isProcessingFingerprint
-                            ? 'text-emerald-400 animate-pulse scale-110'
-                            : isSearchFocused && app.sensorState === 'connected'
-                                ? 'text-indigo-400 animate-pulse scale-105'
-                                : 'text-slate-500 opacity-60'}"
-                    />
-                </div>
             </div>
 
             <button
