@@ -5,6 +5,7 @@
     type Props = {
         value?: string;
         placeholder?: string;
+        side?: 'left' | 'right';
         onfocus?: () => void;
         onblur?: () => void;
         oninput?: (value: string) => void;
@@ -13,6 +14,7 @@
     let {
         value = $bindable(''),
         placeholder = 'Buscar...',
+        side = 'right',
         onfocus,
         onblur,
         oninput,
@@ -23,6 +25,14 @@
 
     // El input crece automáticamente con el texto (ancho por caracteres).
     const sizeValue = $derived(Math.max(value?.length ?? 0, placeholder.length) + 1);
+
+    // Overlay siempre fuera del flujo; 'right' crece hacia la derecha (por
+    // defecto) y 'left' hacia la izquierda (para buscadores a la derecha).
+    const overlayStyle = $derived(
+        side === 'left'
+            ? 'transform-origin: top right; position: absolute; right: 0; top: 0; z-index: 50;'
+            : 'transform-origin: top left; position: absolute; left: 0; top: 0; z-index: 50;'
+    );
 
     function toggle() {
         expanded = !expanded;
@@ -61,7 +71,7 @@
         <div
             in:scale={{ start: 0.92, opacity: 0, duration: 160 }}
             out:scale={{ start: 0.92, opacity: 0, duration: 120 }}
-            style="transform-origin: top right; position: absolute; right: 0; top: 0; z-index: 50;"
+            style={overlayStyle}
             class="flex items-center gap-1.5 bg-slate-900 border border-indigo-500/60 rounded-lg pl-2 pr-1 py-1.5 shadow-2xl shadow-indigo-900/50 ring-1 ring-indigo-500/20 transition-colors focus-within:border-indigo-400 focus-within:ring-indigo-400/50"
         >
             <Search size={16} class="text-indigo-400 shrink-0" />

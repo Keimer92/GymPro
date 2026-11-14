@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import ExpandableSearch from '../components/ui/ExpandableSearch.svelte';
     import {
         Package,
         Search,
@@ -86,7 +87,6 @@
     });
 
     // Referencias a inputs (equivalentes a useRef)
-    let searchRef: HTMLInputElement | undefined = $state();
     let modalBarcodeInputRef: HTMLInputElement | undefined = $state();
 
     // Helper de stock bajo: min_stock puede venir null; JS coerciona `<= null` a `<= 0`.
@@ -382,18 +382,13 @@
             }
 
             isStockModalOpen = false;
-            // Reenfocar la búsqueda tras cerrar el modal
-            setTimeout(() => {
-                if (searchRef) searchRef.focus();
-            }, 100);
         } catch (error) {
             console.error('Error updating stock:', error);
             toast.error('Error al actualizar stock');
         }
     }
 
-    function handleSearch(e: Event) {
-        const value = (e.currentTarget as HTMLInputElement).value;
+    function handleSearch(value: string) {
         searchTerm = value;
 
         // Abrir ajuste de stock automáticamente si hay coincidencia exacta de código de barras
@@ -522,17 +517,11 @@
 
     <!-- Filters -->
     <div class="flex flex-col md:flex-row gap-4">
-        <div class="relative flex-1">
-            <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-            <input
-                bind:this={searchRef}
-                type="text"
-                placeholder="Buscar por nombre o código de barras..."
-                class="pl-10 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-2xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full transition-all"
-                value={searchTerm}
-                oninput={handleSearch}
-            />
-        </div>
+        <ExpandableSearch
+            bind:value={searchTerm}
+            oninput={(v) => handleSearch(v)}
+            placeholder="Buscar por nombre o código de barras..."
+        />
         <div class="relative min-w-[200px]">
             <Filter class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
             <select

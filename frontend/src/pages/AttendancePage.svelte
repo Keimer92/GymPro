@@ -2,7 +2,7 @@
     import { format, startOfMonth, endOfMonth, subDays, startOfDay, endOfDay, isValid, parseISO } from 'date-fns';
     import { es } from 'date-fns/locale';
     import { onDestroy, untrack } from 'svelte';
-    import { Search, CheckCircle2, X, Fingerprint, RefreshCw, Trash2, History, Loader2, Filter, Users, AlertTriangle } from 'lucide-svelte';
+    import { CheckCircle2, X, Fingerprint, RefreshCw, Trash2, History, Loader2, Filter, Users, AlertTriangle } from 'lucide-svelte';
     import { toast } from 'svelte-sonner';
     import { AttendanceService } from '../../bindings/gympro';
     import { app } from '../lib/app-store.svelte';
@@ -11,6 +11,7 @@
     import { playSound } from '../lib/audio';
     import type { AttendanceRecord } from '../lib/types';
     import DatePicker from '../components/ui/DatePicker.svelte';
+    import ExpandableSearch from '../components/ui/ExpandableSearch.svelte';
 
     let searchTerm = $state('');
     let records = $state<AttendanceRecord[]>([]);
@@ -408,20 +409,14 @@
         <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
             <div class="h-8 w-px bg-slate-700 hidden lg:block"></div>
 
-            <div class="relative flex-1 lg:flex-none">
-                <Search size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                <input
-                    type="text"
-                    placeholder="Buscar cliente..."
-                    class="pl-10 pr-24 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full lg:w-56 transition-all"
-                    value={searchTerm}
-                    oninput={(e) => (searchTerm = e.currentTarget.value)}
+            <div class="flex items-center gap-2 lg:flex-none shrink-0">
+                <ExpandableSearch
+                    bind:value={searchTerm}
                     onfocus={() => (isSearchFocused = true)}
                     onblur={() => setTimeout(() => (isSearchFocused = false), 300)}
-                    title="Buscar por nombre"
-                    aria-label="Buscar por nombre"
+                    placeholder="Buscar cliente..."
                 />
-                <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
+                <div class="flex items-center gap-1.5 pointer-events-none">
                     <span
                         class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'

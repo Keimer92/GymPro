@@ -1935,6 +1935,7 @@
                 <ExpandableSearch
                     bind:value={searchTerm}
                     placeholder="Buscar pagos por cliente..."
+                    side="left"
                     onfocus={() => (isSearchFocused = true)}
                     onblur={() => (isSearchFocused = false)}
                 />

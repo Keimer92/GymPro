@@ -1,10 +1,11 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { Search, User, UserPlus, Phone, Fingerprint, X, ChevronDown, Edit, Trash2, Filter, Users, AlertTriangle } from 'lucide-svelte';
+    import { User, UserPlus, Phone, Fingerprint, X, ChevronDown, Edit, Trash2, Filter, Users, AlertTriangle } from 'lucide-svelte';
     import { format, parseISO, isValid, differenceInMonths, isBefore, startOfToday } from 'date-fns';
     import { es } from 'date-fns/locale';
     import { toast } from 'svelte-sonner';
     import { CoreService, MemberService, AttendanceService } from '../../bindings/gympro';
+    import ExpandableSearch from '../components/ui/ExpandableSearch.svelte';
     import { playSound } from '../lib/audio';
     import { app } from '../lib/app-store.svelte';
     import { onEvent } from '../lib/events';
@@ -551,40 +552,32 @@
                     </div>
                 </div>
 
-                <!-- Search bar centered -->
-                <div class="flex-1 max-w-md mx-4 group">
-                    <div class="relative flex items-center">
-                        <div class="absolute left-3 top-1/2 -translate-y-1/2 z-10">
-                            <Search size={18} class="text-slate-400 group-focus-within:text-indigo-400 transition-colors" />
-                        </div>
-                        <input
-                            type="text"
-                            placeholder="Buscar por nombre, teléfono o escanea una huella..."
-                            class="pl-10 pr-24 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500/50 w-full transition-all group-focus-within:border-indigo-500/50"
-                            value={searchTerm}
-                            oninput={(e) => (searchTerm = e.currentTarget.value)}
-                            onfocus={() => (isSearchFocused = true)}
-                            onblur={() => setTimeout(() => (isSearchFocused = false), 300)}
+                <!-- Buscador flotante + indicador de huella -->
+                <div class="flex items-center gap-2 mx-4 shrink-0">
+                    <ExpandableSearch
+                        bind:value={searchTerm}
+                        onfocus={() => (isSearchFocused = true)}
+                        onblur={() => setTimeout(() => (isSearchFocused = false), 300)}
+                        placeholder="Buscar por nombre, teléfono o escanea una huella..."
+                    />
+                    <div class="flex items-center gap-1.5 pointer-events-none">
+                        <span
+                            class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
+                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                : isSearchFocused && app.sensorState === 'connected'
+                                  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'
+                                  : 'opacity-0'}"
+                        >
+                            {isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}
+                        </span>
+                        <Fingerprint
+                            size={18}
+                            class="transition-all duration-300 {isProcessingFingerprint
+                                ? 'text-emerald-400 animate-pulse scale-110'
+                                : isSearchFocused && app.sensorState === 'connected'
+                                  ? 'text-indigo-400 animate-pulse scale-105'
+                                  : 'text-slate-500 opacity-60'}"
                         />
-                        <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                            <span
-                                class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint
-                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                    : isSearchFocused && app.sensorState === 'connected'
-                                      ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'
-                                      : 'opacity-0'}"
-                            >
-                                {isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}
-                            </span>
-                            <Fingerprint
-                                size={18}
-                                class="transition-all duration-300 {isProcessingFingerprint
-                                    ? 'text-emerald-400 animate-pulse scale-110'
-                                    : isSearchFocused && app.sensorState === 'connected'
-                                      ? 'text-indigo-400 animate-pulse scale-105'
-                                      : 'text-slate-500 opacity-60'}"
-                            />
-                        </div>
                     </div>
                 </div>
 
