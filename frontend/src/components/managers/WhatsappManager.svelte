@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import QRCode from 'qrcode';
+    import { toast } from 'svelte-sonner';
     import { WhatsappService } from '../../../bindings/gympro';
     import { app, type WhatsappStatus as StoreWhatsappStatus } from '../../lib/app-store.svelte';
     import { connectivity } from '../../lib/connectivity.svelte';
@@ -84,6 +85,12 @@
             if (disposed) return;
             console.warn('WA_SESSION_ERROR:', payload?.message);
             app.setWhatsappSessionError(payload?.message || 'Sesión de WhatsApp inválida. Vuelve a escanear el QR.');
+            // Sin este aviso el usuario solo veía el punto rojo en la barra
+            // superior y los recibos fallaban sin explicación.
+            toast.warning('Sesión de WhatsApp inválida. Vuelve a vincular en Configuración → WhatsApp.', {
+                id: 'wa-session-error',
+                duration: 15000,
+            });
         });
 
         return () => {
