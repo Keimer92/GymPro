@@ -146,7 +146,15 @@ func (s *CoreService) SaveTempFileBase64(fileName string, contentBase64 string) 
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(dir, safeFileName(fileName, "png"))
+	// La extensión se respeta solo si está en la lista blanca; cualquier otra
+	// se reemplaza por png (así un archivo escrito en Documents nunca queda .exe).
+	ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(fileName)), ".")
+	switch ext {
+	case "png", "jpg", "jpeg", "webp":
+	default:
+		ext = "png"
+	}
+	path := filepath.Join(dir, safeFileName(fileName, ext))
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		return "", apperr.Internal("No se pudo escribir el archivo temporal: %v", err)
 	}

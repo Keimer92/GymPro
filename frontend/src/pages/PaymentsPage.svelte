@@ -946,7 +946,7 @@
 
                     // Capture the hidden receipt
                     const canvas = await html2canvas(hiddenReceiptEl, {
-                        scale: 2, // Higher quality for WhatsApp
+                        scale: 1.5, // suficiente para leer el recibo sin inflar la subida
                         logging: false,
                         useCORS: true,
                         backgroundColor: '#ffffff',
@@ -955,11 +955,11 @@
                     // Clear hidden receipt
                     hiddenReceiptData = null;
 
-                    // JPEG en vez de PNG: el recibo pasa de ~500 KB a ~150 KB y
+                    // JPEG en vez de PNG: el recibo pasa de ~500 KB a ~110 KB y
                     // la subida a WhatsApp deja de agotar el timeout en conexiones
                     // lentas. Baileys declara siempre image/jpeg, así que el PNG
                     // anterior viajaba con un tipo MIME que no correspondía.
-                    const imgData = canvas.toDataURL('image/jpeg', 0.85);
+                    const imgData = canvas.toDataURL('image/jpeg', 0.8);
                     const base64Data = imgData.split(',')[1];
                     dbg(`JPEG generado, bytes base64=${base64Data.length}`);
 
