@@ -201,6 +201,21 @@
         }
     }
 
+    // Sesión corrupta (Bad MAC): borra la sesión guardada y arranca de nuevo el
+    // motor para mostrar un QR limpio, sin pasar por dos pasos manuales.
+    async function handleRelinkWhatsapp() {
+        const toastId = toast.loading('Reiniciando sesión de WhatsApp...');
+        try {
+            await WhatsappService.ClearWhatsappSession();
+            app.setWhatsappSessionError(null);
+            app.setWhatsappQr(null);
+            await WhatsappService.StartWhatsApp(true);
+            toast.success('Escanea el nuevo código QR para volver a vincular', { id: toastId });
+        } catch (error) {
+            toast.error(`No se pudo reiniciar WhatsApp: ${errMessage(error)}`, { id: toastId });
+        }
+    }
+
     async function handleResetWhatsapp() {
         try {
             await WhatsappService.ClearWhatsappSession();
@@ -1195,6 +1210,13 @@
                                             Mientras esté corrupta, los recibos y mensajes se aceptan pero
                                             expiran sin entregarse. Reescanear el QR restablece el envío.
                                         </p>
+                                        <button
+                                            type="button"
+                                            class="mt-1 inline-flex items-center gap-1.5 rounded-md bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 px-2.5 py-1 text-[11px] font-semibold text-red-200 transition-colors"
+                                            onclick={handleRelinkWhatsapp}
+                                        >
+                                            Volver a vincular
+                                        </button>
                                     </div>
                                 </div>
                             </div>
