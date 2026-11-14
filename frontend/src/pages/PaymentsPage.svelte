@@ -79,7 +79,7 @@
         message?: string;
     }
 
-    const WA_SEND_TIMEOUT_MS = 100000; // 100s (motor espera 90s ACK + margen)
+    const WA_SEND_TIMEOUT_MS = 130000; // 130s (motor: 2 intentos de 45s + margen)
 
     // Una etiqueta de estilo literal dentro del código del componente la interpreta
     // el preprocessor como su propio bloque de estilos, así que se arma por partes.
@@ -955,14 +955,17 @@
                     // Clear hidden receipt
                     hiddenReceiptData = null;
 
-                    // Convert to PNG file
-                    const imgData = canvas.toDataURL('image/png');
+                    // JPEG en vez de PNG: el recibo pasa de ~500 KB a ~150 KB y
+                    // la subida a WhatsApp deja de agotar el timeout en conexiones
+                    // lentas. Baileys declara siempre image/jpeg, así que el PNG
+                    // anterior viajaba con un tipo MIME que no correspondía.
+                    const imgData = canvas.toDataURL('image/jpeg', 0.85);
                     const base64Data = imgData.split(',')[1];
-                    dbg(`PNG generado, bytes base64=${base64Data.length}`);
+                    dbg(`JPEG generado, bytes base64=${base64Data.length}`);
 
                     // Nombre único por intento: dos envíos del mismo pago no deben
                     // pisarse el archivo (el segundo se quedaba sin imagen).
-                    const uniqueName = `whatsapp_receipt_${payment.id.slice(0, 8)}_${Date.now()}.png`;
+                    const uniqueName = `whatsapp_receipt_${payment.id.slice(0, 8)}_${Date.now()}.jpg`;
                     const imagePath = await CoreService.SaveTempFileBase64(uniqueName, base64Data);
                     dbg(`archivo temporal guardado: ${imagePath}`);
 
@@ -1030,6 +1033,19 @@
                 }
             } else {
                 dbg(`recibo omitido: WhatsApp no conectado (wa=${currentWaStatus}) para ${member.full_name}`);
+                // Antes se omitía en silencio: el usuario no sabía por qué el
+                // recibo no llegaba. Ahora se avisa y queda en el historial.
+                toast.warning('El recibo no se envió: WhatsApp no está conectado', {
+                    id: `wa-receipt-${payment.id}`,
+                });
+                app.addWhatsappLog({
+                    type: 'payment',
+                    recipientName: member.full_name,
+                    phoneNumber: cleanPhone,
+                    status: 'error',
+                    errorMessage: `WhatsApp no está conectado (estado: ${currentWaStatus})`,
+                    messageText: 'Recibo no enviado: WhatsApp sin conexión',
+                });
             }
         } catch (error) {
             console.error('Error sending WhatsApp:', error);
