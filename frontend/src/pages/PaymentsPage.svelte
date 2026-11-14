@@ -133,7 +133,7 @@
 
     function togglePeriodPopover() {
         showFiltersPopover = !showFiltersPopover;
-        if (showFiltersPopover) queueMicrotask(updatePeriodPopoverPos);
+        if (showFiltersPopover) updatePeriodPopoverPos();
     }
 
     // Mantener el popover alineado si la ventana se desplaza o redimensiona.

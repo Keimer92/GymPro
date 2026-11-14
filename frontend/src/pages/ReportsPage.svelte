@@ -50,7 +50,7 @@
 
     function togglePeriodPopover() {
         showFiltersPopover = !showFiltersPopover;
-        if (showFiltersPopover) queueMicrotask(updatePeriodPopoverPos);
+        if (showFiltersPopover) updatePeriodPopoverPos();
     }
 
     $effect(() => {
