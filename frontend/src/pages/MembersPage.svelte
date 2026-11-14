@@ -56,6 +56,11 @@
     let inactiveMonths = $state<number | null>(null);
     let newClient = $state<NewClientState>(emptyClient());
     let showFiltersPopover = $state(false);
+    // La tarjeta de la tabla usa overflow:hidden (efecto glossy), así que el
+    // popover de "Vencidos" se dibuja en una capa fija anclada al botón para que
+    // no se recorte en pantallas bajas (WXGA 1366x768).
+    let filterAnchorEl = $state<HTMLDivElement | undefined>(undefined);
+    let filterPopoverPos = $state({ top: 0, right: 0, maxHeight: 320, flipped: false });
     let isSearchFocused = $state(false);
 
     let isSubmitting = $state(false);
@@ -75,6 +80,41 @@
         memberId: null,
         isBulk: false,
         confirmStep: 1,
+    });
+
+    // Popover de filtros "Vencidos": se abre en capa fija y se coloca respecto
+    // al botón, volteando hacia arriba si no cabe debajo del viewport.
+    function openFilterPopover() {
+        showFiltersPopover = true;
+        requestAnimationFrame(positionFilterPopover);
+    }
+
+    function positionFilterPopover() {
+        if (!filterAnchorEl) return;
+        const margin = 12;
+        const width = 300;
+        const estimatedHeight = 300;
+        const rect = filterAnchorEl.getBoundingClientRect();
+        const right = Math.max(margin, Math.min(window.innerWidth - rect.right, window.innerWidth - width - margin));
+        let top = rect.bottom + margin;
+        let flipped = false;
+        if (top + estimatedHeight > window.innerHeight - margin) {
+            top = Math.max(margin, rect.top - estimatedHeight - margin);
+            flipped = true;
+        }
+        filterPopoverPos = {
+            top,
+            right,
+            maxHeight: Math.max(180, window.innerHeight - top - margin),
+            flipped,
+        };
+    }
+
+    $effect(() => {
+        if (!showFiltersPopover) return;
+        const onResize = () => positionFilterPopover();
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
     });
 
     // Handle Fingerprint Search Mode
@@ -502,7 +542,6 @@
         <div class="p-6 border-b border-slate-800 flex flex-col flex-1 min-h-0">
             <div class="flex flex-col sm:flex-row sm:flex-wrap justify-between items-center gap-4 mb-4 shrink-0">
                 <div class="flex items-center gap-4 shrink-0">
-                    <h2 class="text-xl font-bold text-white">Lista de Miembros</h2>
                     <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
                         <Users size={16} class="text-emerald-400" />
                         <span class="text-sm text-emerald-200 font-medium">Mostrando:</span>
@@ -562,7 +601,7 @@
                     </button>
                 </div>
 
-                <div class="relative shrink-0">
+                <div class="relative shrink-0" bind:this={filterAnchorEl}>
                     <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700 items-center">
                         <button
                             type="button"
@@ -594,10 +633,14 @@
                             type="button"
                             onclick={() => {
                                 if (filterStatus === 'inactive') {
-                                    showFiltersPopover = !showFiltersPopover;
+                                    if (showFiltersPopover) {
+                                        showFiltersPopover = false;
+                                    } else {
+                                        openFilterPopover();
+                                    }
                                 } else {
                                     filterStatus = 'inactive';
-                                    showFiltersPopover = true;
+                                    openFilterPopover();
                                 }
                             }}
                             class="px-3 py-1.5 rounded-md text-sm font-medium transition-all {filterStatus === 'inactive'
@@ -610,10 +653,22 @@
 
                     <!-- Popover de configuración de filtros para Inactivos -->
                     {#if showFiltersPopover && filterStatus === 'inactive'}
-                        <div class="absolute top-full right-0 mt-3 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
-                            <div class="bg-slate-800 border border-slate-700 p-3 rounded-xl shadow-xl shadow-black/50 flex flex-col gap-3 min-w-[280px] relative">
-                                <!-- Flecha decorativa -->
-                                <div class="absolute -top-1.5 right-8 w-3 h-3 bg-slate-800 border-t border-l border-slate-700 transform rotate-45"></div>
+                        <div
+                            class="fixed z-[120] animate-in fade-in zoom-in-95 duration-200 {filterPopoverPos.flipped
+                                ? 'origin-bottom-right'
+                                : 'origin-top-right'}"
+                            style="top: {filterPopoverPos.top}px; right: {filterPopoverPos.right}px;"
+                        >
+                            <!-- Flecha decorativa (fuera del contenedor con scroll) -->
+                            <div
+                                class="absolute right-8 w-3 h-3 bg-slate-800 transform rotate-45 {filterPopoverPos.flipped
+                                    ? '-bottom-1.5 border-b border-r border-slate-700'
+                                    : '-top-1.5 border-t border-l border-slate-700'}"
+                            ></div>
+                            <div
+                                class="bg-slate-800 border border-slate-700 p-3 rounded-xl shadow-xl shadow-black/50 flex flex-col gap-3 w-[300px] relative overflow-y-auto custom-scrollbar"
+                                style="max-height: {filterPopoverPos.maxHeight}px;"
+                            >
 
                                 <div class="flex flex-col gap-2">
                                     <!-- svelte-ignore a11y_label_has_associated_control -->
