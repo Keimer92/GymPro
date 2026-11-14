@@ -66,6 +66,7 @@
     import Pagination from '../components/ui/Pagination.svelte';
     import PdfPrintActions from '../components/ui/PdfPrintActions.svelte';
     import Receipt from '../components/Receipt.svelte';
+    import ExpandableSearch from '../components/ui/ExpandableSearch.svelte';
 
     interface Member {
         id: string;
@@ -1888,13 +1889,26 @@
 
         <div class="flex flex-nowrap items-center gap-2 lg:ml-auto">
             <!-- Buscador -->
-            <div class="relative flex-1 min-w-[160px] lg:w-48 lg:flex-none">
-                <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                <input type="text" placeholder="Buscar pagos por cliente..." class="pl-10 pr-20 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full transition-all" value={searchTerm} oninput={(e) => (searchTerm = (e.currentTarget as HTMLInputElement).value)} onfocus={() => (isSearchFocused = true)} onblur={() => setTimeout(() => (isSearchFocused = false), 300)} />
-                <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded transition-all duration-300 {isProcessingFingerprint ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : isSearchFocused && app.sensorState === 'connected' ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse' : 'opacity-0'}">{isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}</span>
-                    <Fingerprint size={16} class="transition-all duration-300 {isProcessingFingerprint ? 'text-emerald-400 animate-pulse scale-110' : isSearchFocused && app.sensorState === 'connected' ? 'text-indigo-400 animate-pulse scale-105' : 'text-slate-500 opacity-60'}" />
-                </div>
+            <div class="flex items-center gap-2">
+                {#if app.sensorState === 'connected' || isProcessingFingerprint}
+                    <span
+                        class="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 {isProcessingFingerprint
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse'}"
+                    >{isProcessingFingerprint ? 'PROCESANDO' : 'HUELLA LISTA'}</span>
+                    <Fingerprint
+                        size={16}
+                        class="shrink-0 transition-all duration-300 {isProcessingFingerprint
+                            ? 'text-emerald-400 animate-pulse scale-110'
+                            : 'text-indigo-400 animate-pulse'}"
+                    />
+                {/if}
+                <ExpandableSearch
+                    bind:value={searchTerm}
+                    placeholder="Buscar pagos por cliente..."
+                    onfocus={() => (isSearchFocused = true)}
+                    onblur={() => (isSearchFocused = false)}
+                />
             </div>
 
             <PdfPrintActions onExportPdf={handleExportPDF} targetId="pdf-report-container" class="shrink-0" />
