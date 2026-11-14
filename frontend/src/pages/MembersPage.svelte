@@ -796,15 +796,15 @@
 
     <!-- New/Edit Client Modal -->
     {#if isModalOpen}
-        <div class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-            <div class="bg-slate-900 glossy-card p-8 rounded-2xl shadow-lg w-full max-w-md border border-slate-700">
-                <div class="flex justify-between items-center mb-6">
+        <div class="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div class="client-modal bg-slate-900 glossy-card rounded-2xl shadow-lg w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto border border-slate-700">
+                <div class="client-modal-header flex justify-between items-center">
                     <h3 class="text-2xl font-bold text-slate-100">{editingId ? 'Editar Cliente' : 'Registrar Nuevo Cliente'}</h3>
                     <button onclick={handleCloseModal} class="text-slate-400 hover:text-slate-200" title="Cerrar modal" aria-label="Cerrar modal" type="button">
                         <X size={24} />
                     </button>
                 </div>
-                <form onsubmit={handleSubmit} class="space-y-5">
+                <form onsubmit={handleSubmit} class="client-modal-form">
                     <div>
                         <label for="fullName" class="block text-sm font-medium text-slate-300 mb-1">Nombre Completo</label>
                         <div class="relative">
@@ -821,49 +821,51 @@
                             />
                         </div>
                     </div>
-                    <div>
-                        <label for="phone" class="block text-sm font-medium text-slate-300 mb-1">Nº de Teléfono (Opcional)</label>
-                        <div class="relative">
-                            <Phone size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                            <input
-                                type="tel"
-                                id="phone"
-                                name="phone"
-                                value={newClient.phone}
-                                oninput={(e) => (newClient = { ...newClient, phone: e.currentTarget.value })}
-                                class="w-full pl-10 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                                placeholder="Ej: 1122334455"
-                            />
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-slate-300 mb-1">Nº de Teléfono (Opcional)</label>
+                            <div class="relative">
+                                <Phone size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                                <input
+                                    type="tel"
+                                    id="phone"
+                                    name="phone"
+                                    value={newClient.phone}
+                                    oninput={(e) => (newClient = { ...newClient, phone: e.currentTarget.value })}
+                                    class="w-full pl-10 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                    placeholder="Ej: 1122334455"
+                                />
+                            </div>
                         </div>
-                    </div>
-                    <div>
-                        <label for="sex" class="block text-sm font-medium text-slate-300 mb-1">Sexo (Opcional)</label>
-                        <div class="relative">
-                            {#if newClient.sex === 'Masculino'}
-                                <User size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400" />
-                            {:else if newClient.sex === 'Femenino'}
-                                <User size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-pink-400" />
-                            {:else}
-                                <User size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                            {/if}
-                            <select
-                                id="sex"
-                                name="sex"
-                                value={newClient.sex}
-                                onchange={(e) => (newClient = { ...newClient, sex: e.currentTarget.value })}
-                                class="w-full pl-10 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none"
-                            >
-                                <option value="">Seleccionar</option>
-                                <option value="Masculino">Masculino</option>
-                                <option value="Femenino">Femenino</option>
-                            </select>
-                            <ChevronDown size={18} class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                        <div>
+                            <label for="sex" class="block text-sm font-medium text-slate-300 mb-1">Sexo (Opcional)</label>
+                            <div class="relative">
+                                {#if newClient.sex === 'Masculino'}
+                                    <User size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400" />
+                                {:else if newClient.sex === 'Femenino'}
+                                    <User size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-pink-400" />
+                                {:else}
+                                    <User size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                                {/if}
+                                <select
+                                    id="sex"
+                                    name="sex"
+                                    value={newClient.sex}
+                                    onchange={(e) => (newClient = { ...newClient, sex: e.currentTarget.value })}
+                                    class="w-full pl-10 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none"
+                                >
+                                    <option value="">Seleccionar</option>
+                                    <option value="Masculino">Masculino</option>
+                                    <option value="Femenino">Femenino</option>
+                                </select>
+                                <ChevronDown size={18} class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                            </div>
                         </div>
                     </div>
                     <div>
                         <!-- svelte-ignore a11y_label_has_associated_control -->
                         <label class="block text-sm font-medium text-slate-300 mb-1">Huella Dactilar</label>
-                        <div class="flex items-center gap-4 bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <div class="client-fingerprint flex items-center gap-4 bg-slate-800 rounded-lg border border-slate-700">
                             <div class="p-2 rounded-full {newClient.fingerprint ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-700 text-slate-400'}">
                                 <Fingerprint size={24} />
                             </div>
@@ -914,7 +916,7 @@
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        class="w-full px-4 py-2 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition-colors font-semibold flex items-center justify-center gap-2 {isSubmitting
+                        class="client-submit w-full px-4 py-2 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition-colors font-semibold flex items-center justify-center gap-2 {isSubmitting
                             ? 'opacity-70 cursor-not-allowed'
                             : ''}"
                     >
@@ -1014,3 +1016,63 @@
         </div>
     {/if}
 </div>
+
+<style>
+    .client-modal {
+        padding: 1.5rem;
+    }
+
+    .client-modal-header {
+        margin-bottom: 1rem;
+    }
+
+    .client-modal-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.875rem;
+    }
+
+    .client-fingerprint {
+        padding: 0.75rem;
+    }
+
+    /* Pantallas bajas (1366x768 y similares): compactar para evitar scroll */
+    @media (max-height: 820px) {
+        .client-modal {
+            padding: 1.125rem 1.25rem;
+        }
+
+        .client-modal-header {
+            margin-bottom: 0.75rem;
+        }
+
+        .client-modal-header h3 {
+            font-size: 1.125rem;
+            line-height: 1.3;
+        }
+
+        .client-modal-form {
+            gap: 0.5rem;
+        }
+
+        .client-modal-form label {
+            font-size: 0.75rem;
+            margin-bottom: 0.125rem;
+        }
+
+        .client-modal-form input,
+        .client-modal-form select {
+            padding-top: 0.375rem;
+            padding-bottom: 0.375rem;
+        }
+
+        .client-fingerprint {
+            padding: 0.5rem 0.75rem;
+        }
+
+        .client-submit {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+    }
+</style>

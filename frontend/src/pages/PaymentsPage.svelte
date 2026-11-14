@@ -2123,8 +2123,8 @@
     <!-- Modal for Payments -->
     {#if isModalOpen}
         <div class="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
-            <div class="bg-slate-900 p-6 rounded-3xl shadow-2xl w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto border border-slate-700 animate-in zoom-in-95 duration-200">
-                <div class="flex justify-between items-center mb-6 pb-2 border-b border-slate-800">
+            <div class="payment-modal bg-slate-900 rounded-3xl shadow-2xl w-full max-w-xl max-h-[calc(100vh-2rem)] overflow-y-auto border border-slate-700 animate-in zoom-in-95 duration-200">
+                <div class="payment-modal-header flex justify-between items-center border-b border-slate-800">
                     <h3 class="text-xl font-bold text-slate-100">
                         {editingPaymentId ? 'Actualizar Pago' : isRenewal ? 'Renovar Pago' : 'Registrar Pago'}
                     </h3>
@@ -2133,7 +2133,7 @@
                     </button>
                 </div>
 
-                <form onsubmit={handleSubmit} class="space-y-4">
+                <form onsubmit={handleSubmit} class="payment-modal-form">
                     <div>
                         <!-- svelte-ignore a11y_label_has_associated_control -->
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 shadow-sm">Cliente</label>
@@ -2183,7 +2183,7 @@
                                                 />
                                             </div>
                                         </div>
-                                        <div class="max-h-60 overflow-y-auto p-1">
+                                        <div class="pm-member-list max-h-60 overflow-y-auto p-1">
                                             {#if filteredMembers.length > 0}
                                                 {#each filteredMembers as member (member.id)}
                                                     <button
@@ -2229,24 +2229,23 @@
                         </div>
                     </div>
 
-                    {#if isSelectedPlanMonthly}
-                        <div>
-                            <label for="paymentMonths" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Meses a pagar</label>
-                            <input
-                                id="paymentMonths"
-                                type="number"
-                                name="quantity"
-                                min="1"
-                                step="1"
-                                required
-                                value={newPayment.quantity}
-                                oninput={(e) => handleInputChange('quantity', (e.currentTarget as HTMLInputElement).value)}
-                                class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-slate-100 font-bold outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
-                            />
-                        </div>
-                    {/if}
-
-                    <div class="grid grid-cols-2 gap-4">
+                    <div class="grid gap-4" class:grid-cols-3={isSelectedPlanMonthly} class:grid-cols-2={!isSelectedPlanMonthly}>
+                        {#if isSelectedPlanMonthly}
+                            <div>
+                                <label for="paymentMonths" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Meses</label>
+                                <input
+                                    id="paymentMonths"
+                                    type="number"
+                                    name="quantity"
+                                    min="1"
+                                    step="1"
+                                    required
+                                    value={newPayment.quantity}
+                                    oninput={(e) => handleInputChange('quantity', (e.currentTarget as HTMLInputElement).value)}
+                                    class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-slate-100 font-bold outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
+                                />
+                            </div>
+                        {/if}
                         <div>
                             <!-- svelte-ignore a11y_label_has_associated_control -->
                             <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Precio Unitario</label>
@@ -2300,16 +2299,16 @@
                     </div>
 
                     <div class="grid grid-cols-3 gap-4">
-                        <div class="col-span-2 bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-3xl">
+                        <div class="pm-total col-span-2 bg-emerald-500/10 border border-emerald-500/20 rounded-3xl">
                             <div class="flex justify-between items-center">
                                 <span class="text-xs font-bold text-emerald-500 uppercase tracking-widest">Total a Pagar</span>
-                                <span class="text-2xl font-black text-emerald-400">C$ {parseFloat(newPayment.amount || '0').toLocaleString()}</span>
+                                <span class="pm-total-amount text-2xl font-black text-emerald-400">C$ {parseFloat(newPayment.amount || '0').toLocaleString()}</span>
                             </div>
                         </div>
                         <div>
                             <!-- svelte-ignore a11y_label_has_associated_control -->
                             <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Vencimiento</label>
-                            <div class="p-3 bg-slate-800 border border-slate-700 rounded-2xl text-indigo-400 font-bold text-sm h-[46px] flex items-center justify-center text-center leading-tight break-words">
+                            <div class="pm-expiry bg-slate-800 border border-slate-700 rounded-2xl text-indigo-400 font-bold text-sm h-[46px] flex items-center justify-center text-center leading-tight break-words">
                                 {getExpiryDatePreview() || '---'}
                             </div>
                         </div>
@@ -2318,7 +2317,7 @@
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        class="w-full py-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-black rounded-2xl shadow-xl shadow-indigo-600/30 transition-all active:scale-95 flex items-center justify-center gap-3 {isSubmitting
+                        class="pm-submit w-full py-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-black rounded-2xl shadow-xl shadow-indigo-600/30 transition-all active:scale-95 flex items-center justify-center gap-3 {isSubmitting
                             ? 'opacity-50 cursor-not-allowed'
                             : ''}"
                     >
@@ -2478,3 +2477,88 @@
         </div>
     {/if}
 </div>
+
+<style>
+    .payment-modal {
+        padding: 1.5rem;
+    }
+
+    .payment-modal-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    .payment-modal-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.875rem;
+    }
+
+    .pm-total {
+        padding: 0.875rem 1rem;
+    }
+
+    /* Pantallas bajas (1366x768 y similares): compactar para evitar scroll */
+    @media (max-height: 820px) {
+        .payment-modal {
+            padding: 1rem 1.25rem;
+        }
+
+        .payment-modal-header {
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.375rem;
+        }
+
+        .payment-modal-header h3 {
+            font-size: 1.0625rem;
+            line-height: 1.3;
+        }
+
+        .payment-modal-form {
+            gap: 0.5rem;
+        }
+
+        .payment-modal-form label {
+            font-size: 0.625rem;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.125rem;
+        }
+
+        .payment-modal-form input[type='text'],
+        .payment-modal-form input[type='number'] {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-radius: 0.875rem;
+            font-size: 0.875rem;
+        }
+
+        .payment-modal-form button[type='button'] {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+
+        .pm-total {
+            padding: 0.5rem 0.875rem;
+            border-radius: 1.25rem;
+        }
+
+        .pm-total-amount {
+            font-size: 1.25rem;
+        }
+
+        .pm-expiry {
+            height: 38px;
+            border-radius: 0.875rem;
+            font-size: 0.75rem;
+        }
+
+        .pm-submit {
+            padding-top: 0.625rem;
+            padding-bottom: 0.625rem;
+        }
+
+        .pm-member-list {
+            max-height: 10rem;
+        }
+    }
+</style>
