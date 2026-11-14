@@ -1,7 +1,7 @@
 <script lang="ts">
     import { format, isBefore, parseISO, isWithinInterval, startOfDay, endOfDay, subDays, isValid } from 'date-fns';
     import { es } from 'date-fns/locale';
-    import { FileText, Filter, DollarSign, UserX, AlertCircle, ChevronDown, X } from 'lucide-svelte';
+    import { FileText, Filter, DollarSign, UserX, AlertCircle, ChevronDown } from 'lucide-svelte';
     import { toast } from 'svelte-sonner';
     import { MemberService, PaymentService, UserService } from '../../bindings/gympro';
     import type { MemberListItem, PaymentWithMember, User } from '../lib/types';
@@ -36,6 +36,39 @@
     let showFiltersPopover = $state(false);
 
     const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+    const periodOptions: { value: ReportType; label: string }[] = [
+        { value: 'all', label: 'Todos' },
+        { value: 'daily', label: 'Diario' },
+        { value: 'weekly', label: 'Semanal' },
+        { value: 'biweekly', label: 'Quincenal' },
+        { value: 'monthly', label: 'Mensual' },
+    ];
+
+    // Etiqueta corta del periodo activo para el botón del popover.
+    const periodLabel = $derived.by(() => {
+        switch (reportType) {
+            case 'all':
+                return 'Todos';
+            case 'daily': {
+                const date = parseISO(selectedDate);
+                return isValid(date) ? format(date, 'd MMM', { locale: es }) : 'Diario';
+            }
+            case 'weekly':
+                return 'Semanal';
+            case 'biweekly':
+                return 'Quincenal';
+            default:
+                return `${months[selectedMonth]} ${selectedYear}`;
+        }
+    });
+
+    function selectPeriod(value: ReportType) {
+        reportType = value;
+        if (value === 'daily') selectedDate = format(new Date(), 'yyyy-MM-dd');
+        // Mensual deja el popover abierto para elegir año y mes.
+        showFiltersPopover = value === 'monthly';
+    }
 
     function formatDateNI(dateStr: string | Date) {
         try {
@@ -356,7 +389,7 @@
     }
 </script>
 
-<div class="space-y-6 relative">
+<div class="h-full min-h-0 flex flex-col gap-6 relative print:block print:h-auto">
     <!-- Vista de impresión / PDF -->
     <div id="pdf-report-container" class="hidden bg-white text-black w-full absolute top-0 left-0 z-50" style="padding: 10mm 4mm;">
         <div class="flex items-center mb-4 border-b-2 border-black pb-2">
@@ -435,143 +468,118 @@
         <div class="pb-10"></div>
     </div>
 
-    <header class="print:hidden">
-        <div class="flex items-center justify-between gap-4">
-            <div class="flex items-center gap-2 flex-wrap">
-                {#if viewMode === 'income'}
-                    <div class="flex items-center gap-2 bg-emerald-500/10 px-4 py-2 rounded-lg border border-emerald-500/20">
-                        <DollarSign class="text-emerald-400" size={18} />
-                        <span class="text-sm text-emerald-200 font-medium">Total:</span>
-                        <span class="text-lg font-bold text-emerald-400">C$ {totalIncome.toFixed(2)}</span>
-                    </div>
-                {/if}
-                {#if viewMode === 'expirations'}
-                    <div class="flex items-center gap-2 bg-rose-500/10 px-4 py-2 rounded-lg border border-rose-500/20">
-                        <UserX class="text-rose-400" size={18} />
-                        <span class="text-sm text-rose-200 font-medium">Vencidos:</span>
-                        <span class="text-lg font-bold text-rose-400">{filteredData.length}</span>
-                    </div>
-                {/if}
-                <PdfPrintActions onExportPdf={handleExportPDF} targetId="pdf-report-container" />
-                <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700">
-                    <button
-                        onclick={() => (viewMode = 'income')}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium transition-all {viewMode === 'income'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}">Ingresos</button
-                    >
-                    <button
-                        onclick={() => (viewMode = 'expirations')}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium transition-all {viewMode === 'expirations'
-                            ? 'bg-rose-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}">Vencimientos</button
-                    >
+    <!-- Filtros + resumen en una sola fila (WXGA) -->
+    <div class="bg-slate-800/50 p-3 rounded-2xl border border-slate-700 flex flex-wrap items-center gap-2 print:hidden shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+            {#if viewMode === 'income'}
+                <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20 shrink-0">
+                    <DollarSign class="text-emerald-400" size={16} />
+                    <span class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider">Total</span>
+                    <span class="text-sm font-bold text-emerald-400 leading-none">C$ {totalIncome.toFixed(2)}</span>
                 </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Filtros -->
-    <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700 flex flex-row flex-wrap gap-4 items-center justify-between print:hidden">
-        <div class="flex flex-wrap items-center gap-4">
-            <div class="flex items-center gap-2 text-slate-300">
-                <Filter size={18} />
-                <span class="font-medium text-sm">Periodo:</span>
-            </div>
-            <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700">
-                <button
-                    onclick={() => {
-                        reportType = 'all';
-                        showFiltersPopover = false;
-                    }}
-                    class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType === 'all'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'}">Todos</button
-                >
-                <button
-                    onclick={() => {
-                        reportType = 'daily';
-                        selectedDate = format(new Date(), 'yyyy-MM-dd');
-                        showFiltersPopover = false;
-                    }}
-                    class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType === 'daily'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'}">Diario</button
-                >
-                <button
-                    onclick={() => {
-                        reportType = 'weekly';
-                        showFiltersPopover = false;
-                    }}
-                    class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType === 'weekly'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'}">Semanal</button
-                >
-                <button
-                    onclick={() => {
-                        reportType = 'biweekly';
-                        showFiltersPopover = false;
-                    }}
-                    class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType === 'biweekly'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'}">Quincenal</button
-                >
-                <button
-                    onclick={() => {
-                        reportType = 'monthly';
-                        showFiltersPopover = true;
-                    }}
-                    class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType === 'monthly'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'}">Mensual</button
-                >
-            </div>
-            {#if showFiltersPopover}
-                <div class="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center gap-3 shadow-xl z-50">
-                    {#if reportType === 'monthly'}
-                        <select
-                            value={selectedYear}
-                            onchange={(e) => (selectedYear = Number(e.currentTarget.value))}
-                            class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg p-1.5 outline-none"
-                        >
-                            {#each years as y (y)}
-                                <option value={y}>{y}</option>
-                            {/each}
-                        </select>
-                        <select
-                            value={selectedMonth}
-                            onchange={(e) => (selectedMonth = Number(e.currentTarget.value))}
-                            class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg p-1.5 outline-none"
-                        >
-                            {#each months as m, i (i)}
-                                <option value={i}>{m}</option>
-                            {/each}
-                        </select>
-                    {/if}
-                    <button
-                        onclick={() => {
-                            showFiltersPopover = false;
-                            reportType = reportType;
-                        }}
-                        class="p-1.5 hover:bg-slate-700 rounded-full text-slate-400"
-                    >
-                        <X size={14} />
-                    </button>
+            {:else}
+                <div class="flex items-center gap-2 bg-rose-500/10 px-3 py-1.5 rounded-lg border border-rose-500/20 shrink-0">
+                    <UserX class="text-rose-400" size={16} />
+                    <span class="text-[10px] text-rose-200 font-bold uppercase tracking-wider">Vencidos</span>
+                    <span class="text-sm font-bold text-rose-400 leading-none">{allFilteredData.length}</span>
                 </div>
             {/if}
+
+            <!-- Modo del reporte -->
+            <div class="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700 shrink-0">
+                <button
+                    type="button"
+                    onclick={() => (viewMode = 'income')}
+                    class="px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-all {viewMode === 'income'
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}">Ingresos</button
+                >
+                <button
+                    type="button"
+                    onclick={() => (viewMode = 'expirations')}
+                    class="px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-all {viewMode === 'expirations'
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}">Vencimientos</button
+                >
+            </div>
+
+            <!-- Periodo como popover -->
+            <div class="relative shrink-0">
+                <button
+                    type="button"
+                    onclick={() => (showFiltersPopover = !showFiltersPopover)}
+                    class="flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 hover:bg-slate-800 transition-colors"
+                    title="Periodo del reporte"
+                >
+                    <Filter size={15} class="text-slate-400" />
+                    <span class="whitespace-nowrap">{periodLabel}</span>
+                    <ChevronDown size={14} class="text-slate-400 transition-transform {showFiltersPopover ? 'rotate-180' : ''}" />
+                </button>
+
+                {#if showFiltersPopover}
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
+                    <div class="fixed inset-0 z-40" onclick={() => (showFiltersPopover = false)}></div>
+                    <div class="absolute top-full left-0 mt-2 z-50 w-60 bg-slate-800 border border-slate-700 rounded-xl shadow-xl shadow-black/50 p-1.5 animate-in fade-in zoom-in-95 duration-150 origin-top-left">
+                        {#each periodOptions as option (option.value)}
+                            <button
+                                type="button"
+                                onclick={() => selectPeriod(option.value)}
+                                class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left transition-colors {reportType === option.value
+                                    ? 'bg-indigo-600 text-white'
+                                    : 'text-slate-300 hover:bg-slate-700 hover:text-slate-100'}"
+                            >
+                                <span>{option.label}</span>
+                                {#if reportType === option.value}
+                                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-80">Activo</span>
+                                {/if}
+                            </button>
+                        {/each}
+
+                        {#if reportType === 'monthly'}
+                            <div class="mt-1.5 pt-2 border-t border-slate-700 grid grid-cols-2 gap-1.5 px-1 pb-0.5">
+                                <select
+                                    value={selectedYear}
+                                    onchange={(e) => (selectedYear = Number(e.currentTarget.value))}
+                                    class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
+                                    title="Año"
+                                    aria-label="Año"
+                                >
+                                    {#each years as y (y)}
+                                        <option value={y}>{y}</option>
+                                    {/each}
+                                </select>
+                                <select
+                                    value={selectedMonth}
+                                    onchange={(e) => (selectedMonth = Number(e.currentTarget.value))}
+                                    class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
+                                    title="Mes"
+                                    aria-label="Mes"
+                                >
+                                    {#each months as m, i (i)}
+                                        <option value={i}>{m}</option>
+                                    {/each}
+                                </select>
+                            </div>
+                        {/if}
+                    </div>
+                {/if}
+            </div>
         </div>
-        <div class="flex flex-wrap items-center gap-4">
+
+        <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
             <div class="relative">
                 <button
+                    type="button"
                     onclick={() => (isMemberDropdownOpen = !isMemberDropdownOpen)}
-                    class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg p-2.5 min-w-[160px]"
+                    class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 min-w-[140px]"
                 >
-                    <span class="truncate max-w-[140px]">
+                    <span class="truncate max-w-[112px]">
                         {selectedMember === 'all'
                             ? 'Todos los clientes'
                             : members.find((m) => m.id === selectedMember)?.full_name || 'Cliente'}
                     </span>
-                    <ChevronDown size={16} class={isMemberDropdownOpen ? 'rotate-180' : ''} />
+                    <ChevronDown size={14} class={isMemberDropdownOpen ? 'rotate-180' : ''} />
                 </button>
                 {#if isMemberDropdownOpen}
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -629,13 +637,14 @@
             </div>
             <div class="relative">
                 <button
+                    type="button"
                     onclick={() => (isUserDropdownOpen = !isUserDropdownOpen)}
-                    class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg p-2.5 min-w-[160px]"
+                    class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2 min-w-[140px]"
                 >
-                    <span class="truncate max-w-[140px]">
+                    <span class="truncate max-w-[112px]">
                         {selectedUser === 'all' ? 'Todos los usuarios' : users.find((u) => u.id === selectedUser)?.full_name || 'Usuario'}
                     </span>
-                    <ChevronDown size={16} class={isUserDropdownOpen ? 'rotate-180' : ''} />
+                    <ChevronDown size={14} class={isUserDropdownOpen ? 'rotate-180' : ''} />
                 </button>
                 {#if isUserDropdownOpen}
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -675,14 +684,16 @@
                     </div>
                 {/if}
             </div>
+
+            <PdfPrintActions onExportPdf={handleExportPDF} targetId="pdf-report-container" class="shrink-0" />
         </div>
     </div>
 
     <!-- Tabla de datos -->
-    <div class="print:hidden">
-        <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800">
-            <div class="p-6 border-b border-slate-800">
-                <div class="overflow-x-auto max-h-[calc(100vh-450px)]">
+    <div class="print:hidden flex-1 min-h-0 flex flex-col">
+        <div class="bg-slate-900 glossy-card rounded-xl shadow-lg border border-slate-800 flex flex-col flex-1 min-h-0">
+            <div class="p-6 border-b border-slate-800 flex flex-col flex-1 min-h-0">
+                <div class="flex-1 min-h-0 overflow-auto">
                     <table class="min-w-full divide-y divide-slate-800">
                         <thead class="bg-slate-900 sticky top-0 z-10">
                             <tr>
@@ -750,7 +761,7 @@
                     </table>
                 </div>
                 {#if paginatedData.totalPages > 1}
-                    <div class="sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
+                    <div class="shrink-0 sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
                         <Pagination
                             currentPage={currentPage}
                             totalPages={paginatedData.totalPages}

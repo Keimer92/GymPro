@@ -248,7 +248,7 @@
     });
 </script>
 
-<div class="space-y-8 animate-in fade-in duration-500">
+<div class="space-y-6 animate-in fade-in duration-500">
     <!-- Filters Ribbon -->
     <div class="bg-slate-800/50 p-3 rounded-3xl border border-slate-700 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
         <div class="flex flex-wrap items-center gap-3">
@@ -445,7 +445,7 @@
             <button
                 type="button"
                 onclick={() => (showDeleted = !showDeleted)}
-                class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl transition-all border {showDeleted
+                class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl transition-all border {showDeleted
                     ? 'bg-rose-900/30 border-rose-800 text-rose-400 hover:bg-rose-900/50'
                     : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700 hover:text-slate-200'}"
             >

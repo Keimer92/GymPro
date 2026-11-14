@@ -62,3 +62,6 @@ Desktop.ini
 $RECYCLE.BIN/
 ehthumbs.db
 *.lnk
+
+# Compass project ignore rules
+.task/

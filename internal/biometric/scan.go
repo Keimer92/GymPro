@@ -66,7 +66,7 @@ func (m *Manager) StartBackgroundScan() error {
 			}
 			if readers == 0 {
 				m.setSensor(SensorDisconnected, "No se detectó ningún lector de huellas conectado.", 0)
-				time.Sleep(scanRetryDelay)
+				time.Sleep(time.Second)
 				continue
 			}
 
