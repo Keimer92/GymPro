@@ -44,6 +44,15 @@ type Supervisor struct {
 	// inundar el frontend con un evento por cada línea de "Bad MAC".
 	lastSessionErrMu sync.Mutex
 	lastSessionErr   time.Time
+
+	// Historial reciente de "Bad MAC": si se repite, la sesión está rota y
+	// enviar sólo haría esperar 40 s por un timeout seguro.
+	corruptMu    sync.Mutex
+	corruptTimes []time.Time
+
+	// engineLocked: este proceso es el único que puede lanzar el motor de
+	// WhatsApp (dos instancias sobre la misma sesión la corrompen).
+	engineLocked bool
 }
 
 func New(emit Emit) *Supervisor {
@@ -137,6 +146,36 @@ func (s *Supervisor) emitSessionCorrupt(message ...string) {
 	}
 }
 
+// noteSessionCorruption acumula las señales de "Bad MAC" de los últimos 60 s.
+// Varias seguidas indican que la sesión está rota de verdad y no un fallo
+// puntual de un contacto concreto (cada evento emite dos líneas).
+func (s *Supervisor) noteSessionCorruption() {
+	now := time.Now()
+	s.corruptMu.Lock()
+	keep := s.corruptTimes[:0]
+	for _, t := range s.corruptTimes {
+		if now.Sub(t) < time.Minute {
+			keep = append(keep, t)
+		}
+	}
+	s.corruptTimes = append(keep, now)
+	s.corruptMu.Unlock()
+}
+
+// sessionCorrupt informa si la sesión viene fallando de forma sostenida.
+func (s *Supervisor) sessionCorrupt() bool {
+	cut := time.Now().Add(-time.Minute)
+	s.corruptMu.Lock()
+	defer s.corruptMu.Unlock()
+	n := 0
+	for _, t := range s.corruptTimes {
+		if t.After(cut) {
+			n++
+		}
+	}
+	return n >= 6
+}
+
 // Start lanza el motor. Es inmediato: el arranque real corre en una goroutine,
 // como el `tauri::async_runtime::spawn` de Rust.
 func (s *Supervisor) Start(force *bool) {
@@ -184,6 +223,21 @@ func (s *Supervisor) Start(force *bool) {
 			s.emit("whatsapp-status", status)
 		}
 		return
+	}
+	if !s.engineLocked {
+		ok, err := acquireEngineInstance()
+		if err != nil {
+			waLog("⚠️ No se pudo crear el candado de instancia del motor: " + err.Error())
+		} else if !ok {
+			s.mu.Unlock()
+			msg := "Otra ventana de GymPro ya está usando WhatsApp. Ciérrala y vuelve a intentar."
+			waCritical("%s", msg)
+			s.sendStatus("disconnected", msg)
+			return
+		} else {
+			s.engineLocked = true
+			waLog("Candado de instancia del motor adquirido")
+		}
 	}
 	s.starting = true
 	generation := s.generation
@@ -299,6 +353,7 @@ func (s *Supervisor) run(generation uint64, runDone chan struct{}) {
 			// establecer y los envíos (incluidos los recibos) expiran a los
 			// 40 s. Lo avisamos al frontend para que pida re-escanear el QR.
 			if isSessionCorruption(trimmed) {
+				s.noteSessionCorruption()
 				s.emitSessionCorrupt()
 			}
 		})
@@ -478,9 +533,24 @@ func (s *Supervisor) SendDirect(number, message string) (string, error) {
 }
 
 func (s *Supervisor) SendImage(number, imagePath, caption string) error {
-	logFilePath()
+    logFilePath()
 
-	s.mu.Lock()
+    // Con la sesión corrupta (Bad MAC repetido) el motor no puede cifrar ni
+    // subir nada: esperar 40 s sólo alarga el fallo.
+    if s.sessionCorrupt() {
+            msg := "La sesión de WhatsApp está corrupta (Bad MAC): los envíos no se entregan. Vuelve a escanear el QR en Configuración → WhatsApp."
+            waLog("ENVIAR IMAGEN bloqueado: " + msg)
+            if s.emit != nil {
+                    s.emit("whatsapp-outbound-message", map[string]any{
+                            "status":  "error",
+                            "type":    "image",
+                            "message": msg,
+                    })
+            }
+            return errors.New(msg)
+    }
+
+    s.mu.Lock()
 	stdin := s.stdin
 	s.mu.Unlock()
 
