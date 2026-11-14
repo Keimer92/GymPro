@@ -114,9 +114,6 @@ const getInitialTheme = (): Theme => {
     return "system";
 };
 
-const getInitialSidebarOpen = () =>
-    typeof window === "undefined" || !window.matchMedia("(max-width: 720px)").matches;
-
 function applyTheme(theme: Theme) {
     if (typeof document === "undefined") return;
     const prefersDark = typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -127,7 +124,8 @@ function applyTheme(theme: Theme) {
 class AppStore {
     hasHydrated = $state(false);
 
-    isSidebarOpen = $state(getInitialSidebarOpen());
+    // El sidebar arranca siempre colapsado para dejar más espacio de trabajo.
+    isSidebarOpen = $state(false);
     sidebarWidth = $state(280);
     appName = $state("Malpaisillo Gym");
     title = $state("Resumen");
