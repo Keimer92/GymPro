@@ -77,6 +77,10 @@ func main() {
 		log.Println("✅ .env cargado:", path)
 	}
 
+	// Log de diagnóstico de WhatsApp en el Escritorio: se crea al abrir la app,
+	// no cuando arranca el motor, para que exista aunque el motor falle.
+	whatsapp.InitDiagnostics()
+
 	database, err := db.Open()
 	if err != nil {
 		log.Fatalf("failed to open DB: %v", err)

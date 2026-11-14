@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -156,6 +157,32 @@ func DiagFromFrontend(msg string) {
 		return
 	}
 	waDiag("UI", msg)
+}
+
+// InitDiagnostics crea el log del Escritorio al abrir la aplicación, sin
+// esperar a que arranque el motor de WhatsApp. Si el Escritorio no se puede
+// escribir (antivirus, acceso a carpetas controlado, Escritorio redirigido a
+// una ruta inexistente), cae en AppData y deja constancia en app.log.
+func InitDiagnostics() {
+	path := diagFilePath()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		fallbackDiag(fmt.Sprintf("no se pudo preparar %s: %v", path, err))
+	} else if f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err != nil {
+		fallbackDiag(fmt.Sprintf("no se pudo escribir %s: %v", path, err))
+	} else {
+		f.Close()
+	}
+	log.Printf("log de diagnóstico de WhatsApp: %s", diagFilePath())
+	writeDiag("========== INICIO DE APLICACIÓN ==========")
+	writeDiag(fmt.Sprintf("GymPro %s | %s | perfil=%s", AppVersion, runtime.GOOS, profileName()))
+	writeDiag("usuario: " + os.Getenv("USERNAME"))
+	writeDiag("archivo: " + diagFilePath())
+}
+
+// fallbackDiag mueve el log a AppData cuando el Escritorio no es escribible.
+func fallbackDiag(motivo string) {
+	diagPath = filepath.Join(appcfg.AppDataDir(), "GymPro-WhatsApp.log")
+	log.Printf("⚠️ log de diagnóstico movido a %s (%s)", diagPath, motivo)
 }
 
 // DiagHeader deja una cabecera con el entorno del motor al abrir una sesión.
