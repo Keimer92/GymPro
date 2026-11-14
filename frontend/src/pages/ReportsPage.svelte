@@ -278,9 +278,15 @@
             return `${base} - ${formatDateNI(date)}`;
         } else if (reportType === 'weekly') {
             const date = new Date();
+            if (viewMode === 'expirations') {
+                return `${base} - Próxima semana: ${formatDateNI(date)} al ${formatDateNI(addDays(date, 6))}`;
+            }
             return `${base} - Semana de ${formatDateNI(subDays(date, 6))} al ${formatDateNI(date)}`;
         } else if (reportType === 'biweekly') {
             const date = new Date();
+            if (viewMode === 'expirations') {
+                return `${base} - Próxima quincena: ${formatDateNI(date)} al ${formatDateNI(addDays(date, 14))}`;
+            }
             return `${base} - Quincena de ${formatDateNI(subDays(date, 14))} al ${formatDateNI(date)}`;
         } else if (reportType === 'range') {
             const s = rangeStart ? formatDateNI(rangeStart) : '…';
