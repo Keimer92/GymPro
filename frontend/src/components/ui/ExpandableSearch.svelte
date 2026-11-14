@@ -54,13 +54,15 @@
 </script>
 
 <!-- Tono distintivo índigo + animación de entrada/salida al expandirse. -->
-<div class="flex items-center shrink-0">
+<!-- Overlay: al expandirse flota por encima de la página y no empuja a los
+     elementos vecinos (position: absolute respecto al wrapper relative). -->
+<div class="relative flex items-center shrink-0">
     {#if expanded}
         <div
             in:scale={{ start: 0.92, opacity: 0, duration: 160 }}
             out:scale={{ start: 0.92, opacity: 0, duration: 120 }}
-            style="transform-origin: top left;"
-            class="flex items-center gap-1.5 bg-slate-900 border border-indigo-500/60 rounded-lg pl-2 pr-1 py-1.5 shadow-lg shadow-indigo-900/40 ring-1 ring-indigo-500/20 transition-colors focus-within:border-indigo-400 focus-within:ring-indigo-400/50"
+            style="transform-origin: top right; position: absolute; right: 0; top: 0; z-index: 50;"
+            class="flex items-center gap-1.5 bg-slate-900 border border-indigo-500/60 rounded-lg pl-2 pr-1 py-1.5 shadow-2xl shadow-indigo-900/50 ring-1 ring-indigo-500/20 transition-colors focus-within:border-indigo-400 focus-within:ring-indigo-400/50"
         >
             <Search size={16} class="text-indigo-400 shrink-0" />
             <input
