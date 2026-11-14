@@ -36,6 +36,33 @@
     let isMemberDropdownOpen = $state(false);
     let isUserDropdownOpen = $state(false);
     let showFiltersPopover = $state(false);
+    // Popover posicionado con `position: fixed` para no recortarse ni quedar
+    // detrás de la tabla si algún contenedor ancestro recorta (`overflow`).
+    let periodBtnEl = $state<HTMLButtonElement>();
+    let popoverPos = $state<{ top: number; left: number } | null>(null);
+
+    function updatePeriodPopoverPos() {
+        if (!periodBtnEl) return;
+        const r = periodBtnEl.getBoundingClientRect();
+        const left = Math.min(r.left, window.innerWidth - 250);
+        popoverPos = { top: r.bottom + 8, left: Math.max(8, left) };
+    }
+
+    function togglePeriodPopover() {
+        showFiltersPopover = !showFiltersPopover;
+        if (showFiltersPopover) queueMicrotask(updatePeriodPopoverPos);
+    }
+
+    $effect(() => {
+        if (!showFiltersPopover) return;
+        const handler = () => updatePeriodPopoverPos();
+        window.addEventListener('scroll', handler, true);
+        window.addEventListener('resize', handler);
+        return () => {
+            window.removeEventListener('scroll', handler, true);
+            window.removeEventListener('resize', handler);
+        };
+    });
 
     const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -528,7 +555,8 @@
             <div class="relative shrink-0">
                 <button
                     type="button"
-                    onclick={() => (showFiltersPopover = !showFiltersPopover)}
+                    bind:this={periodBtnEl}
+                    onclick={togglePeriodPopover}
                     class="flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 hover:bg-slate-800 transition-colors"
                     title="Periodo del reporte"
                 >
@@ -541,7 +569,7 @@
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
                     <!-- svelte-ignore a11y_no_static_element_interactions -->
                     <div class="fixed inset-0 z-40" onclick={() => (showFiltersPopover = false)}></div>
-                    <div class="absolute top-full left-0 mt-2 z-50 w-60 bg-slate-800 border border-slate-700 rounded-xl shadow-xl shadow-black/50 p-1.5 animate-in fade-in zoom-in-95 duration-150 origin-top-left">
+                    <div style="position: fixed; top: {popoverPos?.top ?? 0}px; left: {popoverPos?.left ?? 0}px;" class="z-50 w-60 bg-slate-800 border border-slate-700 rounded-xl shadow-xl shadow-black/50 p-1.5 animate-in fade-in zoom-in-95 duration-150 origin-top-left">
                         {#each periodOptions as option (option.value)}
                             <button
                                 type="button"

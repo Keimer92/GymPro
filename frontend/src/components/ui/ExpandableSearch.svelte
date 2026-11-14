@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Search, X } from 'lucide-svelte';
+    import { scale, fade } from 'svelte/transition';
 
     type Props = {
         value?: string;
@@ -52,12 +53,15 @@
     }
 </script>
 
+<!-- Tono distintivo índigo + animación de entrada/salida al expandirse. -->
 <div class="flex items-center shrink-0">
     {#if expanded}
         <div
-            class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg pl-2 pr-1 py-1.5 shadow-lg shadow-black/30"
+            in:scale={{ start: 0.92, opacity: 0, duration: 160, origin: 'top left' }}
+            out:scale={{ start: 0.92, opacity: 0, duration: 120, origin: 'top left' }}
+            class="flex items-center gap-1.5 bg-slate-900 border border-indigo-500/60 rounded-lg pl-2 pr-1 py-1.5 shadow-lg shadow-indigo-900/40 ring-1 ring-indigo-500/20 transition-colors focus-within:border-indigo-400 focus-within:ring-indigo-400/50"
         >
-            <Search size={16} class="text-slate-400 shrink-0" />
+            <Search size={16} class="text-indigo-400 shrink-0" />
             <input
                 bind:this={inputEl}
                 {value}
@@ -66,22 +70,30 @@
                 oninput={handleInput}
                 onfocus={() => onfocus?.()}
                 onblur={handleBlur}
-                class="bg-transparent text-slate-200 text-sm outline-none border-none p-0 m-0 min-w-[60px]"
+                class="bg-transparent text-slate-100 text-sm outline-none border-none p-0 m-0 min-w-[60px] placeholder:text-slate-500"
             />
             {#if value}
-                <button type="button" onclick={clear} class="shrink-0 p-0.5 rounded hover:bg-slate-700" aria-label="Limpiar">
-                    <X size={14} class="text-slate-400 hover:text-slate-200" />
+                <button
+                    type="button"
+                    onclick={clear}
+                    class="shrink-0 p-0.5 rounded-full bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition-colors"
+                    aria-label="Limpiar"
+                    title="Limpiar"
+                >
+                    <X size={14} />
                 </button>
             {/if}
         </div>
     {:else}
         <button
             type="button"
+            in:fade={{ duration: 120 }}
+            out:fade={{ duration: 120 }}
             onclick={toggle}
             {placeholder}
             aria-label="Buscar"
             title="Buscar"
-            class="p-2 rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+            class="p-2 rounded-lg text-slate-300 hover:bg-indigo-500/15 hover:text-indigo-300 border border-transparent hover:border-indigo-500/40 transition-all"
         >
             <Search size={18} />
         </button>

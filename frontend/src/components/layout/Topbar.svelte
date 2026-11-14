@@ -1181,7 +1181,7 @@
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div class="fixed inset-0 z-10" onclick={() => (showWhatsappHistory = false)}></div>
                 <div
-                    class="absolute right-0 top-full mt-2 w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+                    class="absolute right-0 top-full mt-2 w-[720px] max-w-[calc(100vw-1.5rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
                 >
                     <!-- Header -->
                     <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-800/50">
@@ -1343,7 +1343,9 @@
 
                         <!-- Connected State -->
                         {#if app.whatsappStatus === 'connected'}
-                            <div class="p-4 space-y-3">
+                            <!-- Perfil + acciones a la izquierda, historial lateral a la derecha -->
+                            <div class="flex flex-col lg:flex-row">
+                                <div class="flex-1 min-w-0 p-4 space-y-3 lg:border-r lg:border-slate-800">
                                 <!-- Account Details -->
                                 <div class="flex items-center gap-3 p-3 bg-slate-800/40 rounded-xl border border-slate-800">
                                     <div
@@ -1464,6 +1466,71 @@
                                     </button>
                                 {/if}
                             </div>
+                        <!-- Columna derecha: historial de mensajes, lateral al perfil -->
+                        <div class="lg:w-80 p-3 space-y-2 border-t lg:border-t-0 border-slate-800">
+                            <!-- Recent Logs -->
+                            <div class="p-3 border-t border-slate-800 space-y-2">
+                                <p class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                                    Últimos Mensajes
+                                </p>
+                                {#if app.whatsappHistory.length === 0}
+                                    <div
+                                        class="text-center py-4 text-slate-500 text-[11px] bg-slate-900 border border-slate-800 rounded-xl"
+                                    >
+                                        No hay mensajes recientes
+                                    </div>
+                                {:else}
+                                    <div class="space-y-1.5 max-h-[300px] overflow-y-auto custom-scrollbar">
+                                        {#each app.whatsappHistory.slice(0, 15) as log (log.id)}
+                                            <!-- svelte-ignore a11y_click_events_have_key_events -->
+                                            <!-- svelte-ignore a11y_no_static_element_interactions -->
+                                            <div
+                                                role="button"
+                                                tabindex="0"
+                                                onclick={() => (expandedLogId = expandedLogId === log.id ? null : log.id)}
+                                                class="p-2 hover:bg-slate-800/40 rounded-lg border border-slate-800/50 flex flex-col gap-1 text-[11px] transition-all cursor-pointer"
+                                            >
+                                                <div class="flex justify-between items-center">
+                                                    <span
+                                                        class="text-slate-300 font-bold truncate max-w-[140px]"
+                                                        title={log.recipientName}>{log.recipientName}</span
+                                                    >
+                                                    <span
+                                                        class="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 {log.status ===
+                                                        'success'
+                                                            ? 'bg-emerald-500/10 text-emerald-400'
+                                                            : 'bg-rose-500/10 text-rose-500'}"
+                                                    >
+                                                        {log.status === 'success' ? 'Enviado' : 'Fallido'}
+                                                    </span>
+                                                </div>
+                                                <div class="flex justify-between items-center text-[9px] text-slate-500">
+                                                    <span>
+                                                        {log.type === 'payment'
+                                                            ? 'Recibo'
+                                                            : log.type === 'reminder'
+                                                              ? 'Recordatorio'
+                                                              : 'Prueba'}{" "}
+                                                        · {log.phoneNumber}
+                                                    </span>
+                                                    <span>{formatDistanceToNow(log.timestamp)}</span>
+                                                </div>
+                                                {#if expandedLogId === log.id && log.messageText}
+                                                    <div class="mt-1 p-2 bg-slate-900 rounded border border-slate-800">
+                                                        <p
+                                                            class="text-[10px] text-slate-400 whitespace-pre-wrap font-mono leading-relaxed"
+                                                        >
+                                                            {log.messageText}
+                                                        </p>
+                                                    </div>
+                                                {/if}
+                                            </div>
+                                        {/each}
+                                    </div>
+                                {/if}
+                            </div>
+                        </div>
+                        </div>
                         {/if}
 
                         <!-- Service Stats -->
@@ -1493,67 +1560,6 @@
                             </div>
                         </div>
 
-                        <!-- Recent Logs -->
-                        <div class="p-3 border-t border-slate-800 space-y-2">
-                            <p class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
-                                Últimos Mensajes
-                            </p>
-                            {#if app.whatsappHistory.length === 0}
-                                <div
-                                    class="text-center py-4 text-slate-500 text-[11px] bg-slate-900 border border-slate-800 rounded-xl"
-                                >
-                                    No hay mensajes recientes
-                                </div>
-                            {:else}
-                                <div class="space-y-1.5 max-h-[300px] overflow-y-auto custom-scrollbar">
-                                    {#each app.whatsappHistory.slice(0, 15) as log (log.id)}
-                                        <!-- svelte-ignore a11y_click_events_have_key_events -->
-                                        <!-- svelte-ignore a11y_no_static_element_interactions -->
-                                        <div
-                                            role="button"
-                                            tabindex="0"
-                                            onclick={() => (expandedLogId = expandedLogId === log.id ? null : log.id)}
-                                            class="p-2 hover:bg-slate-800/40 rounded-lg border border-slate-800/50 flex flex-col gap-1 text-[11px] transition-all cursor-pointer"
-                                        >
-                                            <div class="flex justify-between items-center">
-                                                <span
-                                                    class="text-slate-300 font-bold truncate max-w-[140px]"
-                                                    title={log.recipientName}>{log.recipientName}</span
-                                                >
-                                                <span
-                                                    class="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 {log.status ===
-                                                    'success'
-                                                        ? 'bg-emerald-500/10 text-emerald-400'
-                                                        : 'bg-rose-500/10 text-rose-500'}"
-                                                >
-                                                    {log.status === 'success' ? 'Enviado' : 'Fallido'}
-                                                </span>
-                                            </div>
-                                            <div class="flex justify-between items-center text-[9px] text-slate-500">
-                                                <span>
-                                                    {log.type === 'payment'
-                                                        ? 'Recibo'
-                                                        : log.type === 'reminder'
-                                                          ? 'Recordatorio'
-                                                          : 'Prueba'}{" "}
-                                                    · {log.phoneNumber}
-                                                </span>
-                                                <span>{formatDistanceToNow(log.timestamp)}</span>
-                                            </div>
-                                            {#if expandedLogId === log.id && log.messageText}
-                                                <div class="mt-1 p-2 bg-slate-900 rounded border border-slate-800">
-                                                    <p
-                                                        class="text-[10px] text-slate-400 whitespace-pre-wrap font-mono leading-relaxed"
-                                                    >
-                                                        {log.messageText}
-                                                    </p>
-                                                </div>
-                                            {/if}
-                                        </div>
-                                    {/each}
-                                </div>
-                            {/if}
-                        </div>
                     </div>
                 </div>
             {/if}
