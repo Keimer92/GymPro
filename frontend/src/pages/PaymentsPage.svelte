@@ -1826,8 +1826,8 @@
     </div>
 
     <!-- Filtros + resumen en una sola fila (WXGA) -->
-    <div class="bg-slate-800/50 p-3 rounded-2xl border border-slate-700 flex flex-wrap items-center gap-2 print:hidden shrink-0">
-        <div class="flex flex-wrap items-center gap-2">
+    <div class="bg-slate-800/50 p-3 rounded-2xl border border-slate-700 flex flex-nowrap items-center gap-2 print:hidden shrink-0 overflow-x-auto">
+        <div class="flex flex-nowrap items-center gap-2">
             <!-- Periodo como popover -->
             <div class="relative shrink-0">
                 <button type="button" onclick={() => (showFiltersPopover = !showFiltersPopover)} class="flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 hover:bg-slate-800 transition-colors" title="Periodo del reporte">
@@ -1886,9 +1886,9 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
+        <div class="flex flex-nowrap items-center gap-2 lg:ml-auto">
             <!-- Buscador -->
-            <div class="relative flex-1 min-w-[220px] lg:w-64 lg:flex-none">
+            <div class="relative flex-1 min-w-[160px] lg:w-48 lg:flex-none">
                 <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                 <input type="text" placeholder="Buscar pagos por cliente..." class="pl-10 pr-20 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-full transition-all" value={searchTerm} oninput={(e) => (searchTerm = (e.currentTarget as HTMLInputElement).value)} onfocus={() => (isSearchFocused = true)} onblur={() => setTimeout(() => (isSearchFocused = false), 300)} />
                 <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
