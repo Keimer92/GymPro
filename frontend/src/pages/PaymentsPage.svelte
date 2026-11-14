@@ -960,7 +960,10 @@
                     const base64Data = imgData.split(',')[1];
                     dbg(`PNG generado, bytes base64=${base64Data.length}`);
 
-                    const imagePath = await CoreService.SaveTempFileBase64(`whatsapp_receipt_${payment.id.slice(0, 8)}.png`, base64Data);
+                    // Nombre único por intento: dos envíos del mismo pago no deben
+                    // pisarse el archivo (el segundo se quedaba sin imagen).
+                    const uniqueName = `whatsapp_receipt_${payment.id.slice(0, 8)}_${Date.now()}.png`;
+                    const imagePath = await CoreService.SaveTempFileBase64(uniqueName, base64Data);
                     dbg(`archivo temporal guardado: ${imagePath}`);
 
                     // Send image via WhatsApp
