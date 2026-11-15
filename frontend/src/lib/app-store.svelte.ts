@@ -76,8 +76,18 @@ export interface WhatsAppLog {
 
 const STORAGE_KEY = "app-storage";
 
-const defaultReminderMessage =
+// Plantilla anterior: tenía una frase en inglés ("sigue enjoying your progress").
+// Se conserva solo para poder migrar los mensajes ya guardados.
+const legacyReminderMessage =
     "¡Hola {memberName}! 👋\n\nTu membresía *{planName}* está por vencer {daysText} 📅\n\n📆 Fecha: *{expiryDate}*\n\n💪 ¡No pares tu rutina! Renueva pronto y sigue enjoying your progress.\n\n¡Te esperamos en el gimnasio! 🏋️";
+
+const defaultReminderMessage =
+    "¡Hola {memberName}! 👋\n\nTu membresía *{planName}* está por vencer {daysText} 📅\n\n📆 Fecha: *{expiryDate}*\n\n💪 ¡No pares tu rutina! Renueva pronto y sigue con tu progreso.\n\n¡Te esperamos en el gimnasio! 🏋️";
+
+// Actualiza únicamente el texto por defecto antiguo; los mensajes
+// personalizados por el usuario se respetan tal cual.
+const normalizeReminderMessage = (message?: string) =>
+    message === legacyReminderMessage ? defaultReminderMessage : message;
 
 const clamp255 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
 
@@ -483,6 +493,8 @@ class AppStore {
                     (this as never as Record<string, unknown>)[key] = value;
                 }
             }
+            // La nube puede traer la plantilla antigua; se corrige al aplicarla.
+            this.reminderMessage = normalizeReminderMessage(this.reminderMessage) ?? this.reminderMessage;
             if (typeof document !== 'undefined') {
                 applyTheme(this.theme);
                 if (this.accentColor) setAccentCSSVars(this.accentColor);
@@ -518,7 +530,7 @@ class AppStore {
                 assign("whatsappDisplayName", s.whatsappDisplayName as string | undefined);
                 assign("sendPaymentConfirmation", s.sendPaymentConfirmation as boolean | undefined);
                 assign("sendExpirationReminder", s.sendExpirationReminder as boolean | undefined);
-                assign("reminderMessage", s.reminderMessage as string | undefined);
+                assign("reminderMessage", normalizeReminderMessage(s.reminderMessage as string | undefined));
                 assign("lastReminderCheckDate", s.lastReminderCheckDate as string | undefined);
                 assign("whatsappHistory", s.whatsappHistory as WhatsAppLog[] | undefined);
                 assign("fingerprintSteps", (s.fingerprintSteps as number | undefined) ?? 4);
