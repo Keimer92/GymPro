@@ -25,7 +25,13 @@ func (s *WhatsappService) ServiceShutdown() error {
 }
 
 func (s *WhatsappService) LogoutWhatsApp() error {
-	return s.sup.Logout()
+	if err := s.sup.Logout(); err != nil {
+		return err
+	}
+	// Al cerrar sesión se arranca el motor de inmediato para que emita un QR
+	// nuevo sin que el usuario tenga que pulsar "Generar Código QR".
+	s.sup.Start(nil)
+	return nil
 }
 
 func (s *WhatsappService) SendWhatsAppDirect(number string, message string) (string, error) {

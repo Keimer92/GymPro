@@ -174,6 +174,11 @@ class AppStore {
     /** Pausa las sincronizaciones automáticas, no la conexión WebSocket. */
     cloudEnabled = $state(true);
 
+    /** Respaldo con Google Drive. Desactivado por defecto: la sincronización
+     *  principal es Cloudflare D1. Al activarlo reaparece la tarjeta de Drive
+     *  en la barra superior y se habilitan los respaldos automáticos. */
+    googleDriveEnabled = $state(false);
+
     navigationMode = $state<NavigationMode>("sidebar");
 
     whatsappEnabled = $state(true);
@@ -412,6 +417,11 @@ class AppStore {
         this.persist();
     }
 
+    setGoogleDriveEnabled(enabled: boolean) {
+        this.googleDriveEnabled = enabled;
+        this.persist();
+    }
+
     persist() {
         if (typeof window === "undefined") return;
         const state = {
@@ -425,6 +435,7 @@ class AppStore {
             sidebarWidth: this.sidebarWidth,
             notifications: this.notifications,
             cloudEnabled: this.cloudEnabled,
+            googleDriveEnabled: this.googleDriveEnabled,
             navigationMode: this.navigationMode || "sidebar",
             whatsappEnabled: this.whatsappEnabled,
             whatsappConfig: this.whatsappConfig,
@@ -536,6 +547,7 @@ class AppStore {
                 assign("fingerprintSteps", (s.fingerprintSteps as number | undefined) ?? 4);
 
                 this.cloudEnabled = (s.cloudEnabled as boolean | undefined) ?? true;
+                this.googleDriveEnabled = (s.googleDriveEnabled as boolean | undefined) ?? false;
             } catch (error) {
                 console.warn("⚠️ AppStore: no se pudo hidratar el almacenamiento:", error);
             }

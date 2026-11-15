@@ -12,9 +12,10 @@
     let loadError = $state(false);
     let expiryFilter = $state<'upcoming' | 'expired'>('upcoming');
 
-    // Tarjetas interactivas: el click rota el periodo mostrado
-    let incomeMode = $state<PeriodMode>('month');
-    let salesIncomeMode = $state<PeriodMode>('month');
+    // Tarjetas interactivas: el click rota el periodo mostrado.
+    // Por defecto todas arrancan en el día actual.
+    let incomeMode = $state<PeriodMode>('today');
+    let salesIncomeMode = $state<PeriodMode>('today');
     let attendanceMode = $state<PeriodMode>('today');
 
     $effect(() => {

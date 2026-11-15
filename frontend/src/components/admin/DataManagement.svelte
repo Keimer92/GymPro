@@ -24,6 +24,8 @@
     import { AutoStartService, BackupService, CloudService, WhatsappService } from '../../../bindings/gympro';
     import { errMessage } from '../../lib/errors';
     import { activationBypassStorageKey } from '../../lib/activation-bypass';
+    import { app } from '../../lib/app-store.svelte';
+    import { GoogleDriveIcon } from '../BrandIcons';
 
     // Tablas importables con su etiqueta visible
     const IMPORT_TABLES = [
@@ -226,6 +228,45 @@
             >
                 <span
                     class="inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform {autoStart.enabled
+                        ? 'translate-x-6'
+                        : 'translate-x-1'}"
+                ></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Respaldo en Google Drive -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <header class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+            <GoogleDriveIcon size={18} class="shrink-0" mono />
+            <div class="min-w-0">
+                <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Respaldo en Google Drive</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Copia de seguridad opcional en la nube de Google</p>
+            </div>
+        </header>
+        <div class="px-6 py-5 flex items-center justify-between gap-6">
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Backup con Google</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {#if app.googleDriveEnabled}
+                        La tarjeta de Drive aparece en la barra superior y los respaldos automáticos están activos.
+                    {:else}
+                        Desactivado. La sincronización de datos usa Cloudflare D1.
+                    {/if}
+                </p>
+            </div>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={app.googleDriveEnabled}
+                aria-label="Activar respaldo en Google Drive"
+                onclick={() => app.setGoogleDriveEnabled(!app.googleDriveEnabled)}
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors {app.googleDriveEnabled
+                    ? 'bg-emerald-500'
+                    : 'bg-slate-300 dark:bg-slate-700'}"
+            >
+                <span
+                    class="inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform {app.googleDriveEnabled
                         ? 'translate-x-6'
                         : 'translate-x-1'}"
                 ></span>

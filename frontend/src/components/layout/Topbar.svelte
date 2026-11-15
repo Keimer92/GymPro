@@ -196,8 +196,11 @@
 
     async function handleLogoutWhatsapp() {
         try {
+            // El backend arranca el motor tras limpiar la sesión, así que el QR
+            // nuevo aparece solo (sin pulsar "Generar Código QR").
+            app.setWhatsappQr(null);
             await WhatsappService.LogoutWhatsApp();
-            toast.success('Sesión cerrada correctamente');
+            toast.success('Sesión cerrada · Generando nuevo código QR...');
         } catch (error) {
             toast.error('Error al cerrar sesión');
         }
@@ -220,10 +223,30 @@
 
     async function handleResetWhatsapp() {
         try {
+            app.setWhatsappQr(null);
             await WhatsappService.ClearWhatsappSession();
-            toast.success('Sesión de WhatsApp eliminada');
+            toast.success('Sesión eliminada · Generando nuevo código QR...');
+            // Arranca de inmediato para mostrar el QR sin un paso extra.
+            await WhatsappService.StartWhatsApp(true);
         } catch (error) {
             toast.error('Error al limpiar sesión de WhatsApp');
+        }
+    }
+
+    // Abre el panel de WhatsApp. Si no hay cuenta conectada, arranca el motor
+    // para que el QR se genere automáticamente al abrir el modal.
+    function toggleWhatsappPanel() {
+        const opening = !showWhatsappHistory;
+        showWhatsappHistory = opening;
+        showNotifications = false;
+        showAccentMenu = false;
+        showGdMenu = false;
+        showLogoEffectMenu = false;
+        confirmRelink = false;
+        if (opening && app.whatsappStatus !== 'connected' && connectivity.online) {
+            WhatsappService.StartWhatsApp(null).catch((error) => {
+                console.warn('No se pudo iniciar WhatsApp al abrir el panel:', error);
+            });
         }
     }
 
@@ -295,7 +318,16 @@
     let isGdBackingUp = $state(false);
     let gdProgressPct = $state(0);
 
+    // Si el respaldo con Google se desactiva desde Datos, el menú abierto
+    // deja de tener sentido.
+    $effect(() => {
+        if (!app.googleDriveEnabled) showGdMenu = false;
+    });
+
     function loadGdData() {
+        // Google Drive está desactivado por defecto; sin esto se leería el
+        // token y el caché aunque la tarjeta no exista en la interfaz.
+        if (!app.googleDriveEnabled) return;
         const storedSettings = localStorage.getItem('gympro-google-drive-settings');
         if (storedSettings) {
             try {
@@ -642,6 +674,16 @@
             ? date.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
             : null;
     });
+
+    // Resumen del último lote sincronizado: las entradas de un mismo sync
+    // comparten la marca de tiempo, así que basta agrupar por la más reciente.
+    const lastSyncBatch = $derived.by(() => {
+        if (syncLogs.length === 0) return [] as SyncLogEntry[];
+        const latest = syncLogs[0].time;
+        return syncLogs.filter((log) => log.time === latest);
+    });
+    const lastSyncRecords = $derived(lastSyncBatch.reduce((total, log) => total + log.records, 0));
+    const lastSyncFailed = $derived(lastSyncBatch.some((log) => log.status === 'error'));
 
     function addSyncLogs(entries: SyncLogEntry[]) {
         syncLogs = [...entries, ...syncLogs].slice(0, 50);
@@ -1124,14 +1166,7 @@
                 role="button"
                 tabindex="0"
                 class="flex items-center p-2 rounded-xl bg-slate-900/50 border border-slate-800 group transition-all cursor-pointer hover:bg-slate-900"
-                onclick={() => {
-                    showWhatsappHistory = !showWhatsappHistory;
-                    showNotifications = false;
-                    showAccentMenu = false;
-                    showGdMenu = false;
-                    showLogoEffectMenu = false;
-                    confirmRelink = false;
-                }}
+                onclick={toggleWhatsappPanel}
                 title={app.whatsappSessionError
                     ? 'WhatsApp: sesión corrupta, reescanear el QR'
                     : !connectivity.online
@@ -1190,7 +1225,7 @@
                             WhatsApp
                         </h3>
                         <div class="flex items-center gap-3">
-                            {#if app.whatsappHistory.length > 0}
+                            {#if app.whatsappStatus === 'connected' && app.whatsappHistory.length > 0}
                                 <button
                                     onclick={() => app.clearWhatsappHistory()}
                                     class="text-[11px] text-slate-400 hover:text-rose-400 transition-colors uppercase font-bold tracking-wider"
@@ -1254,7 +1289,7 @@
                                                     <QrCode size={24} class="text-slate-400" />
                                                 </div>
                                                 <p class="text-[11px] font-bold text-slate-400">
-                                                    Espera que inicie el motor
+                                                    Generando código QR...
                                                 </p>
                                             </div>
                                         {/if}
@@ -1566,6 +1601,7 @@
         </div>
 
         <!-- Google Drive Status and Backups Indicator -->
+        {#if app.googleDriveEnabled}
         <div class="relative">
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -1765,6 +1801,7 @@
                 </div>
             {/if}
         </div>
+        {/if}
 
         <!-- Sincronización Cloud Indicator - Hidden on mobile -->
         <div class="relative hidden sm:block">
@@ -1839,12 +1876,14 @@
                                 <RefreshCw size={13} class={isManualSync ? 'animate-spin' : ''} />
                                 {app.isSyncing ? 'Sync...' : 'Sync'}
                             </button>
-                            <button
-                                onclick={() => (syncLogs = [])}
-                                class="text-[11px] text-slate-400 hover:text-rose-400 transition-colors uppercase font-bold tracking-wider"
-                            >
-                                Limpiar
-                            </button>
+                            {#if syncLogs.length > 0}
+                                <button
+                                    onclick={() => (syncLogs = [])}
+                                    class="text-[11px] text-slate-400 hover:text-rose-400 transition-colors uppercase font-bold tracking-wider"
+                                >
+                                    Limpiar
+                                </button>
+                            {/if}
                         </div>
                     </div>
 
@@ -1873,36 +1912,22 @@
                                 {/if}
                             </span>
                         </div>
-                        {#if syncLogs.length > 0}
-                            <div class="grid grid-cols-3 gap-2">
-                                {#each [
-                                    {
-                                        label: 'Filas subidas',
-                                        value: syncLogs.filter((l) => l.action === 'push').reduce((total, log) => total + log.records, 0),
-                                        icon: '↑',
-                                        color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-                                    },
-                                    {
-                                        label: 'Filas bajadas',
-                                        value: syncLogs.filter((l) => l.action === 'pull').reduce((total, log) => total + log.records, 0),
-                                        icon: '↓',
-                                        color: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
-                                    },
-                                    {
-                                        label: 'Errores',
-                                        value: syncLogs.filter((l) => l.status === 'error').length,
-                                        icon: '✗',
-                                        color: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
-                                    },
-                                ] as s (s.label)}
-                                    <div class="rounded-xl border px-2 py-2 text-center {s.color}">
-                                        <p class="text-[9px] uppercase font-bold tracking-wider opacity-80">{s.label}</p>
-                                        <p class="text-base font-black leading-tight mt-0.5">{s.icon} {s.value}</p>
-                                    </div>
-                                {/each}
-                            </div>
+                        {#if app.isSyncing}
+                            <p class="text-[11px] text-slate-500">Sincronizando cambios con la nube...</p>
+                        {:else if lastSyncBatch.length > 0}
+                            <p class="text-[11px] {lastSyncFailed ? 'text-rose-300' : 'text-slate-400'}">
+                                {#if lastSyncFailed}
+                                    La última sincronización tuvo un problema.
+                                {:else if lastSyncRecords > 0}
+                                    Se sincronizaron
+                                    <span class="font-bold text-slate-200">{lastSyncRecords}</span>
+                                    {lastSyncRecords === 1 ? 'registro' : 'registros'} en el último cambio.
+                                {:else}
+                                    Sin cambios pendientes · todo al día.
+                                {/if}
+                            </p>
                         {:else}
-                            <p class="text-[11px] text-slate-500 text-center py-1">Sin actividad en esta sesión</p>
+                            <p class="text-[11px] text-slate-500">Sin actividad en esta sesión.</p>
                         {/if}
                     </div>
 
