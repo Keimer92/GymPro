@@ -102,6 +102,12 @@ func (s *Supervisor) handleMotorLine(line string) {
 		content := strings.TrimSpace(strings.ReplaceAll(line, "STATUS:", ""))
 		uiStatus, uiMessage, clientInfo := statusFromLine(content)
 		waLog("STATUS: " + content + " (" + uiMessage + ")")
+		// Conexión abierta = socket nuevo con claves nuevas: los Bad MAC de la
+		// sesión anterior ya no describen el estado del canal. Lo mismo cuando
+		// el motor limpia la sesión (revinculación).
+		if uiStatus == "connected" || strings.HasPrefix(content, "session_cleared") || strings.HasPrefix(content, "session_invalid") {
+			s.resetSessionCorruption()
+		}
 		s.emitStatus(&models.WhatsappStatus{
 			Status:     uiStatus,
 			Message:    strPtr(uiMessage),
@@ -119,10 +125,12 @@ func (s *Supervisor) handleMotorLine(line string) {
 	case strings.HasPrefix(line, "SENT_CONFIRM:"), strings.HasPrefix(line, "SENT_RETRY_OK:"):
 		num := fieldAfterColons(line, 1)
 		waLog("MOTOR: CONFIRMADO -> " + line)
+		s.resetSessionCorruption()
 		s.emitOutbound(outboundPayload(map[string]any{"status": "sent", "type": "text", "number": num}))
 	case strings.HasPrefix(line, "IMAGE_SENT_CONFIRM:"):
 		num := strings.TrimSpace(strings.ReplaceAll(line, "IMAGE_SENT_CONFIRM:", ""))
 		waLog("MOTOR: IMAGEN CONFIRMADA -> " + line)
+		s.resetSessionCorruption()
 		s.emitOutbound(outboundPayload(map[string]any{"status": "sent", "type": "image", "number": num}))
 	case strings.HasPrefix(line, "IMAGE_ERROR:"):
 		waLog("MOTOR: ERROR IMAGEN -> " + line)

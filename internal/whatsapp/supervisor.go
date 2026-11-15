@@ -154,7 +154,7 @@ func (s *Supervisor) noteSessionCorruption() {
 	s.corruptMu.Lock()
 	keep := s.corruptTimes[:0]
 	for _, t := range s.corruptTimes {
-		if now.Sub(t) < time.Minute {
+		if now.Sub(t) < corruptionWindow {
 			keep = append(keep, t)
 		}
 	}
@@ -162,9 +162,15 @@ func (s *Supervisor) noteSessionCorruption() {
 	s.corruptMu.Unlock()
 }
 
+// corruptionWindow limita la ventana en la que un "Bad MAC" cuenta como prueba
+// de que la sesión sigue rota. Los Bad MAC llegan en ráfaga al sincronizar; un
+// canal realmente corrupto los repite de forma continua. 15 s distingue ambos
+// casos y evita bloquear envíos sanos durante un minuto entero tras revincular.
+const corruptionWindow = 15 * time.Second
+
 // sessionCorrupt informa si la sesión viene fallando de forma sostenida.
 func (s *Supervisor) sessionCorrupt() bool {
-	cut := time.Now().Add(-time.Minute)
+	cut := time.Now().Add(-corruptionWindow)
 	s.corruptMu.Lock()
 	defer s.corruptMu.Unlock()
 	n := 0
@@ -174,6 +180,16 @@ func (s *Supervisor) sessionCorrupt() bool {
 		}
 	}
 	return n >= 6
+}
+
+// resetSessionCorruption descarta el historial de "Bad MAC". Se llama cuando el
+// motor abre una conexión nueva, cuando se revincula/limpia la sesión y cuando
+// un envío se confirma: en esos momentos el canal vuelve a estar sano y el
+// bloqueo de envíos ya no tiene sentido.
+func (s *Supervisor) resetSessionCorruption() {
+	s.corruptMu.Lock()
+	s.corruptTimes = nil
+	s.corruptMu.Unlock()
 }
 
 // Start lanza el motor. Es inmediato: el arranque real corre en una goroutine,
@@ -494,6 +510,9 @@ func (s *Supervisor) Logout() error {
 	if _, err := os.Stat(authPath); err == nil {
 		_ = os.RemoveAll(authPath)
 	}
+
+	// Sesión nueva: el historial de Bad MAC de la sesión anterior ya no aplica.
+	s.resetSessionCorruption()
 
 	s.sendStatus("disconnected", "Sesión cerrada")
 	return nil
