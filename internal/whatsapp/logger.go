@@ -228,20 +228,34 @@ func waCritical(format string, a ...any) {
 	waLog(line)
 }
 
-// engineFile localiza recursos del motor. En producción viven junto al exe y en
-// desarrollo en el árbol del proyecto (cwd = raíz del repo al correr `wails3 dev`).
+// engineFile localiza recursos del motor incluyendo el engine canónico. En
+// producción viven junto al exe y en desarrollo en el árbol del proyecto
+// (cwd = raíz del repo al correr `wails3 dev`).
 //
 // Si COMPASS_WHATSAPP_ENGINE apunta al engine canónico (la misma variable que usa
 // Compass Go en internal/tasks/whatsapp_engine.go), se reutiliza directamente sin
-// copiar nada a GymPro: node.exe y whatsapp-engine-bundle ya viven ahí. Esto cubre
-// el modo debug (`wails3 dev`), que no pasa por el staging de Compass.
+// copiar nada a GymPro: el bundle y, opcionalmente, node.exe viven ahí. Esto
+// cubre el modo debug (`wails3 dev`), que no pasa por el staging de Compass.
 func engineFile(rel string) string {
+	return findEngineFile(rel, true)
+}
+
+// projectFile localiza recursos solo en el proyecto/ejecutable, sin mirar el
+// engine canónico. Lo usa resolveNode: el runtime debe preferir el Node del
+// PATH y no el sidecar que pueda quedar en el corekit de Compass.
+func projectFile(rel string) string {
+	return findEngineFile(rel, false)
+}
+
+func findEngineFile(rel string, includeEngine bool) string {
 	exe := appcfg.ExecutableDir()
 	bases := make([]string, 0, 11)
 	var engineDir string
-	if eng := strings.TrimSpace(os.Getenv("COMPASS_WHATSAPP_ENGINE")); eng != "" {
-		engineDir = eng
-		bases = append(bases, eng)
+	if includeEngine {
+		if eng := strings.TrimSpace(os.Getenv("COMPASS_WHATSAPP_ENGINE")); eng != "" {
+			engineDir = eng
+			bases = append(bases, eng)
+		}
 	}
 	bases = append(bases,
 		exe,
@@ -302,6 +316,7 @@ func ensureCanonicalBundle(engineDir string) {
 	waLog(fmt.Sprintf("bundle del motor ausente en %s; generándolo con `node bundle.mjs`", engineDir))
 	cmd := exec.Command(node, "bundle.mjs")
 	cmd.Dir = engineDir
+	hideConsoleWindow(cmd)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
@@ -311,6 +326,17 @@ func ensureCanonicalBundle(engineDir string) {
 func findFirst(candidates ...string) string {
 	for _, rel := range candidates {
 		if p := engineFile(rel); p != "" {
+			return p
+		}
+	}
+	return ""
+}
+
+// findFirstProject es como findFirst pero ignora el engine canónico: solo mira
+// el proyecto/ejecutable. Se usa para resolver Node en runtime.
+func findFirstProject(candidates ...string) string {
+	for _, rel := range candidates {
+		if p := projectFile(rel); p != "" {
 			return p
 		}
 	}

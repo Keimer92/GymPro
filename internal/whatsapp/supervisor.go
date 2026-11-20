@@ -293,16 +293,16 @@ func (s *Supervisor) run(generation uint64, runDone chan struct{}) {
 		s.failStart(generation, errMsg)
 		return
 	}
-	node := findFirst(
-		"node.exe",
-		"resources/node.exe",
-		"bin/node.exe",
-		"node-x86_64-pc-windows-msvc.exe",
-		"resources/node-x86_64-pc-windows-msvc.exe",
-		"bin/node-x86_64-pc-windows-msvc.exe",
-	)
-	if node == "" {
-		errMsg := "❌ Error al preparar el sidecar de Node: no se encontró node.exe"
+	node, err := resolveNode()
+	if err != nil {
+		errMsg := "❌ " + err.Error()
+		waCritical("%s", errMsg)
+		waLog("ERROR: " + errMsg)
+		s.failStart(generation, errMsg)
+		return
+	}
+	if err := checkNodeVersion(node); err != nil {
+		errMsg := "❌ " + err.Error()
 		waCritical("%s", errMsg)
 		waLog("ERROR: " + errMsg)
 		s.failStart(generation, errMsg)
@@ -531,10 +531,10 @@ func (s *Supervisor) SendDirect(number, message string) (string, error) {
 		return "", errors.New("El motor de WhatsApp no está iniciado")
 	}
 
-    payload, _ := json.Marshal(map[string]any{"type": "send", "number": cleaned, "text": message})
-    waLog("ENVIAR TEXTO -> number=" + cleaned)
-    waDiag("ENVÍO", fmt.Sprintf("texto a %s (%d caracteres)", cleaned, len(message)))
-    waLog("Payload: " + string(payload))
+	payload, _ := json.Marshal(map[string]any{"type": "send", "number": cleaned, "text": message})
+	waLog("ENVIAR TEXTO -> number=" + cleaned)
+	waDiag("ENVÍO", fmt.Sprintf("texto a %s (%d caracteres)", cleaned, len(message)))
+	waLog("Payload: " + string(payload))
 
 	s.writeMu.Lock()
 	_, err := stdin.Write(append(payload, '\n'))
@@ -552,24 +552,24 @@ func (s *Supervisor) SendDirect(number, message string) (string, error) {
 }
 
 func (s *Supervisor) SendImage(number, imagePath, caption string) error {
-    logFilePath()
+	logFilePath()
 
-    // Con la sesión corrupta (Bad MAC repetido) el motor no puede cifrar ni
-    // subir nada: esperar 40 s sólo alarga el fallo.
-    if s.sessionCorrupt() {
-            msg := "La sesión de WhatsApp está corrupta (Bad MAC): los envíos no se entregan. Vuelve a escanear el QR en Configuración → WhatsApp."
-            waLog("ENVIAR IMAGEN bloqueado: " + msg)
-            if s.emit != nil {
-                    s.emit("whatsapp-outbound-message", map[string]any{
-                            "status":  "error",
-                            "type":    "image",
-                            "message": msg,
-                    })
-            }
-            return errors.New(msg)
-    }
+	// Con la sesión corrupta (Bad MAC repetido) el motor no puede cifrar ni
+	// subir nada: esperar 40 s sólo alarga el fallo.
+	if s.sessionCorrupt() {
+		msg := "La sesión de WhatsApp está corrupta (Bad MAC): los envíos no se entregan. Vuelve a escanear el QR en Configuración → WhatsApp."
+		waLog("ENVIAR IMAGEN bloqueado: " + msg)
+		if s.emit != nil {
+			s.emit("whatsapp-outbound-message", map[string]any{
+				"status":  "error",
+				"type":    "image",
+				"message": msg,
+			})
+		}
+		return errors.New(msg)
+	}
 
-    s.mu.Lock()
+	s.mu.Lock()
 	stdin := s.stdin
 	s.mu.Unlock()
 
@@ -584,9 +584,9 @@ func (s *Supervisor) SendImage(number, imagePath, caption string) error {
 		"imagePath": imagePath,
 		"caption":   caption,
 	})
-    waLog(fmt.Sprintf("ENVIAR IMAGEN -> number=%s imagePath=%s caption=%s", number, imagePath, caption))
-    waDiag("ENVÍO", fmt.Sprintf("imagen a %s | %s", number, describeFile(imagePath)))
-    waLog("Payload: " + string(payload))
+	waLog(fmt.Sprintf("ENVIAR IMAGEN -> number=%s imagePath=%s caption=%s", number, imagePath, caption))
+	waDiag("ENVÍO", fmt.Sprintf("imagen a %s | %s", number, describeFile(imagePath)))
+	waLog("Payload: " + string(payload))
 
 	s.writeMu.Lock()
 	_, err := stdin.Write(append(payload, '\n'))

@@ -3,6 +3,7 @@ package whatsapp
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -56,6 +57,26 @@ func TestFindFirstEnvPrecedence(t *testing.T) {
 	// basta comprobar que devuelve el del engine canónico.
 	if got := findFirst("node.exe"); got != engineNode {
 		t.Fatalf("node: got %q, quiero %q", got, engineNode)
+	}
+}
+
+// TestResolveNodeIgnoresCanonicalEngineSidecar verifica que el runtime no usa
+// el node.exe del engine canónico: con COMPASS_WHATSAPP_ENGINE apuntando a un
+// kit con node.exe, resolveNode debe devolver el Node del PATH.
+func TestResolveNodeIgnoresCanonicalEngineSidecar(t *testing.T) {
+	engineDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(engineDir, "node.exe"), []byte("fake"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("COMPASS_WHATSAPP_ENGINE", engineDir)
+
+	node, err := resolveNode()
+	if err != nil {
+		t.Skipf("no hay Node en PATH para la prueba: %v", err)
+	}
+	prefix := filepath.Clean(engineDir) + string(os.PathSeparator)
+	if strings.HasPrefix(filepath.Clean(node), prefix) {
+		t.Fatalf("resolveNode uso el sidecar del engine canónico: %s", node)
 	}
 }
 
