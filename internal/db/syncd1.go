@@ -9,9 +9,9 @@ import (
 	"gympro/internal/syncschema"
 )
 
-// Contrato local del kit de sincronización (ver
-// "Core Station/Cloudflare D1/protocol/schema.spec.md"). El motor genérico
-// synckit/syncengine sólo conoce SQL a través de este contrato, así que si la
+// Contrato local del kit de sincronización (ver "Especificación del manifiesto
+// de schema" en Compass Go UX/AGENTS.md). El motor genérico
+// github.com/Keimer92/kit-d1/go/syncengine sólo conoce SQL a través de este contrato, así que si la
 // base local no lo cumple el sync se queda ciego:
 //
 //   - `updated_at` es EL ÚNICO orden que conoce el protocolo. Una fila con
