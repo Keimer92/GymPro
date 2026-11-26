@@ -25,7 +25,7 @@ require (
 )
 
 require (
-	github.com/coder/websocket v1.8.14
 	github.com/Keimer92/Compass-Go/kit-d1/go/syncengine v0.1.0
+	github.com/coder/websocket v1.8.14
 	golang.org/x/sys v0.49.0
 )
