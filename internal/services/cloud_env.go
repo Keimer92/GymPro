@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"synckit/syncengine"
+	"github.com/Keimer92/Compass-Go/kit-d1/go/syncengine"
 )
 
 const (

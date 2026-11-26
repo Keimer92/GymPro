@@ -65,3 +65,7 @@ ehthumbs.db
 
 # Compass project ignore rules
 .task/
+
+# Workspace local: apunta al kit D1 mientras se edita. No se versiona.
+go.work
+go.work.sum

@@ -26,9 +26,6 @@ require (
 
 require (
 	github.com/coder/websocket v1.8.14
+	github.com/Keimer92/Compass-Go/kit-d1/go/syncengine v0.1.0
 	golang.org/x/sys v0.49.0
-	synckit/syncengine v0.0.0
 )
-
-// El kit vive fuera del repo: ruta con espacios, por eso va entre comillas.
-replace synckit/syncengine => "../../Core Station/Cloudflare D1/go/syncengine"

@@ -1,5 +1,5 @@
 import { CloudService } from '../../bindings/gympro';
-import type { Result } from '../../bindings/synckit/syncengine/models';
+import type { Result } from '../../bindings/github.com/Keimer92/Compass-Go/kit-d1/go/syncengine/models';
 import { app, emptyCloudStatus, type CloudStatus } from './app-store.svelte';
 
 /** Lee el estado de la nube (config + pendientes) desde el motor de sync local. */
