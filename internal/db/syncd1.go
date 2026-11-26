@@ -11,7 +11,7 @@ import (
 
 // Contrato local del kit de sincronización (ver "Especificación del manifiesto
 // de schema" en Compass Go UX/AGENTS.md). El motor genérico
-// github.com/Keimer92/Compass-Go/kit-d1/go/syncengine sólo conoce SQL a través de este contrato, así que si la
+// github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine sólo conoce SQL a través de este contrato, así que si la
 // base local no lo cumple el sync se queda ciego:
 //
 //   - `updated_at` es EL ÚNICO orden que conoce el protocolo. Una fila con

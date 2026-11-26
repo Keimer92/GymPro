@@ -15,11 +15,11 @@ import (
 	"gympro/internal/syncschema"
 	"gympro/internal/whatsapp"
 
-	"github.com/Keimer92/Compass-Go/kit-d1/go/syncengine"
+	"github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine"
 )
 
 // CloudService es la superficie de sincronización con la nube: el motor
-// genérico del kit (github.com/Keimer92/Compass-Go/kit-d1/go/syncengine) contra el Worker + D1 propios de GymPro.
+// genérico del kit (github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine) contra el Worker + D1 propios de GymPro.
 //
 // No hay cliente de Turso ni libSQL: el contrato es el del kit
 // (POST /hello /push /pull /stats /reset con header X-Sync-Key-style), y la

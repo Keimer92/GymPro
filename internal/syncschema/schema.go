@@ -1,6 +1,6 @@
 // Package syncschema es la mitad de GymPro del contrato de sincronización:
 // el manifiesto de tablas que consume el motor genérico del kit
-// (github.com/Keimer92/Compass-Go/kit-d1/go/syncengine). El worker de Cloudflare lee la proyección JSON que se
+// (github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine). El worker de Cloudflare lee la proyección JSON que se
 // genera desde aquí (cmd/gen-manifest), así que ambas mitades derivan de esta
 // única fuente.
 //
@@ -14,7 +14,7 @@ package syncschema
 import (
 	"fmt"
 
-	"github.com/Keimer92/Compass-Go/kit-d1/go/syncengine"
+	"github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine"
 )
 
 // tabla es la forma compacta de declarar una tabla sincronizable de GymPro:
