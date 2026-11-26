@@ -49,11 +49,13 @@ Desktop.ini
 *.swo
 *~
 
-# --- Environment ---
+# --- Secretos: NUNCA commitear (OAuth de Google, syncKey del Worker D1) ---
 .env
-.env.example
-.env.local
-.env.*.local
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 
 # --- Logs ---
 *.log

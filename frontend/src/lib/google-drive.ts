@@ -3,12 +3,10 @@ import { connectivity } from './connectivity.svelte';
 
 export const GOOGLE_DRIVE_SETTINGS_KEY = 'gympro-google-drive-settings';
 
-// Default Client ID and Secret for GymPro Desktop Apps
-// (configured for loopback / static helper callbacks)
-export const DEFAULT_CLIENT_ID =
-    import.meta.env.VITE_GOOGLE_CLIENT_ID || '495262715252-op4e6248kcpdh1fejcvg8bc4i9ao0qpa.apps.googleusercontent.com';
-export const DEFAULT_CLIENT_SECRET =
-    import.meta.env.VITE_GOOGLE_CLIENT_SECRET || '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';
+// Credenciales OAuth inyectadas por Vite desde frontend/.env en tiempo de build.
+// Sin .env quedan vacías (mismo patrón que School Tracker).
+export const DEFAULT_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+export const DEFAULT_CLIENT_SECRET = import.meta.env.VITE_GOOGLE_CLIENT_SECRET || '';
 export const OAUTH_REDIRECT_URI = 'http://localhost:51733/callback';
 
 export interface GoogleDriveSettings {

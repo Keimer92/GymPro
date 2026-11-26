@@ -20,8 +20,9 @@ import (
 const (
 	envUpdateURL = "GYMPRO_UPDATE_URL"
 	// El manifiesto vive en el mismo Worker de sincronización: una ruta estática
-	// (/updates/latest) que devuelve la última versión publicada.
-	defaultUpdateURL = defaultWorkerURL + "/updates/latest"
+	// (/updates/latest) que devuelve la última versión publicada. Es una URL
+	// pública, no una credencial: se mantiene independiente de la conexión D1.
+	defaultUpdateURL = "https://gympro-d1-sync.pedroluisnfc.workers.dev/updates/latest"
 )
 
 // UpdateInfo es el estado que consume la UI: versión actual y, si hay una

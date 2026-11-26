@@ -13,37 +13,20 @@ import (
 const (
 	envWorkerURL = "GYMPRO_D1_WORKER_URL"
 	envSyncKey   = "GYMPRO_D1_SYNC_KEY"
-
-	// Valores embebidos de la nube de GymPro. El binario de release viene
-	// preconfigurado para que un equipo nuevo sincronice sin necesidad de un
-	// .env: si no hay .env ni conexión guardada en d1_config, se usan estos.
-	// Un .env (o una conexión guardada desde la UI) siempre tiene prioridad.
-	defaultWorkerURL = "https://gympro-d1-sync.pedroluisnfc.workers.dev"
-	defaultSyncKey   = "gym_7365aae35c252a5a15"
 )
 
-// SeedConnectionFromEnv deja la conexión D1 ya configurada en un equipo nuevo
-// cuando el operador despliega un .env con las credenciales del Worker.
+// SeedConnectionFromEnv configura la conexión D1 desde variables de entorno
+// (.env) en un equipo nuevo. Sin esas variables no hace nada: la conexión se
+// configura desde la UI (Configuración → Nube) o se define en un .env.
 //
 // Sólo escribe si la conexión está vacía: una conexión guardada desde la UI
 // (o rotada a mano) nunca se pisa en el arranque. No valida contra /hello para
 // que la app pueda abrir sin red; la prueba de conexión sigue en la UI.
 func SeedConnectionFromEnv(database *sql.DB) error {
-	// Preferencia: variable de entorno (un .env) > valor embebido. Así el
-	// binario de release funciona en un equipo nuevo (sin .env) y un operador
-	// sigue pudiendo apuntar a otra nube con un .env.
-	fromEnv := true
 	workerURL := strings.TrimRight(strings.TrimSpace(os.Getenv(envWorkerURL)), "/")
-	if workerURL == "" {
-		workerURL = defaultWorkerURL
-		fromEnv = false
-	}
 	key := strings.TrimSpace(os.Getenv(envSyncKey))
-	if key == "" {
-		key = defaultSyncKey
-		fromEnv = false
-	}
 	if workerURL == "" || key == "" {
+		log.Println("ℹ️ Sin GYMPRO_D1_* en .env; conexión D1 pendiente de configurar desde la UI")
 		return nil
 	}
 	if !strings.HasPrefix(workerURL, "https://") && !strings.HasPrefix(workerURL, "http://") {
@@ -80,10 +63,6 @@ func SeedConnectionFromEnv(database *sql.DB) error {
 	if err := syncengine.WriteConfig(database, cfg); err != nil {
 		return err
 	}
-	if fromEnv {
-		log.Println("✅ Nube D1 configurada desde .env:", workerURL)
-	} else {
-		log.Println("✅ Nube D1 configurada con valores embebidos (release sin .env):", workerURL)
-	}
+	log.Println("✅ Nube D1 configurada desde .env:", workerURL)
 	return nil
 }
