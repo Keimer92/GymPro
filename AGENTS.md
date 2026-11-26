@@ -64,10 +64,11 @@ engine canónico. Una vez generado, los arranques siguientes lo reutilizan.
 
 ## Cloudflare D1 worker source of truth
 
-The canonical Cloudflare D1 sync Worker is maintained at
-`D:\Mis Proyectos\Core Station\Cloudflare D1`. Make all Worker behavior, the
-`/ws` realtime channel, D1 schema, and sync-protocol changes there first. Do not
-edit the deployed Worker or its bundle from this repository by hand.
+The canonical Cloudflare D1 sync Worker is maintained in the Kit D1 checkout,
+now inside Compass at `D:\Mis Proyectos\Go + Wails v3\Compass Go UX\Kit D1`
+(worker/instances/gympro). Make all Worker behavior, the `/ws` realtime channel,
+D1 schema, and sync-protocol changes there first. Do not edit the deployed
+Worker or its bundle from this repository by hand.
 
 After changing the canonical Worker, deploy it from that source directory
 following its own workflow, then validate both the source Worker and the rebuilt
@@ -145,8 +146,8 @@ download and install it silently.
    --manifest update.json --file <installer>`). It uploads the artifact to the
    `RELEASES` KV, fills `url`/`sha256`, and writes the `updates/latest` key.
 4. The route is served by the canonical Worker
-   (`D:\Mis Proyectos\Core Station\Cloudflare D1`, `worker/template/src/releases.ts`,
-   deployed as `gympro-d1-sync`). Keep route/protocol changes there first,
+   (`D:\Mis Proyectos\Go + Wails v3\Compass Go UX\Kit D1`,
+   `worker/template/src/releases.ts`, deployed as `gympro-d1-sync`). Keep route/protocol changes there first,
    deploy from that source directory, then validate the app check against the
    deployed route.
 
