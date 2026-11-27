@@ -1,5 +1,7 @@
 github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine v0.1.0 h1:4Bzj9PQr649Wxviw+QwLNFaBhrFmdAiVahfgtlxvyVI=
 github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine v0.1.0/go.mod h1:w6X9AAGSxcpWSBeX5tn/L0eKhtdifa89zkgYh/XjVDU=
+github.com/Keimer92/Compass-Go/Kit-Whatsapp/go/whatsapp v0.1.0 h1:QvjULRRrKVrDcp9vkA8UY8lS/WPLliw2pZeX4xMebNk=
+github.com/Keimer92/Compass-Go/Kit-Whatsapp/go/whatsapp v0.1.0/go.mod h1:Hu/0sRwZ00TOYxT23LFUfSIgDj3JXDZJjLfidg82i7U=
 github.com/adrg/xdg v0.5.3 h1:xRnxJXne7+oWDatRhR1JLnvuccuIeCoBu2rtuLqQB78=
 github.com/adrg/xdg v0.5.3/go.mod h1:nlTsY+NNiCBGCK2tpm09vRqfVzrc2fLmXGpBLF0zlTQ=
 github.com/alexedwards/argon2id v1.0.0 h1:wJzDx66hqWX7siL/SRUmgz3F8YMrd/nfX/xHHcQQP0w=
