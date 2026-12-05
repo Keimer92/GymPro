@@ -44,13 +44,10 @@ projects. `internal/whatsapp` is only a thin shim that calls `Configure` and
 **Session storage.** The engine keeps the session in
 `whatsapp_auth/whatsmeow.db` (pure-Go SQLite). The old Baileys session is not
 migratable: on the first run after switching to the native engine the user must
-scan the QR once. The legacy files are not deleted, so setting
-`WHATSAPP_ENGINE=node` still recovers the old engine and session.
+scan the QR once.
 
-**Escape hatch.** `WHATSAPP_ENGINE=node` (or `baileys`/`js`) makes the shared
-module use the legacy Node engine again. It requires Node 20+ in the PATH and a
-prebuilt bundle; export it before compiling if you want Compass to stage
-`whatsapp-engine-bundle` into `bin\resources\`.
+**No fallback.** There is no Node engine any more: the native engine is the only
+one, and it is compiled into `gympro.exe`.
 
 **Versioning.** `go.mod` pins a published kit version for builds without
 `go.work`; bump it after tagging the kit (`Kit-Whatsapp/go/whatsapp/vX.Y.Z`) so
