@@ -60,7 +60,7 @@ Socios · Membresías · Pagos · Asistencia · Ventas · Inventario · Informes
 | Frontend | Svelte 5 (runes) + TypeScript + Vite |
 | Estilo | CSS con design tokens, interfaz inspirada en macOS |
 | Nube | Cloudflare D1 a través del worker de sincronización de Compass Go |
-| WhatsApp | Sidecar Node.js (`whatsapp-engine`) |
+| WhatsApp | Motor nativo en Go (`whatsmeow`, embebido en el `.exe`; sin Node) |
 | Documentos | `jspdf` + `jspdf-autotable` (PDF) · `xlsx` (Excel) · `qrcode` |
 
 ## Requisitos
@@ -120,8 +120,9 @@ del kit de sincronización de Compass Go. Cada registro lleva su estado de sync 
 las bajas se propagan como *tombstones*, así que dos equipos del mismo gimnasio
 pueden trabajar en paralelo sin pisarse.
 
-El motor de WhatsApp y el worker de sincronización se distribuyen con Compass
-Go; este repositorio solo contiene su integración y su ciclo de vida.
+El motor de WhatsApp (nativo en Go) y el worker de sincronización se
+distribuyen con Compass Go; este repositorio solo contiene su integración y su
+ciclo de vida.
 
 ---
 

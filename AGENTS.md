@@ -27,40 +27,34 @@
 
 ## WhatsApp engine source of truth
 
-The canonical WhatsApp engine now lives **inside Compass Go** at
-`D:\Mis Proyectos\Rust\Compass Go\corekit\whatsapp`. Make all engine behavior
-and protocol changes there first; it ships with `compass-go.exe` because
-`install.bat` / `dist.bat` copy `corekit/` next to the binary. Do not edit the
-generated bundle by hand.
+The canonical WhatsApp engine lives **inside Compass Go** as the Go module
+`github.com/Keimer92/Compass-Go/Kit-Whatsapp/go/whatsapp` (folder
+`Compass Go UX/Kit-Whatsapp/go/whatsapp`). It is a native engine built on
+`go.mau.fi/whatsmeow` and speaks the same line protocol as the old Node engine
+(JSON commands on stdin; `STATUS:`/`QR:`/`SENT_CONFIRM:` on stdout). Make all
+engine behavior and protocol changes there first.
 
-After changing the engine, run `node bundle.mjs` from that source directory. The
-bundle is produced at `corekit/whatsapp/whatsapp-engine-bundle/` (next to
-`node.exe`); `bundle.mjs` outputs it at the engine root, not under `out/`.
+**GymPro links the engine into its own binary.** `go.work` maps the module to
+the local kit, so `go build` (and Compass's build/release flow) compiles the
+engine inside `gympro.exe`. There is **no Node runtime, no `node.exe` and no
+`whatsapp-engine-bundle`** to stage: `stageWhatsappEngine` is a no-op for Go
+projects. `internal/whatsapp` is only a thin shim that calls `Configure` and
+`New` from the shared module.
 
-**GymPro keeps no local `resources/` copy of the engine.** Compass stages the
-runtime automatically: GymPro's root contains the `use-whatsapp-engine` marker,
-so the Compass build/release flow (`stageWhatsappEngine`) copies `node.exe` +
-`whatsapp-engine-bundle` from the canonical engine into `bin\resources\` next to
-`bin\gympro.exe`. Do not copy the bundle by hand and do not keep a
-`resources\whatsapp-engine-bundle` in this repository. The NSIS installer
-packages `bin\`, which already includes `bin\resources\`. Keep Go integration
-and lifecycle changes in this repository, and validate both the source engine
-and the rebuilt app bundle.
+**Session storage.** The engine keeps the session in
+`whatsapp_auth/whatsmeow.db` (pure-Go SQLite). The old Baileys session is not
+migratable: on the first run after switching to the native engine the user must
+scan the QR once. The legacy files are not deleted, so setting
+`WHATSAPP_ENGINE=node` still recovers the old engine and session.
 
-**Debug mode (`wails3 dev`) reuses the canonical engine directly — no copy.**
-`wails3 dev` builds with `wails3 build DEV=true` and does not go through
-Compass's staging, so `bin\resources\` is empty. To avoid copying the engine
-into GymPro, `internal/whatsapp/engineFile` honors the env var
-`COMPASS_WHATSAPP_ENGINE` (the same one Compass Go uses in
-`internal/tasks/whatsapp_engine.go`): when set, it resolves `node.exe` and
-`whatsapp-engine-bundle/index.js` straight from that directory. Point it at the
-canonical engine, e.g. `D:\Mis Proyectos\Rust\Compass Go\corekit\whatsapp`.
-Prerequisite: the bundle must exist in the canonical engine. If it is missing,
-GymPro lo genera solo en debug: `internal/whatsapp/ensureCanonicalBundle`
-ejecuta `node bundle.mjs` (con el `node.exe` del propio engine canónico, sin
-requerir node en el PATH) la primera vez que arranca el motor. Por tanto no hace
-falta correr `node bundle.mjs` a mano; basta con que exista `node.exe` en el
-engine canónico. Una vez generado, los arranques siguientes lo reutilizan.
+**Escape hatch.** `WHATSAPP_ENGINE=node` (or `baileys`/`js`) makes the shared
+module use the legacy Node engine again. It requires Node 20+ in the PATH and a
+prebuilt bundle; export it before compiling if you want Compass to stage
+`whatsapp-engine-bundle` into `bin\resources\`.
+
+**Versioning.** `go.mod` pins a published kit version for builds without
+`go.work`; bump it after tagging the kit (`Kit-Whatsapp/go/whatsapp/vX.Y.Z`) so
+release builds pick up the native engine.
 
 ## Cloudflare D1 worker source of truth
 
