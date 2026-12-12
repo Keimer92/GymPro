@@ -145,3 +145,19 @@ download and install it silently.
 Always publish the `sha256` and sign the installer with a code-signing
 certificate so Windows SmartScreen does not block the silent update.
 
+
+<!-- compass-go:begin -->
+## Compass Go (herramienta del entorno)
+
+Los builds, releases y tareas de desarrollo de este proyecto se lanzan
+con Compass Go. Si algo falla en un build o en una tarea, revisa el codigo
+de Compass **antes** de culpar a este proyecto.
+
+- Raíz de Compass: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro` (variable `COMPASS_HOME`).
+- Documentación completa y mapa de código: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/AGENTS.md`.
+- Entrypoint GUI: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/cmd/compass-web/main.go`.
+- Puente Go/UI: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/internal/webui`.
+- Tareas por plataforma: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/internal/tasks`.
+
+Este bloque lo gestiona Compass; editalo solo dentro de los marcadores.
+<!-- compass-go:end -->

@@ -71,3 +71,19 @@ ehthumbs.db
 # Workspace local: apunta al kit D1 mientras se edita. No se versiona.
 go.work
 go.work.sum
+node_modules/
+**/frontend/dist/
+build/bin/
+*.out
+*.exe
+*.dll
+*.so
+*.dylib
+coverage.out
+.env.local
+.env.*.local
+dist/
+.gradle/
+whatsapp_engine/
+resources/whatsapp-engine-bundle/
+composeApp/resources/whatsapp-engine-bundle/
