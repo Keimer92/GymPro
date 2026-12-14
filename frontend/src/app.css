@@ -981,10 +981,6 @@ input[type="date"]:focus {
   opacity: 1;
 }
 
-.sidebar-mobile-backdrop {
-  display: none;
-}
-
 .glossy-card {
   background: var(--app-surface);
   border: 1px solid var(--app-border-soft);
@@ -1192,21 +1188,6 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator {
     z-index: 70;
     width: 64px !important;
     height: auto !important;
-    transition: width 200ms ease;
-  }
-
-  .app-sidebar-shell.sidebar-expanded {
-    width: 244px !important;
-    box-shadow: 12px 0 28px rgb(15 23 42 / 18%);
-  }
-
-  .sidebar-mobile-backdrop {
-    position: fixed;
-    inset: 64px 0 0;
-    z-index: 50;
-    display: block;
-    border: 0;
-    background: rgb(15 23 42 / 32%);
   }
 
   .topbar-brand {

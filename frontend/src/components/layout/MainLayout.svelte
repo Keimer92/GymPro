@@ -216,21 +216,12 @@
 
 <div
     class="flex h-screen glossy-app overflow-hidden font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300 print:h-auto print:overflow-visible"
-    style="--sidebar-offset: {app.navigationMode === 'sidebar' ? (app.isSidebarOpen ? '244px' : '64px') : '0px'}"
+    style="--sidebar-offset: {app.navigationMode === 'sidebar' ? '64px' : '0px'}"
 >
     {#if app.navigationMode === 'sidebar'}
-        {#if app.isSidebarOpen}
-            <button
-                type="button"
-                class="sidebar-mobile-backdrop"
-                onclick={() => app.toggleSidebar()}
-                aria-label="Cerrar navegación"
-            ></button>
-        {/if}
         <div
             class="app-sidebar-shell shrink-0 h-screen"
-            class:sidebar-expanded={app.isSidebarOpen}
-            style="width: {app.isSidebarOpen ? '244px' : '64px'}"
+            style="width: 64px"
         >
             <Sidebar />
         </div>

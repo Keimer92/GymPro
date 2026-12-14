@@ -38,3 +38,27 @@ type ExpiringMember struct {
 	DaysRemaining int64   `json:"days_remaining"`
 	PlanName      *string `json:"plan_name"`
 }
+
+// DashboardSeries alimenta las gráficas del resumen: ingresos y asistencias
+// por día (con los días vacíos ya rellenos) y clientes activos por plan.
+type DashboardSeries struct {
+	DailyIncome     []DailyIncomePoint     `json:"daily_income"`
+	DailyAttendance []DailyAttendancePoint `json:"daily_attendance"`
+	PlanBreakdown   []PlanCount            `json:"plan_breakdown"`
+}
+
+type DailyIncomePoint struct {
+	Date  string  `json:"date"`
+	Gym   float64 `json:"gym"`
+	Sales float64 `json:"sales"`
+}
+
+type DailyAttendancePoint struct {
+	Date  string `json:"date"`
+	Count int64  `json:"count"`
+}
+
+type PlanCount struct {
+	PlanName string `json:"plan_name"`
+	Count    int64  `json:"count"`
+}

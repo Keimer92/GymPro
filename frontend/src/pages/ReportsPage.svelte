@@ -1,7 +1,7 @@
 <script lang="ts">
     import { format, isBefore, parseISO, isWithinInterval, startOfDay, endOfDay, subDays, addDays, isValid } from 'date-fns';
     import { es } from 'date-fns/locale';
-    import { FileText, Filter, DollarSign, UserX, AlertCircle, ChevronDown } from 'lucide-svelte';
+    import { FileText, DollarSign, UserX, AlertCircle, ChevronDown } from 'lucide-svelte';
     import { toast } from 'svelte-sonner';
     import { MemberService, PaymentService, UserService } from '../../bindings/gympro';
     import type { MemberListItem, PaymentWithMember, User } from '../lib/types';
@@ -38,7 +38,7 @@
     let showFiltersPopover = $state(false);
     // Popover posicionado con `position: fixed` para no recortarse ni quedar
     // detrás de la tabla si algún contenedor ancestro recorta (`overflow`).
-    let periodBtnEl = $state<HTMLButtonElement>();
+    let periodBtnEl = $state<HTMLElement>();
     let popoverPos = $state<{ top: number; left: number } | null>(null);
 
     function updatePeriodPopoverPos() {
@@ -48,8 +48,13 @@
         popoverPos = { top: r.bottom + 8, left: Math.max(8, left) };
     }
 
-    function togglePeriodPopover() {
-        showFiltersPopover = !showFiltersPopover;
+    // Clic en la cinta: repetir el periodo activo abre/cierra sus ajustes.
+    function togglePeriod(value: ReportType) {
+        if (value === reportType) {
+            showFiltersPopover = !showFiltersPopover;
+        } else {
+            selectPeriod(value);
+        }
         if (showFiltersPopover) updatePeriodPopoverPos();
     }
 
@@ -73,27 +78,6 @@
         { value: 'monthly', label: 'Mensual' },
         { value: 'range', label: 'Rango de fechas' },
     ];
-
-    // Etiqueta corta del periodo activo para el botón del popover.
-    const periodLabel = $derived.by(() => {
-        switch (reportType) {
-            case 'daily': {
-                const date = parseISO(selectedDate);
-                return isValid(date) ? format(date, 'd MMM', { locale: es }) : 'Diario';
-            }
-            case 'weekly':
-                return 'Semanal';
-            case 'biweekly':
-                return 'Quincenal';
-            case 'range': {
-                const s = rangeStart ? format(parseISO(rangeStart), 'd MMM', { locale: es }) : '…';
-                const e = rangeEnd ? format(parseISO(rangeEnd), 'd MMM', { locale: es }) : '…';
-                return `${s} - ${e}`;
-            }
-            default:
-                return `${months[selectedMonth]} ${selectedYear}`;
-        }
-    });
 
     function selectPeriod(value: ReportType) {
         reportType = value;
@@ -551,40 +535,32 @@
                 >
             </div>
 
-            <!-- Periodo como popover -->
+            <!-- Periodo como cinta, igual que en Asistencia -->
             <div class="relative shrink-0">
-                <button
-                    type="button"
+                <div
                     bind:this={periodBtnEl}
-                    onclick={togglePeriodPopover}
-                    class="flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 hover:bg-slate-800 transition-colors"
-                    title="Periodo del reporte"
+                    class="flex bg-slate-800 p-1 rounded-lg border border-slate-700 overflow-x-auto max-w-full"
+                    role="group"
+                    aria-label="Periodo del reporte"
                 >
-                    <Filter size={15} class="text-slate-400" />
-                    <span class="whitespace-nowrap">{periodLabel}</span>
-                    <ChevronDown size={14} class="text-slate-400 transition-transform {showFiltersPopover ? 'rotate-180' : ''}" />
-                </button>
+                    {#each periodOptions as option (option.value)}
+                        <button
+                            type="button"
+                            onclick={() => togglePeriod(option.value)}
+                            aria-pressed={reportType === option.value}
+                            class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap {reportType ===
+                            option.value
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}"
+                        >{option.label}</button>
+                    {/each}
+                </div>
 
                 {#if showFiltersPopover}
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
                     <!-- svelte-ignore a11y_no_static_element_interactions -->
                     <div class="fixed inset-0 z-40" onclick={() => (showFiltersPopover = false)}></div>
                     <div style="position: fixed; top: {popoverPos?.top ?? 0}px; left: {popoverPos?.left ?? 0}px;" class="z-50 w-60 bg-slate-800 border border-slate-700 rounded-xl shadow-xl shadow-black/50 p-1.5 animate-in fade-in zoom-in-95 duration-150 origin-top-left">
-                        {#each periodOptions as option (option.value)}
-                            <button
-                                type="button"
-                                onclick={() => selectPeriod(option.value)}
-                                class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left transition-colors {reportType === option.value
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'text-slate-300 hover:bg-slate-700 hover:text-slate-100'}"
-                            >
-                                <span>{option.label}</span>
-                                {#if reportType === option.value}
-                                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-80">Activo</span>
-                                {/if}
-                            </button>
-                        {/each}
-
                         {#if reportType === 'monthly'}
                             <div class="mt-1.5 pt-2 border-t border-slate-700 grid grid-cols-2 gap-1.5 px-1 pb-0.5">
                                 <select

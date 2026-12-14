@@ -136,8 +136,7 @@ function applyTheme(theme: Theme) {
 class AppStore {
     hasHydrated = $state(false);
 
-    // El sidebar arranca siempre colapsado para dejar más espacio de trabajo.
-    isSidebarOpen = $state(false);
+    // El sidebar siempre está visible: ya no se colapsa.
     sidebarWidth = $state(280);
     appName = $state("Malpaisillo Gym");
     title = $state("Resumen");
@@ -198,10 +197,6 @@ class AppStore {
     whatsappHistory = $state<WhatsAppLog[]>([]);
 
     fingerprintSteps = $state(4);
-
-    toggleSidebar() {
-        this.isSidebarOpen = !this.isSidebarOpen;
-    }
 
     setSidebarWidth(width: number) {
         this.sidebarWidth = width;

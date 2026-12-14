@@ -131,6 +131,153 @@ func (s *DashboardService) GetDashboardStats() (models.DashboardStats, error) {
 	return stats, nil
 }
 
+// Días que cubren las series del resumen.
+const (
+	incomeSeriesDays     = 30
+	attendanceSeriesDays = 14
+)
+
+// GetDashboardSeries devuelve las series diarias de las gráficas del resumen.
+// Los días sin movimientos se rellenan en Go porque SQLite no emite filas
+// vacías, y así el frontend siempre recibe 30 y 14 puntos.
+func (s *DashboardService) GetDashboardSeries() (models.DashboardSeries, error) {
+	out := models.DashboardSeries{
+		DailyIncome:     make([]models.DailyIncomePoint, incomeSeriesDays),
+		DailyAttendance: make([]models.DailyAttendancePoint, attendanceSeriesDays),
+		PlanBreakdown:   []models.PlanCount{},
+	}
+
+	today := time.Now()
+	incomeIndex := make(map[string]int, incomeSeriesDays)
+	for i := 0; i < incomeSeriesDays; i++ {
+		date := today.AddDate(0, 0, -(incomeSeriesDays - 1 - i)).Format("2006-01-02")
+		out.DailyIncome[i] = models.DailyIncomePoint{Date: date}
+		incomeIndex[date] = i
+	}
+	attendanceIndex := make(map[string]int, attendanceSeriesDays)
+	for i := 0; i < attendanceSeriesDays; i++ {
+		date := today.AddDate(0, 0, -(attendanceSeriesDays - 1 - i)).Format("2006-01-02")
+		out.DailyAttendance[i] = models.DailyAttendancePoint{Date: date}
+		attendanceIndex[date] = i
+	}
+
+	if err := s.scanDailyAmounts(`
+        SELECT substr(p.payment_date, 1, 10) AS day, COALESCE(SUM(p.amount), 0.0)
+        FROM payments p
+        JOIN members m ON p.member_id = m.id
+        WHERE p.deleted_at IS NULL
+          AND (p.sync_status IS NULL OR p.sync_status != 'deleted')
+          AND m.deleted_at IS NULL
+          AND p.payment_date >= date('now', 'localtime', ?)
+        GROUP BY day`, incomeSeriesDays-1, func(day string, total float64) {
+		if i, ok := incomeIndex[day]; ok {
+			out.DailyIncome[i].Gym = total
+		}
+	}); err != nil {
+		return out, err
+	}
+
+	if err := s.scanDailyAmounts(`
+        SELECT substr(date, 1, 10) AS day, COALESCE(SUM(total_amount), 0.0)
+        FROM sales
+        WHERE deleted_at IS NULL
+          AND (sync_status IS NULL OR sync_status != 'deleted')
+          AND date >= date('now', 'localtime', ?)
+        GROUP BY day`, incomeSeriesDays-1, func(day string, total float64) {
+		if i, ok := incomeIndex[day]; ok {
+			out.DailyIncome[i].Sales = total
+		}
+	}); err != nil {
+		return out, err
+	}
+
+	if err := s.scanDailyCounts(`
+        SELECT substr(check_in, 1, 10) AS day, COUNT(*)
+        FROM attendance
+        WHERE deleted_at IS NULL
+          AND (sync_status IS NULL OR sync_status != 'deleted')
+          AND check_in >= date('now', 'localtime', ?)
+        GROUP BY day`, attendanceSeriesDays-1, func(day string, count int64) {
+		if i, ok := attendanceIndex[day]; ok {
+			out.DailyAttendance[i].Count = count
+		}
+	}); err != nil {
+		return out, err
+	}
+
+	rows, err := s.db.Query(`
+        SELECT COALESCE(NULLIF(TRIM(latest.plan_name), ''), 'Sin plan') AS plan_name, COUNT(*)
+        FROM (
+            SELECT p.member_id, p.plan_name, p.expiry_date,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY p.member_id
+                       ORDER BY p.expiry_date DESC, p.created_at DESC
+                   ) AS rn
+            FROM payments p
+            WHERE p.deleted_at IS NULL
+              AND (p.sync_status IS NULL OR p.sync_status != 'deleted')
+        ) latest
+        JOIN members m ON latest.member_id = m.id
+        WHERE latest.rn = 1
+          AND m.deleted_at IS NULL
+          AND m.is_active = 1
+          AND latest.expiry_date >= date('now', 'localtime')
+        GROUP BY plan_name
+        ORDER BY COUNT(*) DESC, plan_name ASC`)
+	if err != nil {
+		return out, apperr.Database(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var p models.PlanCount
+		if err := rows.Scan(&p.PlanName, &p.Count); err != nil {
+			return out, apperr.Database(err)
+		}
+		out.PlanBreakdown = append(out.PlanBreakdown, p)
+	}
+	return out, apperr.Database(rows.Err())
+}
+
+// scanDailyAmounts recorre pares (día, monto) y entrega cada uno al callback.
+func (s *DashboardService) scanDailyAmounts(query string, daysBack int, fn func(day string, total float64)) error {
+	rows, err := s.db.Query(query, fmt.Sprintf("-%d days", daysBack))
+	if err != nil {
+		return apperr.Database(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var (
+			day   string
+			total float64
+		)
+		if err := rows.Scan(&day, &total); err != nil {
+			return apperr.Database(err)
+		}
+		fn(day, total)
+	}
+	return apperr.Database(rows.Err())
+}
+
+// scanDailyCounts hace lo mismo para los conteos de asistencia.
+func (s *DashboardService) scanDailyCounts(query string, daysBack int, fn func(day string, count int64)) error {
+	rows, err := s.db.Query(query, fmt.Sprintf("-%d days", daysBack))
+	if err != nil {
+		return apperr.Database(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var (
+			day   string
+			count int64
+		)
+		if err := rows.Scan(&day, &count); err != nil {
+			return apperr.Database(err)
+		}
+		fn(day, count)
+	}
+	return apperr.Database(rows.Err())
+}
+
 func (s *DashboardService) expiringMemberships(query string) ([]models.ExpiringMember, error) {
 	rows, err := s.db.Query(query)
 	if err != nil {
