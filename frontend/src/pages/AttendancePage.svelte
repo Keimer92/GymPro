@@ -406,7 +406,7 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+        <div class="flex flex-wrap items-center gap-3 w-full lg:ml-auto lg:w-auto">
             <div class="h-8 w-px bg-slate-700 hidden lg:block"></div>
 
             <div class="flex items-center lg:flex-none shrink-0">

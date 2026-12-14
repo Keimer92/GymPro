@@ -552,8 +552,9 @@
                     </div>
                 </div>
 
-                <!-- Buscador flotante -->
-                <div class="flex items-center mx-4 shrink-0">
+                <!-- Buscador: ocupa el espacio libre para que al expandirse no
+                     desplace a los botones de la derecha. -->
+                <div class="flex min-w-0 items-center px-4 sm:flex-1 sm:justify-end">
                     <ExpandableSearch
                         bind:value={searchTerm}
                         onfocus={() => (isSearchFocused = true)}

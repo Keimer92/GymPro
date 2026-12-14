@@ -517,11 +517,13 @@
 
     <!-- Filters -->
     <div class="flex flex-col md:flex-row gap-4">
-        <ExpandableSearch
-            bind:value={searchTerm}
-            oninput={(v) => handleSearch(v)}
-            placeholder="Buscar por nombre o código de barras..."
-        />
+        <div class="flex min-w-0 items-center md:flex-1">
+            <ExpandableSearch
+                bind:value={searchTerm}
+                oninput={(v) => handleSearch(v)}
+                placeholder="Buscar por nombre o código de barras..."
+            />
+        </div>
         <div class="relative min-w-[200px]">
             <Filter class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
             <select

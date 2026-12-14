@@ -1,47 +1,25 @@
 <script lang="ts">
     import { Search, X } from 'lucide-svelte';
-    import { scale, fade } from 'svelte/transition';
 
     type Props = {
         value?: string;
         placeholder?: string;
-        side?: 'left' | 'right';
         onfocus?: () => void;
         onblur?: () => void;
         oninput?: (value: string) => void;
     };
 
-    let {
-        value = $bindable(''),
-        placeholder = 'Buscar...',
-        side = 'right',
-        onfocus,
-        onblur,
-        oninput,
-    }: Props = $props();
+    let { value = $bindable(''), placeholder = 'Buscar...', onfocus, onblur, oninput }: Props = $props();
 
     let expanded = $state(false);
     let inputEl = $state<HTMLInputElement>();
 
-    // El input crece automáticamente con el texto (ancho por caracteres).
-    const sizeValue = $derived(Math.max(value?.length ?? 0, placeholder.length) + 1);
-
-    // Overlay siempre fuera del flujo; 'right' crece hacia la derecha (por
-    // defecto) y 'left' hacia la izquierda (para buscadores a la derecha).
-    const overlayStyle = $derived(
-        side === 'left'
-            ? 'transform-origin: top right; position: absolute; right: 0; top: 0; z-index: 50;'
-            : 'transform-origin: top left; position: absolute; left: 0; top: 0; z-index: 50;'
-    );
-
-    function toggle() {
-        expanded = !expanded;
-        if (expanded) {
-            queueMicrotask(() => {
-                inputEl?.focus();
-                inputEl?.select();
-            });
-        }
+    function open() {
+        expanded = true;
+        queueMicrotask(() => {
+            inputEl?.focus();
+            inputEl?.select();
+        });
     }
 
     function handleBlur() {
@@ -56,6 +34,13 @@
         oninput?.(value);
     }
 
+    function handleKeydown(e: KeyboardEvent) {
+        if (e.key === 'Escape' && !value) {
+            expanded = false;
+            onblur?.();
+        }
+    }
+
     function clear() {
         value = '';
         oninput?.('');
@@ -63,52 +48,45 @@
     }
 </script>
 
-<!-- Tono distintivo índigo + animación de entrada/salida al expandirse. -->
-<!-- Overlay: al expandirse flota por encima de la página y no empuja a los
-     elementos vecinos (position: absolute respecto al wrapper relative). -->
-<div class="relative flex items-center shrink-0">
+<!-- Se expande dentro de su propia fila: el contenedor crece de ancho y empuja
+     a los elementos vecinos en lugar de flotar por encima de la página. -->
+<div
+    class="flex h-10 shrink-0 items-center overflow-hidden rounded-xl border transition-all duration-200 ease-out {expanded
+        ? 'w-56 gap-2 border-indigo-500/60 bg-slate-900 pl-3 pr-1.5 sm:w-72'
+        : 'w-10 justify-center border-slate-700 bg-slate-800/60 hover:border-indigo-500/60 hover:bg-indigo-500/15'}"
+>
     {#if expanded}
-        <div
-            in:scale={{ start: 0.92, opacity: 0, duration: 160 }}
-            out:scale={{ start: 0.92, opacity: 0, duration: 120 }}
-            style={overlayStyle}
-            class="flex items-center gap-1.5 bg-slate-900 border border-indigo-500/60 rounded-lg pl-2 pr-1 py-1.5 shadow-2xl shadow-indigo-900/50 ring-1 ring-indigo-500/20 transition-colors focus-within:border-indigo-400 focus-within:ring-indigo-400/50"
-        >
-            <Search size={16} class="text-indigo-400 shrink-0" />
-            <input
-                bind:this={inputEl}
-                {value}
-                {placeholder}
-                size={sizeValue}
-                oninput={handleInput}
-                onfocus={() => onfocus?.()}
-                onblur={handleBlur}
-                class="bg-transparent text-slate-100 text-sm outline-none border-none p-0 m-0 min-w-[60px] placeholder:text-slate-500"
-            />
-            {#if value}
-                <button
-                    type="button"
-                    onclick={clear}
-                    class="shrink-0 p-0.5 rounded-full bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition-colors"
-                    aria-label="Limpiar"
-                    title="Limpiar"
-                >
-                    <X size={14} />
-                </button>
-            {/if}
-        </div>
+        <Search size={16} class="shrink-0 text-indigo-400" />
+        <input
+            bind:this={inputEl}
+            {value}
+            {placeholder}
+            oninput={handleInput}
+            onfocus={() => onfocus?.()}
+            onblur={handleBlur}
+            onkeydown={handleKeydown}
+            class="min-w-0 flex-1 bg-transparent p-0 text-sm text-slate-100 outline-none placeholder:text-slate-500"
+        />
+        {#if value}
+            <button
+                type="button"
+                onclick={clear}
+                class="shrink-0 rounded-full bg-slate-800 p-0.5 text-slate-400 transition-colors hover:bg-rose-500/20 hover:text-rose-300"
+                aria-label="Limpiar"
+                title="Limpiar"
+            >
+                <X size={14} />
+            </button>
+        {/if}
     {:else}
         <button
             type="button"
-            in:fade={{ duration: 120 }}
-            out:fade={{ duration: 120 }}
-            onclick={toggle}
-            {placeholder}
+            onclick={open}
             aria-label="Buscar"
             title="Buscar"
-            class="p-2 rounded-lg text-slate-300 hover:bg-indigo-500/15 hover:text-indigo-300 border border-indigo-500/30 hover:border-indigo-500/60 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/60 transition-all"
+            class="flex h-full w-full items-center justify-center text-slate-300 transition-colors hover:text-indigo-300"
         >
-            <Search size={18} class="drop-shadow-[0_0_6px_rgba(99,102,241,0.5)]" />
+            <Search size={18} />
         </button>
     {/if}
 </div>
