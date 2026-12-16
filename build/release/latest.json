@@ -1,0 +1,21 @@
+{
+  "version": "1.2.3",
+  "build": 0,
+  "min_supported": "1.0.0",
+  "released_at": "2026-12-16",
+  "notes": [],
+  "linux": {
+    "url": "https://codeberg.org/Keimer/GymPro/releases/download/v1.2.3/GymPro-Linux-x64.rpm",
+    "sha256": "f2c4834299f3dee7f2a916dbad57151b863b397a7edbf2f73ed0f22f6a2f2962",
+    "size": 11818317
+  },
+  "files": [
+    {
+      "name": "GymPro-Linux-x64.rpm",
+      "platform": "linux",
+      "url": "https://codeberg.org/Keimer/GymPro/releases/download/v1.2.3/GymPro-Linux-x64.rpm",
+      "sha256": "f2c4834299f3dee7f2a916dbad57151b863b397a7edbf2f73ed0f22f6a2f2962",
+      "size": 11818317
+    }
+  ]
+}

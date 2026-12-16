@@ -178,5 +178,14 @@ de Compass **antes** de culpar a este proyecto.
   Compass Go repara ambos automaticamente antes de empaquetar
   (`ensureWailsLinuxPackaging` en `internal/tasks/wails_linux_fix.go`).
 
+**Reglas universales de identidad y carpetas de la app:**
+- Identificador de la app: `com.keimerlabs.<nombre-de-la-app>`
+  (p. ej. `com.keimerlabs.gympro`).
+- Las carpetas de datos, base de datos, logs e instalacion usan el **nombre
+  visible de la app** (p. ej. `GymPro`, `ELA Academy`), nunca el identificador
+  inverso (`com.keimerlabs.gympro`) ni un slug. Si existen instalaciones
+  previas con el identificador como carpeta, migrar sus datos automaticamente
+  a la carpeta con el nombre de la app.
+
 Este bloque lo gestiona Compass; editalo solo dentro de los marcadores.
 <!-- compass-go:end -->
