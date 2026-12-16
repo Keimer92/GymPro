@@ -114,8 +114,8 @@
             localStorage.removeItem('license_key');
             localStorage.removeItem('hwid_check');
             localStorage.removeItem(activationBypassStorageKey);
-            toast.info('🔄 Activación reiniciada. Por favor ingrese una nueva clave en la pantalla de Activación.');
-            push('/activation');
+            toast.info('🔄 Activación reiniciada.');
+            push('/login');
         } catch (e) {
             console.error('Error resetting activation data:', e);
             toast.error('Error al reiniciar activación');
