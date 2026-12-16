@@ -3,11 +3,11 @@ Version=1.0
 Name=GymPro
 Comment=A gympro application
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/gympro.exe %u
+Exec=/usr/local/bin/gympro %u
 Terminal=false
 Type=Application
-Icon=gympro.exe
+Icon=gympro
 Categories=Utility;
-StartupWMClass=gympro.exe
+StartupWMClass=gympro
 
  

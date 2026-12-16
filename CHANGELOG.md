@@ -5,6 +5,10 @@ Todos los cambios notables de **GymPro** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y el
 versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.2.1] - 2026-12-16
+
+_Sin commits desde la version anterior._
+
 ## [1.2.0] - 2026-12-16
 
 ### ✨ Añadido
