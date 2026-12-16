@@ -6,7 +6,7 @@ version: '3'
 dotenv: ['.env']
 
 vars:
-  APP_NAME: "gympro"
+  APP_NAME: "GymPro"
   BIN_DIR: "bin"
   PACKAGE_MANAGER: '{{.PACKAGE_MANAGER | default "npm"}}'
   VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'

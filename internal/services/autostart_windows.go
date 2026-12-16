@@ -51,6 +51,6 @@ func setAutostart(enabled bool, exePath string) error {
 		return nil
 	}
 	// Entre comillas: la ruta instalada puede contener espacios
-	// (p. ej. C:\Program Files\GymPro\gympro.exe).
+	// (p. ej. C:\Program Files\GymPro\GymPro.exe).
 	return key.SetStringValue(autoStartRegistryValue, `"`+exePath+`"`)
 }

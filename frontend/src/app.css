@@ -57,6 +57,28 @@ html, body {
   height: 100%;
 }
 
+/* Campo del buscador expandible: el input no debe pintar ninguna caja propia.
+   WebKitGTK/WebKit dibujan el control nativo como un rectángulo interior
+   (fondo, borde y anillo de foco); aquí se neutralizan todos. */
+.search-field {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.search-field:focus,
+.search-field:focus-visible {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.search-field::selection {
+  background: color-mix(in oklab, var(--accent-500) 35%, transparent);
+}
+
 /* Utility classes for component-level safe area overrides */
 .safe-area-pt {
   padding-top: env(safe-area-inset-top, 0px) !important;

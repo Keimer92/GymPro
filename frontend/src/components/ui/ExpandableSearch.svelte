@@ -51,27 +51,29 @@
 <!-- Se expande dentro de su propia fila: el contenedor crece de ancho y empuja
      a los elementos vecinos en lugar de flotar por encima de la página. -->
 <div
-    class="flex h-10 shrink-0 items-center overflow-hidden rounded-xl border transition-all duration-200 ease-out {expanded
-        ? 'w-56 gap-2 border-indigo-500/60 bg-slate-900 pl-3 pr-1.5 sm:w-72'
-        : 'w-10 justify-center border-slate-700 bg-slate-800/60 hover:border-indigo-500/60 hover:bg-indigo-500/15'}"
+    class="flex h-10 shrink-0 items-center overflow-hidden rounded-full border transition-all duration-200 ease-out {expanded
+        ? 'w-56 gap-2 border-indigo-500/50 bg-slate-900 pl-3.5 pr-1.5 shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent-500)_14%,transparent)] sm:w-72'
+        : 'w-10 justify-center border-slate-700 bg-slate-800/60 hover:border-indigo-500/50 hover:bg-indigo-500/15'}"
 >
     {#if expanded}
-        <Search size={16} class="shrink-0 text-indigo-400" />
+        <Search size={15} class="shrink-0 text-indigo-400" />
         <input
             bind:this={inputEl}
             {value}
             {placeholder}
+            autocomplete="off"
+            spellcheck="false"
             oninput={handleInput}
             onfocus={() => onfocus?.()}
             onblur={handleBlur}
             onkeydown={handleKeydown}
-            class="min-w-0 flex-1 bg-transparent p-0 text-sm text-slate-100 outline-none placeholder:text-slate-500"
+            class="search-field min-w-0 flex-1 bg-transparent p-0 text-sm leading-5 text-slate-100 placeholder:text-slate-500"
         />
         {#if value}
             <button
                 type="button"
                 onclick={clear}
-                class="shrink-0 rounded-full bg-slate-800 p-0.5 text-slate-400 transition-colors hover:bg-rose-500/20 hover:text-rose-300"
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-rose-500/15 hover:text-rose-300"
                 aria-label="Limpiar"
                 title="Limpiar"
             >

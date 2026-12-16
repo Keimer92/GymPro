@@ -15,7 +15,7 @@
 
 - Never compile or package GymPro on your own: no `go build`, `wails3 build`,
   `wails3 package`, `task`, NSIS, or any command that produces
-  `bin/gympro.exe`, the installer, or a release artifact.
+  `bin/GymPro.exe`, the installer, or a release artifact.
 - Type-checking, tests, `go vet`, `npm run check`, and `npm run build` (the
   frontend bundle only) are allowed; they do not produce the application
   binary.
@@ -36,7 +36,7 @@ engine behavior and protocol changes there first.
 
 **GymPro links the engine into its own binary.** `go.work` maps the module to
 the local kit, so `go build` (and Compass's build/release flow) compiles the
-engine inside `gympro.exe`. There is **no Node runtime, no `node.exe` and no
+engine inside `GymPro.exe`. There is **no Node runtime, no `node.exe` and no
 `whatsapp-engine-bundle`** to stage: `stageWhatsappEngine` is a no-op for Go
 projects. `internal/whatsapp` is only a thin shim that calls `Configure` and
 `New` from the shared module.
@@ -47,7 +47,7 @@ migratable: on the first run after switching to the native engine the user must
 scan the QR once.
 
 **No fallback.** There is no Node engine any more: the native engine is the only
-one, and it is compiled into `gympro.exe`.
+one, and it is compiled into `GymPro.exe`.
 
 **Versioning.** `go.mod` pins a published kit version for builds without
 `go.work`; bump it after tagging the kit (`Kit-Whatsapp/go/whatsapp/vX.Y.Z`) so
@@ -132,14 +132,14 @@ download and install it silently.
 - `DownloadAndInstall()` downloads to `%TEMP%\gympro-update`, verifies the
   SHA-256 digest when present, launches the installer with `ShellExecute
   "runas" /S` (UAC only when installed under Program Files), then quits the app
-  so the installer can replace `gympro.exe` and `resources\`.
+  so the installer can replace `GymPro.exe` and `resources\`.
 
 ### Publishing a release
 
 1. Bump `APP_VERSION` in `build/windows/Taskfile.yml` and `ProductVersion` /
    `file_version` in `build/windows/info.json`.
 2. Build and package the installer (`wails3 package`), which produces
-   `bin\gympro-amd64-installer.exe` including `bin\resources\` (Node runtime and
+   `bin\GymPro-amd64-installer.exe` including `bin\resources\` (Node runtime and
    WhatsApp engine bundle, staged there by Compass from the canonical engine).
 3. Compute the SHA-256 of the installer and publish it with the canonical
    helper (`node scripts/publish-update.mjs --dir worker/instances/gympro

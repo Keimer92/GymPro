@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
 Name=GymPro
-Comment=A gympro application
+Comment=GymPro - Gestión de gimnasio
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/gympro %u
+Exec=/usr/local/bin/GymPro %u
 Terminal=false
 Type=Application
-Icon=gympro
+Icon=GymPro
 Categories=Utility;
-StartupWMClass=gympro
+StartupWMClass=GymPro
 
  

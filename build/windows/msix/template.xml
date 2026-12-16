@@ -8,7 +8,7 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="gympro.exe"
+        Path="GymPro.exe"
         Arguments=""
         InstallLocation="C:\Program Files\Keimer\GymPro">
     </Installer>
@@ -18,7 +18,7 @@
         PublisherName="CN=Keimer"
         PublisherDisplayName="Keimer"
         Version="0.1.0.0"
-        PackageDescription="A gympro application">
+        PackageDescription="GymPro - Gestión de gimnasio">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
@@ -26,9 +26,9 @@
         <Applications>
             <Application
                 Id="com.keimer.gympro"
-                Description="A gympro application"
+                Description="GymPro - Gestión de gimnasio"
                 DisplayName="GymPro"
-                ExecutableName="gympro.exe"
+                ExecutableName="GymPro.exe"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -43,11 +43,11 @@
             <Framework>false</Framework>
             <DisplayName>GymPro</DisplayName>
             <PublisherDisplayName>Keimer</PublisherDisplayName>
-            <Description>A gympro application</Description>
+            <Description>GymPro - Gestión de gimnasio</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
-    <SaveLocation PackagePath="gympro.msix" />
+    <SaveLocation PackagePath="GymPro.msix" />
     <PackageIntegrity>
         <CertificatePath></CertificatePath>
     </PackageIntegrity>

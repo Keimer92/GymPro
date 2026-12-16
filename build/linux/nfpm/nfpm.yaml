@@ -10,19 +10,19 @@ version: "1.2.1"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "A gympro application"
+description: "GymPro - Gestión de gimnasio"
 vendor: "Keimer"
 homepage: "https://wails.io"
 license: "MIT"
 release: "1"
 
 contents:
-  - src: "./bin/gympro"
-    dst: "/usr/local/bin/gympro"
+  - src: "./bin/GymPro"
+    dst: "/usr/local/bin/GymPro"
   - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/gympro.png"
-  - src: "./build/linux/gympro.desktop"
-    dst: "/usr/share/applications/gympro.desktop"
+    dst: "/usr/share/icons/hicolor/128x128/apps/GymPro.png"
+  - src: "./build/linux/GymPro.desktop"
+    dst: "/usr/share/applications/GymPro.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:
