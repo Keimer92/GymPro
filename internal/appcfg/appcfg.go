@@ -25,19 +25,61 @@ func AppDataDir() string {
 			return c
 		}
 	}
+	migrateLegacyRelativeDir(roamingDir())
 	return roamingDir()
 }
 
-func roamingDir() string {
-	return filepath.Join(os.Getenv("APPDATA"), identifier)
+// roamingBase es la carpeta base de datos: %APPDATA% en Windows y la carpeta
+// XDG ($XDG_DATA_HOME o ~/.local/share) en el resto. Sin este respaldo, Linux
+// quedaba con la ruta relativa "com.keimer.gympro", dependiente del directorio
+// de trabajo: cada lanzamiento desde otra carpeta podía abrir una base distinta.
+func roamingBase() string {
+	if base := os.Getenv("APPDATA"); base != "" {
+		return base
+	}
+	return xdgDataHome()
 }
 
-func roamingBase() string {
-	return os.Getenv("APPDATA")
+func localBase() string {
+	if base := os.Getenv("LOCALAPPDATA"); base != "" {
+		return base
+	}
+	return xdgDataHome()
+}
+
+func xdgDataHome() string {
+	if base := os.Getenv("XDG_DATA_HOME"); base != "" {
+		return base
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return filepath.Join(home, ".local", "share")
+	}
+	return "."
+}
+
+func roamingDir() string {
+	return filepath.Join(roamingBase(), identifier)
 }
 
 func localDir() string {
-	return filepath.Join(os.Getenv("LOCALAPPDATA"), identifier)
+	return filepath.Join(localBase(), identifier)
+}
+
+// migrateLegacyRelativeDir rescata la BD de los builds Linux anteriores, que
+// sin APPDATA la guardaban en ./com.keimer.gympro (relativo al directorio de
+// trabajo). Sólo copia si el destino todavía no tiene base.
+func migrateLegacyRelativeDir(dst string) {
+	if hasDB(dst) {
+		return
+	}
+	legacy, err := filepath.Abs(identifier)
+	if err != nil || !hasDB(legacy) {
+		return
+	}
+	if filepath.Clean(legacy) == filepath.Clean(dst) {
+		return
+	}
+	_ = copyDirRecursive(legacy, dst)
 }
 
 func hasDB(dir string) bool {
@@ -137,7 +179,7 @@ func sanitizeProfile(p string) string {
 
 // LogsDir es el directorio de logs (Local, como data_local_dir de Tauri).
 func LogsDir() string {
-	return filepath.Join(os.Getenv("LOCALAPPDATA"), identifier)
+	return filepath.Join(localBase(), identifier)
 }
 
 // ExecutableDir es el directorio del ejecutable.
