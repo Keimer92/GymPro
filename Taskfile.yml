@@ -1,5 +1,10 @@
 version: '3'
 
+# Credenciales D1 del .env del repo: los Taskfiles de plataforma las embeben
+# en el binario release con -ldflags para que una instalación nueva se conecte
+# sola (main.DefaultD1WorkerURL / main.DefaultD1SyncKey).
+dotenv: ['.env']
+
 vars:
   APP_NAME: "gympro"
   BIN_DIR: "bin"

@@ -67,6 +67,15 @@ app (Go sync client + frontend realtime listeners) end to end. Keep Go
 integration and lifecycle changes (sync client, realtime watcher, settings
 sync) in this repository.
 
+**Default connection is embedded at build time.** The root `Taskfile.yml` loads
+the repository `.env` via `dotenv`; the release `BUILD_FLAGS` in
+`build/linux/Taskfile.yml` and `build/windows/Taskfile.yml` inject
+`main.DefaultD1WorkerURL` and `main.DefaultD1SyncKey` with `-ldflags`.
+`SeedConnectionFromEnv` uses those defaults on first run (only when
+`d1_config` is empty), so a fresh install connects and pulls automatically
+without a `.env` next to the executable. Environment variables still win over
+the embedded defaults. Keep the `.env` out of version control.
+
 ## Activation development bypass
 
 On `/activation`, `Ctrl+Shift+K` opens the development access dialog in both

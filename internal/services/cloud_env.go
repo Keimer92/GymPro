@@ -15,18 +15,24 @@ const (
 	envSyncKey   = "GYMPRO_D1_SYNC_KEY"
 )
 
-// SeedConnectionFromEnv configura la conexión D1 desde variables de entorno
-// (.env) en un equipo nuevo. Sin esas variables no hace nada: la conexión se
-// configura desde la UI (Configuración → Nube) o se define en un .env.
+// SeedConnectionFromEnv configura la conexión D1 en un equipo nuevo a partir
+// de las variables de entorno (.env) o, si no están, de las credenciales
+// embebidas en el binario al compilar (build/*/Taskfile.yml inyecta
+// main.DefaultD1WorkerURL y main.DefaultD1SyncKey desde el .env del repo).
+// Así una instalación nueva queda conectada sin configurar nada a mano.
 //
 // Sólo escribe si la conexión está vacía: una conexión guardada desde la UI
 // (o rotada a mano) nunca se pisa en el arranque. No valida contra /hello para
 // que la app pueda abrir sin red; la prueba de conexión sigue en la UI.
-func SeedConnectionFromEnv(database *sql.DB) error {
+func SeedConnectionFromEnv(database *sql.DB, defaultWorkerURL, defaultSyncKey string) error {
 	workerURL := strings.TrimRight(strings.TrimSpace(os.Getenv(envWorkerURL)), "/")
 	key := strings.TrimSpace(os.Getenv(envSyncKey))
 	if workerURL == "" || key == "" {
-		log.Println("ℹ️ Sin GYMPRO_D1_* en .env; conexión D1 pendiente de configurar desde la UI")
+		workerURL = strings.TrimRight(strings.TrimSpace(defaultWorkerURL), "/")
+		key = strings.TrimSpace(defaultSyncKey)
+	}
+	if workerURL == "" || key == "" {
+		log.Println("ℹ️ Sin GYMPRO_D1_* en .env ni embebidas en el build; conexión D1 pendiente de configurar desde la UI")
 		return nil
 	}
 	if !strings.HasPrefix(workerURL, "https://") && !strings.HasPrefix(workerURL, "http://") {
@@ -63,6 +69,6 @@ func SeedConnectionFromEnv(database *sql.DB) error {
 	if err := syncengine.WriteConfig(database, cfg); err != nil {
 		return err
 	}
-	log.Println("✅ Nube D1 configurada desde .env:", workerURL)
+	log.Println("✅ Nube D1 configurada automáticamente:", workerURL)
 	return nil
 }

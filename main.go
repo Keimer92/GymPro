@@ -26,6 +26,15 @@ var assets embed.FS
 // desarrollo.
 var Version = "1.1.0"
 
+// Conexión D1 por defecto, inyectada en release desde el .env del repo con
+// -ldflags "-X main.DefaultD1WorkerURL=... -X main.DefaultD1SyncKey=..."
+// (build/linux/Taskfile.yml y build/windows/Taskfile.yml). Así una instalación
+// nueva queda conectada a la nube sin depender de un .env junto al ejecutable.
+var (
+	DefaultD1WorkerURL = ""
+	DefaultD1SyncKey   = ""
+)
+
 func setupLogging() {
 	dir := appcfg.LogsDir()
 	if err := os.MkdirAll(dir, 0o755); err == nil {
@@ -88,7 +97,7 @@ func main() {
 	if err := db.InitDB(database); err != nil {
 		log.Fatalf("failed to init DB: %v", err)
 	}
-	if err := services.SeedConnectionFromEnv(database); err != nil {
+	if err := services.SeedConnectionFromEnv(database, DefaultD1WorkerURL, DefaultD1SyncKey); err != nil {
 		log.Printf("⚠️ no se pudo aplicar la conexión D1 del .env: %v", err)
 	}
 	log.Println("✅ Base de datos lista:", appcfg.DBPath())
