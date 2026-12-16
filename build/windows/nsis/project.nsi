@@ -93,10 +93,6 @@ Section
     
     !insertmacro wails.files
 
-    SetOutPath "$INSTDIR\resources"
-    File /r "..\..\..\bin\resources\*"
-    SetOutPath "$INSTDIR"
-
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
 
