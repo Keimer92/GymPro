@@ -180,7 +180,7 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.keimer.gympro";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.keimerlabs.gympro";
 				PRODUCT_NAME = "GymPro";
 				CODE_SIGNING_ALLOWED = NO;
 				SDKROOT = iphoneos;
@@ -196,7 +196,7 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.keimer.gympro";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.keimerlabs.gympro";
 				PRODUCT_NAME = "GymPro";
 				CODE_SIGNING_ALLOWED = NO;
 				SDKROOT = iphoneos;

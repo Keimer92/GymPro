@@ -25,7 +25,7 @@
         </Capabilities>
         <Applications>
             <Application
-                Id="com.keimer.gympro"
+                Id="com.keimerlabs.gympro"
                 Description="GymPro - Gestión de gimnasio"
                 DisplayName="GymPro"
                 ExecutableName="GymPro.exe"

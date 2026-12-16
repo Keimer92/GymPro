@@ -8,7 +8,7 @@
   IgnorableNamespaces="uap3">
   
   <Identity 
-    Name="com.keimer.gympro"
+    Name="com.keimerlabs.gympro"
     Publisher="CN=Keimer"
     Version="0.1.0.0" 
     ProcessorArchitecture="x64" />
@@ -29,7 +29,7 @@
   </Resources>
   
   <Applications>
-    <Application Id="com.keimer.gympro" Executable="GymPro.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="com.keimerlabs.gympro" Executable="GymPro.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="GymPro"
         Description="GymPro - Gestión de gimnasio"
