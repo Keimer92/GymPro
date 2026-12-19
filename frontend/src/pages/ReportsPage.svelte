@@ -10,6 +10,7 @@
     import { exportTablePdf, money } from '../lib/pdf-table';
     import Pagination from '../components/ui/Pagination.svelte';
     import PdfPrintActions from '../components/ui/PdfPrintActions.svelte';
+    import PeriodPopover from '../components/ui/PeriodPopover.svelte';
 
     type ReportType = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'range';
     type ViewMode = 'income' | 'expirations';
@@ -35,39 +36,6 @@
     let memberSearchTerm = $state('');
     let isMemberDropdownOpen = $state(false);
     let isUserDropdownOpen = $state(false);
-    let showFiltersPopover = $state(false);
-    // Popover posicionado con `position: fixed` para no recortarse ni quedar
-    // detrás de la tabla si algún contenedor ancestro recorta (`overflow`).
-    let periodBtnEl = $state<HTMLElement>();
-    let popoverPos = $state<{ top: number; left: number } | null>(null);
-
-    function updatePeriodPopoverPos() {
-        if (!periodBtnEl) return;
-        const r = periodBtnEl.getBoundingClientRect();
-        const left = Math.min(r.left, window.innerWidth - 250);
-        popoverPos = { top: r.bottom + 8, left: Math.max(8, left) };
-    }
-
-    // Clic en la cinta: repetir el periodo activo abre/cierra sus ajustes.
-    function togglePeriod(value: ReportType) {
-        if (value === reportType) {
-            showFiltersPopover = !showFiltersPopover;
-        } else {
-            selectPeriod(value);
-        }
-        if (showFiltersPopover) updatePeriodPopoverPos();
-    }
-
-    $effect(() => {
-        if (!showFiltersPopover) return;
-        const handler = () => updatePeriodPopoverPos();
-        window.addEventListener('scroll', handler, true);
-        window.addEventListener('resize', handler);
-        return () => {
-            window.removeEventListener('scroll', handler, true);
-            window.removeEventListener('resize', handler);
-        };
-    });
 
     const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -82,9 +50,27 @@
     function selectPeriod(value: ReportType) {
         reportType = value;
         if (value === 'daily' && !selectedDate) selectedDate = format(new Date(), 'yyyy-MM-dd');
-        // Deja el popover abierto cuando el periodo necesita elegir fechas.
-        showFiltersPopover = value === 'daily' || value === 'monthly' || value === 'range';
     }
+
+    const periodLabel = $derived.by(() => {
+        switch (reportType) {
+            case 'daily': {
+                const date = selectedDate ? parseISO(selectedDate) : null;
+                return date && isValid(date) ? format(date, 'dd/MM/yyyy') : 'Seleccionar día';
+            }
+            case 'weekly':
+                return 'Semanal';
+            case 'biweekly':
+                return 'Quincenal';
+            case 'monthly':
+                return `${months[selectedMonth]} ${selectedYear}`;
+            default: {
+                const start = rangeStart ? format(parseISO(rangeStart), 'd MMM', { locale: es }) : '…';
+                const end = rangeEnd ? format(parseISO(rangeEnd), 'd MMM', { locale: es }) : '…';
+                return `${start} - ${end}`;
+            }
+        }
+    });
 
     // ¿La fecha cae dentro del rango [inicio, fin] (inclusive)?
     function inRange(date: Date, start: string, end: string): boolean {
@@ -535,98 +521,38 @@
                 >
             </div>
 
-            <!-- Periodo como cinta, igual que en Asistencia -->
-            <div class="relative shrink-0">
-                <div
-                    bind:this={periodBtnEl}
-                    class="flex bg-slate-800 p-1 rounded-lg border border-slate-700 overflow-x-auto max-w-full"
-                    role="group"
-                    aria-label="Periodo del reporte"
-                >
-                    {#each periodOptions as option (option.value)}
-                        <button
-                            type="button"
-                            onclick={() => togglePeriod(option.value)}
-                            aria-pressed={reportType === option.value}
-                            class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap {reportType ===
-                            option.value
-                                ? 'bg-indigo-600 text-white shadow-sm'
-                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}"
-                        >{option.label}</button>
-                    {/each}
-                </div>
-
-                {#if showFiltersPopover}
-                    <!-- svelte-ignore a11y_click_events_have_key_events -->
-                    <!-- svelte-ignore a11y_no_static_element_interactions -->
-                    <div class="fixed inset-0 z-40" onclick={() => (showFiltersPopover = false)}></div>
-                    <div style="position: fixed; top: {popoverPos?.top ?? 0}px; left: {popoverPos?.left ?? 0}px;" class="z-50 w-60 bg-slate-800 border border-slate-700 rounded-xl shadow-xl shadow-black/50 p-1.5 animate-in fade-in zoom-in-95 duration-150 origin-top-left">
-                        {#if reportType === 'monthly'}
-                            <div class="mt-1.5 pt-2 border-t border-slate-700 grid grid-cols-2 gap-1.5 px-1 pb-0.5">
-                                <select
-                                    value={selectedYear}
-                                    onchange={(e) => (selectedYear = Number(e.currentTarget.value))}
-                                    class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
-                                    title="Año"
-                                    aria-label="Año"
-                                >
-                                    {#each years as y (y)}
-                                        <option value={y}>{y}</option>
-                                    {/each}
-                                </select>
-                                <select
-                                    value={selectedMonth}
-                                    onchange={(e) => (selectedMonth = Number(e.currentTarget.value))}
-                                    class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
-                                    title="Mes"
-                                    aria-label="Mes"
-                                >
-                                    {#each months as m, i (i)}
-                                        <option value={i}>{m}</option>
-                                    {/each}
-                                </select>
-                            </div>
-                        {/if}
-
-                        {#if reportType === 'daily'}
-                            <div class="mt-1.5 pt-2 border-t border-slate-700 px-1 pb-0.5">
-                                <label class="block">
-                                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Día</span>
-                                    <input
-                                        type="date"
-                                        value={selectedDate}
-                                        onchange={(e) => (selectedDate = e.currentTarget.value)}
-                                        class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
-                                    />
-                                </label>
-                            </div>
-                        {/if}
-
-                        {#if reportType === 'range'}
-                            <div class="mt-1.5 pt-2 border-t border-slate-700 px-1 pb-0.5 grid grid-cols-2 gap-1.5">
-                                <label class="block">
-                                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Desde</span>
-                                    <input
-                                        type="date"
-                                        value={rangeStart}
-                                        onchange={(e) => (rangeStart = e.currentTarget.value)}
-                                        class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
-                                    />
-                                </label>
-                                <label class="block">
-                                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Hasta</span>
-                                    <input
-                                        type="date"
-                                        value={rangeEnd}
-                                        onchange={(e) => (rangeEnd = e.currentTarget.value)}
-                                        class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500"
-                                    />
-                                </label>
-                            </div>
-                        {/if}
-                    </div>
-                {/if}
-            </div>
+            <!-- Periodo como popover -->
+            <PeriodPopover
+                value={reportType}
+                options={periodOptions}
+                label={periodLabel}
+                onChange={(value) => selectPeriod(value as ReportType)}
+                monthlyValue="monthly"
+                dailyValue="daily"
+                rangeValue="range"
+                monthly={{
+                    month: selectedMonth,
+                    year: selectedYear,
+                    months,
+                    years,
+                    onChange: (month, year) => {
+                        selectedMonth = month;
+                        selectedYear = year;
+                    },
+                }}
+                daily={{
+                    date: selectedDate,
+                    onChange: (date) => (selectedDate = date),
+                }}
+                range={{
+                    start: rangeStart,
+                    end: rangeEnd,
+                    onChange: ({ start, end }) => {
+                        rangeStart = start;
+                        rangeEnd = end;
+                    },
+                }}
+            />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 lg:ml-auto">

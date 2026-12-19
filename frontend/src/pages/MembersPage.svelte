@@ -10,7 +10,8 @@
     import { app } from '../lib/app-store.svelte';
     import { onEvent } from '../lib/events';
     import { errMessage } from '../lib/errors';
-    import type { MemberListItem, PaginatedMembers } from '../lib/types';
+    import type { MemberListItem } from '../lib/types';
+    import { paginate } from '../lib/pagination';
     import DatePicker from '../components/ui/DatePicker.svelte';
     import Pagination from '../components/ui/Pagination.svelte';
     import ExportImportActions from '../components/ui/ExportImportActions.svelte';
@@ -43,7 +44,7 @@
         registrationDate: format(new Date(), 'yyyy-MM-dd'),
     });
 
-    let paginatedData = $state<PaginatedMembers | null>(null);
+    let members = $state<MemberListItem[]>([]);
     let currentPage = $state(1);
 
     const savedPageSize = localStorage.getItem('members_page_size');
@@ -72,9 +73,6 @@
     let isCapturingNewClient = $state(false);
 
     let isProcessingFingerprint = $state(false);
-
-    // Derived data - must be defined before effects
-    const members = $derived(paginatedData?.members || []);
 
     let deleteConfirm = $state<DeleteConfirmState>({
         isOpen: false,
@@ -188,28 +186,9 @@
         };
     });
 
-    // Cache para almacenar datos paginados y evitar recargas innecesarias
-    let membersCache: Record<string, PaginatedMembers> = {};
-
-    async function fetchMembers(page = 1, search = '') {
+    async function fetchMembers() {
         try {
-            // Crear una clave única para el caché basada en los parámetros de búsqueda
-            const cacheKey = `${page}_${pageSize}_${search || ''}`;
-
-            // Verificar si los datos ya están en caché y evitar recarga
-            if (membersCache[cacheKey]) {
-                console.log('[MembersPage] Using cached data for:', { page, pageSize, search });
-                paginatedData = membersCache[cacheKey];
-                return;
-            }
-
-            const result = await MemberService.GetMembersPaginated(page, pageSize, search || null);
-
-            // Almacenar en caché los datos recibidos
-            if (result) {
-                membersCache[cacheKey] = result;
-                paginatedData = result;
-            }
+            members = (await MemberService.GetMembers()) ?? [];
         } catch (error) {
             console.error('Error fetching members:', error);
             toast.error('Error al cargar clientes');
@@ -218,48 +197,29 @@
 
     $effect(() => {
         const trigger = app.refreshTrigger;
-        const page = currentPage;
-        const size = pageSize;
         void trigger;
-        void size;
-        membersCache = {};
-        untrack(() => {
-            void fetchMembers(page, searchTerm);
-        });
-    });
-
-    // Debounced search (en el original el fetch se dispara en cada cambio de término)
-    $effect(() => {
-        const term = searchTerm;
-        currentPage = 1;
-        membersCache = {};
-        untrack(() => {
-            void fetchMembers(1, term);
-        });
+        fetchMembers();
     });
 
     function handlePageChange(page: number) {
-        // Verificar si la página ya tiene datos en caché antes de cambiar
-        const cacheKey = `${page}_${pageSize}_${searchTerm || ''}`;
-        if (membersCache[cacheKey]) {
-            currentPage = page;
-        } else {
-            currentPage = page;
-            void fetchMembers(page, searchTerm);
-        }
+        currentPage = page;
     }
 
     function handlePageSizeChange(newSize: number) {
-        // Limpiar caché al cambiar el tamaño de página para evitar inconsistencias
-        membersCache = {};
         pageSize = newSize;
         localStorage.setItem('members_page_size', newSize.toString());
         currentPage = 1;
     }
 
-    // Client-side filters for status (search is now server-side)
+    // Filtros en cliente (búsqueda y estado) antes de paginar.
     const filteredMembers = $derived(
         members.filter((member) => {
+            const term = searchTerm.trim().toLowerCase();
+            if (term) {
+                const haystack = `${member.full_name ?? ''} ${member.email ?? ''} ${member.phone ?? ''}`.toLowerCase();
+                if (!haystack.includes(term)) return false;
+            }
+
             // For filtering purposes, we need to calculate the REAL active status based on dates
             let isActuallyActive = false;
 
@@ -298,6 +258,25 @@
             return true;
         }),
     );
+
+    const paginatedMembers = $derived.by(() => paginate(filteredMembers, currentPage, pageSize));
+
+    // Volver a la primera página cuando cambia cualquier filtro.
+    let lastFiltersKey = '';
+    $effect(() => {
+        const key = `${searchTerm}|${filterStatus}|${inactiveMonths}|${pageSize}`;
+        if (key !== lastFiltersKey) {
+            lastFiltersKey = key;
+            currentPage = 1;
+        }
+    });
+
+    // Mantener la página válida si la colección filtrada se reduce.
+    $effect(() => {
+        if (currentPage > paginatedMembers.totalPages) {
+            currentPage = paginatedMembers.totalPages;
+        }
+    });
 
     const formatName = (value: string) => {
         const exceptions = ['de', 'del', 'la', 'las', 'los', 'y'];
@@ -374,7 +353,6 @@
                 await MemberService.DeleteMember(deleteConfirm.memberId);
             }
 
-            membersCache = {};
             await fetchMembers();
             app.triggerRefresh();
             toast.success(deleteConfirm.isBulk ? 'Clientes eliminados correctamente' : 'Cliente eliminado correctamente');
@@ -391,7 +369,6 @@
     async function handleDeleteInactive() {
         try {
             const deleted = await MemberService.DeleteInactiveMembers(4);
-            membersCache = {};
             await fetchMembers();
             app.triggerRefresh();
             if (deleted > 0) {
@@ -454,7 +431,6 @@
                     registration_date: member.registration_date,
                 });
 
-                membersCache = {};
                 await fetchMembers();
                 app.triggerRefresh();
                 // Modal closing is now handled by the modal itself after success animation
@@ -499,8 +475,7 @@
             }
 
             // Refresh list and close modal
-            membersCache = {};
-            await fetchMembers(currentPage, searchTerm);
+            await fetchMembers();
             app.triggerRefresh();
             isModalOpen = false;
             editingId = null;
@@ -547,7 +522,7 @@
                         <Users size={16} class="text-emerald-400" />
                         <span class="text-sm text-emerald-200 font-medium">Mostrando:</span>
                         <span class="text-sm font-bold text-emerald-400">
-                            {members.length} de {paginatedData?.total || filteredMembers.length} Clientes
+                            {paginatedMembers.items.length} de {filteredMembers.length} Clientes
                         </span>
                     </div>
                 </div>
@@ -747,7 +722,7 @@
                                 </td>
                             </tr>
                         {:else}
-                            {#each filteredMembers as member (member.id)}
+                            {#each paginatedMembers.items as member (member.id)}
                                 <tr>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-200">{member.full_name}</td>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400">
@@ -808,12 +783,12 @@
                 </table>
             </div>
             <!-- Pagination -->
-            {#if paginatedData && paginatedData.total_pages > 1}
+            {#if paginatedMembers.totalPages > 1}
                 <div class="shrink-0 sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
                     <Pagination
                         currentPage={currentPage}
-                        totalPages={paginatedData.total_pages}
-                        totalItems={paginatedData.total}
+                        totalPages={paginatedMembers.totalPages}
+                        totalItems={paginatedMembers.totalItems}
                         pageSize={pageSize}
                         onPageChange={(p) => handlePageChange(p)}
                         onPageSizeChange={(s) => handlePageSizeChange(s)}

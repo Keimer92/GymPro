@@ -38,6 +38,7 @@
     } from 'date-fns';
     import { es } from 'date-fns/locale';
     import type { Product, SaleDetails, MemberListItem } from '../lib/types';
+    import DatePicker from '../components/ui/DatePicker.svelte';
 
     // Interfaces (compartidas en teoría con InventoryPage)
     interface CartItem extends Product {
@@ -1398,31 +1399,27 @@
                                 <div class="absolute top-full right-0 mt-2 p-4 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 w-72 animate-in zoom-in-95 duration-200">
                                     <div class="space-y-4">
                                         <div class="space-y-1">
-                                            <!-- svelte-ignore a11y_label_has_associated_control -->
                                             <label class="text-xs font-bold text-slate-400 uppercase flex items-center gap-2">
                                                 <Calendar size={12} />
                                                 Desde
                                             </label>
-                                            <input
-                                                type="date"
-                                                title="Fecha de inicio"
+                                            <DatePicker
                                                 value={customDateRange.start}
-                                                oninput={(e) => (customDateRange = { ...customDateRange, start: e.currentTarget.value })}
-                                                class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm"
+                                                onChange={(start) => (customDateRange = { ...customDateRange, start })}
+                                                required
+                                                class="w-full"
                                             />
                                         </div>
                                         <div class="space-y-1">
-                                            <!-- svelte-ignore a11y_label_has_associated_control -->
                                             <label class="text-xs font-bold text-slate-400 uppercase flex items-center gap-2">
                                                 <Calendar size={12} />
                                                 Hasta
                                             </label>
-                                            <input
-                                                type="date"
-                                                title="Fecha de fin"
+                                            <DatePicker
                                                 value={customDateRange.end}
-                                                oninput={(e) => (customDateRange = { ...customDateRange, end: e.currentTarget.value })}
-                                                class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm"
+                                                onChange={(end) => (customDateRange = { ...customDateRange, end })}
+                                                required
+                                                class="w-full"
                                             />
                                         </div>
                                         <button

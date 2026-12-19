@@ -2,11 +2,9 @@
     import { format, parseISO, isWithinInterval, subDays, isValid, startOfDay, endOfDay } from 'date-fns';
     import { es } from 'date-fns/locale';
     import {
-        Filter,
         Download,
         AlertCircle,
         ChevronDown,
-        X,
         ShoppingCart,
         DollarSign,
         Package,
@@ -19,8 +17,8 @@
     import { app } from '../lib/app-store.svelte';
     import { errMessage } from '../lib/errors';
     import { exportTablePdf, money } from '../lib/pdf-table';
-    import DatePicker from '../components/ui/DatePicker.svelte';
     import PrintReport from '../components/PrintReport.svelte';
+    import PeriodPopover from '../components/ui/PeriodPopover.svelte';
 
     // Fila de venta ya mapeada a la forma que usa esta vista.
     type ReportSale = {
@@ -57,7 +55,6 @@
     let selectedUser = $state<string>('all');
     let statusFilter = $state<'all' | 'completed' | 'pending_payment'>('all');
     let isUserDropdownOpen = $state(false);
-    let showFiltersPopover = $state(false);
 
     // Datos derivados
     const sales = $derived<ReportSale[]>(
@@ -109,6 +106,35 @@
         'Noviembre',
         'Diciembre',
     ];
+
+    type ReportPeriod = 'daily' | 'weekly' | 'biweekly' | 'monthly';
+
+    const periodOptions: { value: ReportPeriod; label: string }[] = [
+        { value: 'daily', label: 'Diario' },
+        { value: 'weekly', label: 'Semanal' },
+        { value: 'biweekly', label: 'Quincenal' },
+        { value: 'monthly', label: 'Mensual' },
+    ];
+
+    function selectPeriod(value: string) {
+        reportType = value as ReportPeriod;
+        if (reportType === 'daily' && !selectedDate) selectedDate = format(new Date(), 'yyyy-MM-dd');
+    }
+
+    const periodLabel = $derived.by(() => {
+        switch (reportType) {
+            case 'daily': {
+                const date = selectedDate ? parseISO(selectedDate) : null;
+                return date && isValid(date) ? format(date, 'dd/MM/yyyy') : 'Seleccionar día';
+            }
+            case 'weekly':
+                return 'Semanal';
+            case 'biweekly':
+                return 'Quincenal';
+            case 'monthly':
+                return `${months[selectedMonth]} ${selectedYear}`;
+        }
+    });
 
     // Cache para almacenar datos de ventas y evitar recargas innecesarias
     let salesCache: Record<string, SaleDetails[]> = {};
@@ -455,79 +481,26 @@
     {#if viewMode === 'sales'}
         <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700 flex flex-row flex-wrap gap-4 items-center justify-between print:hidden">
             <div class="flex flex-wrap items-center gap-4">
-                <div class="flex items-center gap-2 text-slate-300">
-                    <Filter size={18} />
-                    <span class="font-medium text-sm">Periodo:</span>
-                </div>
-                <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700">
-                    <button
-                        onclick={() => {
-                            reportType = 'daily';
-                            selectedDate = format(new Date(), 'yyyy-MM-dd');
-                            showFiltersPopover = true;
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType ===
-                        'daily'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200'}">Diario</button>
-                    <button
-                        onclick={() => {
-                            reportType = 'weekly';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType ===
-                        'weekly'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200'}">Semanal</button>
-                    <button
-                        onclick={() => {
-                            reportType = 'biweekly';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType ===
-                        'biweekly'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200'}">Quincenal</button>
-                    <button
-                        onclick={() => {
-                            reportType = 'monthly';
-                            showFiltersPopover = true;
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-all {reportType ===
-                        'monthly'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200'}">Mensual</button>
-                </div>
-                {#if showFiltersPopover}
-                    <div class="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center gap-3 shadow-xl z-50">
-                        {#if reportType === 'monthly'}
-                            <select
-                                value={selectedYear}
-                                onchange={(e) => (selectedYear = Number(e.currentTarget.value))}
-                                class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg p-1.5 outline-none">
-                                {#each years as y (y)}
-                                    <option value={y}>{y}</option>
-                                {/each}
-                            </select>
-                            <select
-                                value={selectedMonth}
-                                onchange={(e) => (selectedMonth = Number(e.currentTarget.value))}
-                                class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg p-1.5 outline-none">
-                                {#each months as m, i (i)}
-                                    <option value={i}>{m}</option>
-                                {/each}
-                            </select>
-                        {/if}
-                        {#if reportType === 'daily'}
-                            <div class="w-64">
-                                <DatePicker value={selectedDate} onChange={(v) => (selectedDate = v)} />
-                            </div>
-                        {/if}
-                        <button
-                            onclick={() => (showFiltersPopover = false)}
-                            class="p-1.5 hover:bg-slate-700 rounded-full text-slate-400"><X size={14} /></button>
-                    </div>
-                {/if}
+                <PeriodPopover
+                    value={reportType}
+                    options={periodOptions}
+                    label={periodLabel}
+                    onChange={selectPeriod}
+                    monthly={{
+                        month: selectedMonth,
+                        year: selectedYear,
+                        months,
+                        years,
+                        onChange: (month, year) => {
+                            selectedMonth = month;
+                            selectedYear = year;
+                        },
+                    }}
+                    daily={{
+                        date: selectedDate,
+                        onChange: (date) => (selectedDate = date),
+                    }}
+                />
             </div>
             <div class="flex flex-wrap items-center gap-4">
                 <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700">

@@ -2,7 +2,7 @@
     import { format, startOfMonth, endOfMonth, subDays, startOfDay, endOfDay, isValid, parseISO } from 'date-fns';
     import { es } from 'date-fns/locale';
     import { onDestroy, untrack } from 'svelte';
-    import { CheckCircle2, X, Fingerprint, RefreshCw, Trash2, History, Loader2, Filter, Users, AlertTriangle } from 'lucide-svelte';
+    import { CheckCircle2, X, Fingerprint, RefreshCw, Trash2, History, Loader2, Users, AlertTriangle } from 'lucide-svelte';
     import { toast } from 'svelte-sonner';
     import { AttendanceService } from '../../bindings/gympro';
     import { app } from '../lib/app-store.svelte';
@@ -10,8 +10,8 @@
     import { errMessage } from '../lib/errors';
     import { playSound } from '../lib/audio';
     import type { AttendanceRecord } from '../lib/types';
-    import DatePicker from '../components/ui/DatePicker.svelte';
     import ExpandableSearch from '../components/ui/ExpandableSearch.svelte';
+    import PeriodPopover from '../components/ui/PeriodPopover.svelte';
 
     let searchTerm = $state('');
     let records = $state<AttendanceRecord[]>([]);
@@ -26,7 +26,6 @@
     let selectedDate = $state(format(new Date(), 'yyyy-MM-dd'));
     let selectedYear = $state(currentYear);
     let selectedMonth = $state(currentMonth); // 0-11
-    let showFiltersPopover = $state(false);
     let deleteConfirm = $state<{ isOpen: boolean; recordId: string | null }>({
         isOpen: false,
         recordId: null,
@@ -104,6 +103,33 @@
             yearsSet.add(currentYear - i);
         }
         return Array.from(yearsSet).sort((a, b) => b - a);
+    });
+
+    const periodOptions: { value: 'daily' | 'weekly' | 'biweekly' | 'monthly'; label: string }[] = [
+        { value: 'daily', label: 'Diario' },
+        { value: 'weekly', label: 'Semanal' },
+        { value: 'biweekly', label: 'Quincenal' },
+        { value: 'monthly', label: 'Mensual' },
+    ];
+
+    function selectPeriod(value: string) {
+        reportType = value as 'daily' | 'weekly' | 'biweekly' | 'monthly';
+        if (reportType === 'daily' && !selectedDate) selectedDate = format(new Date(), 'yyyy-MM-dd');
+    }
+
+    const periodLabel = $derived.by(() => {
+        switch (reportType) {
+            case 'daily': {
+                const date = selectedDate ? parseISO(selectedDate) : null;
+                return date && isValid(date) ? format(date, 'dd/MM/yyyy') : 'Seleccionar día';
+            }
+            case 'weekly':
+                return 'Semanal';
+            case 'biweekly':
+                return 'Quincenal';
+            case 'monthly':
+                return `${months[selectedMonth]} ${selectedYear}`;
+        }
     });
 
     function getDateRange() {
@@ -279,131 +305,27 @@
 
             <div class="h-6 w-px bg-slate-700 hidden lg:block"></div>
 
-            <div class="flex items-center gap-2 text-slate-300">
-                <Filter size={18} />
-                <span class="font-medium text-sm">Periodo:</span>
-            </div>
-
-            <!-- Report Type Ribbon -->
-            <div class="relative">
-                <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700 overflow-x-auto max-w-full scrollbar-hide">
-                    <button
-                        type="button"
-                        onclick={() => {
-                            if (reportType === 'daily') {
-                                showFiltersPopover = !showFiltersPopover;
-                            } else {
-                                reportType = 'daily';
-                                selectedDate = format(new Date(), 'yyyy-MM-dd');
-                                showFiltersPopover = true;
-                            }
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap {reportType === 'daily'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}"
-                    >
-                        Diario
-                    </button>
-                    <button
-                        type="button"
-                        onclick={() => {
-                            reportType = 'weekly';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap {reportType === 'weekly'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}"
-                    >
-                        Semanal
-                    </button>
-                    <button
-                        type="button"
-                        onclick={() => {
-                            reportType = 'biweekly';
-                            showFiltersPopover = false;
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap {reportType === 'biweekly'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}"
-                    >
-                        Quincenal
-                    </button>
-                    <button
-                        type="button"
-                        onclick={() => {
-                            if (reportType === 'monthly') {
-                                showFiltersPopover = !showFiltersPopover;
-                            } else {
-                                reportType = 'monthly';
-                                showFiltersPopover = true;
-                            }
-                        }}
-                        class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap {reportType === 'monthly'
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'}"
-                    >
-                        Mensual
-                    </button>
-                </div>
-
-                <!-- Popover de configuración de filtros -->
-                {#if showFiltersPopover}
-                    <div class="absolute top-full left-0 mt-3 z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-left">
-                        <div class="bg-slate-800 border border-slate-700 p-3 rounded-xl shadow-xl shadow-black/50 flex items-center gap-3 min-w-max relative">
-                            <!-- Flecha decorativa -->
-                            <div class="absolute -top-1.5 left-8 w-3 h-3 bg-slate-800 border-t border-l border-slate-700 transform rotate-45"></div>
-
-                            {#if reportType === 'monthly'}
-                                <div class="flex items-center gap-2">
-                                    <select
-                                        value={selectedYear}
-                                        onchange={(e) => (selectedYear = Number(e.currentTarget.value))}
-                                        class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-md focus:ring-indigo-500 focus:border-indigo-500 block p-1.5 outline-none [&>option]:bg-slate-800 [&>option]:text-slate-200"
-                                        title="Seleccionar Año"
-                                        aria-label="Seleccionar Año"
-                                    >
-                                        {#each years as year (year)}
-                                            <option value={year}>{year}</option>
-                                        {/each}
-                                    </select>
-                                    <select
-                                        value={selectedMonth}
-                                        onchange={(e) => (selectedMonth = Number(e.currentTarget.value))}
-                                        class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-md focus:ring-indigo-500 focus:border-indigo-500 block p-1.5 outline-none [&>option]:bg-slate-800 [&>option]:text-slate-200"
-                                        title="Seleccionar Mes"
-                                        aria-label="Seleccionar Mes"
-                                    >
-                                        {#each months as month, index (month)}
-                                            <option value={index}>{month}</option>
-                                        {/each}
-                                    </select>
-                                </div>
-                            {/if}
-
-                            {#if reportType === 'daily'}
-                                <div class="w-64">
-                                    <DatePicker
-                                        value={selectedDate}
-                                        onChange={(v) => (selectedDate = v)}
-                                        placeholder="Seleccionar día"
-                                    />
-                                </div>
-                            {/if}
-
-                            <div class="h-6 w-px bg-slate-700 mx-1"></div>
-
-                            <button
-                                type="button"
-                                onclick={() => (showFiltersPopover = false)}
-                                class="p-1.5 hover:bg-slate-700 rounded-full text-slate-400 hover:text-slate-200 transition-colors"
-                                title="Cerrar configuración"
-                            >
-                                <X size={14} />
-                            </button>
-                        </div>
-                    </div>
-                {/if}
-            </div>
+            <!-- Periodo como popover -->
+            <PeriodPopover
+                value={reportType}
+                options={periodOptions}
+                label={periodLabel}
+                onChange={selectPeriod}
+                monthly={{
+                    month: selectedMonth,
+                    year: selectedYear,
+                    months,
+                    years,
+                    onChange: (month, year) => {
+                        selectedMonth = month;
+                        selectedYear = year;
+                    },
+                }}
+                daily={{
+                    date: selectedDate,
+                    onChange: (date) => (selectedDate = date),
+                }}
+            />
         </div>
 
         <div class="flex flex-wrap items-center gap-3 w-full lg:ml-auto lg:w-auto">

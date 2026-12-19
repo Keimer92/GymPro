@@ -30,7 +30,6 @@
         Settings,
         Fingerprint,
         MessageSquare,
-        Filter,
     } from 'lucide-svelte';
     import html2canvas from 'html2canvas';
     import { toast } from 'svelte-sonner';
@@ -43,12 +42,7 @@
         SettingsService,
         WhatsappService,
     } from '../../bindings/gympro';
-    import type {
-        PaymentWithMember,
-        PaginatedPayments,
-        PricingPlan,
-        MemberListItem,
-    } from '../lib/types';
+    import type { PaymentWithMember, PricingPlan, MemberListItem } from '../lib/types';
     import { app } from '../lib/app-store.svelte';
     import { connectivity } from '../lib/connectivity.svelte';
     import { onEvent } from '../lib/events';
@@ -56,6 +50,7 @@
     import { playSound } from '../lib/audio';
     import { printHtml } from '../lib/print';
     import { exportTablePdf, money } from '../lib/pdf-table';
+    import { paginate } from '../lib/pagination';
     import DatePicker from '../components/ui/DatePicker.svelte';
 
     // Diagnóstico de release: va a app.log (%LOCALAPPDATA%\com.keimer.gympro\app.log).
@@ -67,6 +62,7 @@
     import PdfPrintActions from '../components/ui/PdfPrintActions.svelte';
     import Receipt from '../components/Receipt.svelte';
     import ExpandableSearch from '../components/ui/ExpandableSearch.svelte';
+    import PeriodPopover from '../components/ui/PeriodPopover.svelte';
 
     interface Member {
         id: string;
@@ -95,7 +91,7 @@
     type PeriodMode = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'custom';
 
     // --- Estado de la página ---
-    let paginatedData = $state<PaginatedPayments | null>(null);
+    let payments = $state<PaymentWithMember[]>([]);
     let currentPage = $state(1);
     const savedPageSize = localStorage.getItem('payments_page_size');
     let pageSize = $state(savedPageSize ? parseInt(savedPageSize) : 25);
@@ -113,39 +109,10 @@
         start: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
         end: format(endOfMonth(new Date()), 'yyyy-MM-dd'),
     });
+    let selectedDate = $state(format(new Date(), 'yyyy-MM-dd'));
     let selectedMonthYear = $state({
         month: new Date().getMonth(),
         year: new Date().getFullYear(),
-    });
-    let showFiltersPopover = $state(false);
-    // El popover se posiciona con `position: fixed` calculado desde el botón,
-    // para que el `overflow-x-auto` de la cinta no lo recorte ni lo oculte.
-    let periodBtnEl = $state<HTMLButtonElement>();
-    let popoverPos = $state<{ top: number; left: number } | null>(null);
-
-    function updatePeriodPopoverPos() {
-        if (!periodBtnEl) return;
-        const r = periodBtnEl.getBoundingClientRect();
-        // 8px de separación bajo el botón; mantenerlo dentro del viewport.
-        const left = Math.min(r.left, window.innerWidth - 250);
-        popoverPos = { top: r.bottom + 8, left: Math.max(8, left) };
-    }
-
-    function togglePeriodPopover() {
-        showFiltersPopover = !showFiltersPopover;
-        if (showFiltersPopover) updatePeriodPopoverPos();
-    }
-
-    // Mantener el popover alineado si la ventana se desplaza o redimensiona.
-    $effect(() => {
-        if (!showFiltersPopover) return;
-        const handler = () => updatePeriodPopoverPos();
-        window.addEventListener('scroll', handler, true);
-        window.addEventListener('resize', handler);
-        return () => {
-            window.removeEventListener('scroll', handler, true);
-            window.removeEventListener('resize', handler);
-        };
     });
     let isSubmitting = $state(false);
     let remindersRunning = false;
@@ -157,9 +124,6 @@
     });
     let isSearchFocused = $state(false);
     let isProcessingFingerprint = $state(false);
-
-    // Derived data - must be defined before $effects
-    const payments = $derived(paginatedData?.payments || []);
 
     // Hidden receipt container for WhatsApp image generation
     let hiddenReceiptEl = $state<HTMLDivElement | undefined>();
@@ -193,6 +157,7 @@
         weight: '',
     });
     const isSelectedPlanMonthly = $derived(plans.find((plan) => plan.id === newPayment.planId)?.name.toLowerCase().includes('mensual') ?? false);
+    const isSelectedPlanDaily = $derived(plans.find((plan) => plan.id === newPayment.planId)?.name.toLowerCase().includes('diario') ?? false);
 
     const resetNewPayment = () => {
         newPayment = {
@@ -326,9 +291,6 @@
         document.removeEventListener('mousedown', handleClickOutside);
     });
 
-    // Cache para almacenar datos paginados y evitar recargas innecesarias
-    let paymentsCache: Record<string, PaginatedPayments> = {};
-
     const mapPaymentToReceipt = (payment: any) => {
         // Use created_at if available for timestamp, otherwise fallback to payment_date
         let dateStr: string = payment.created_at || payment.payment_date;
@@ -352,38 +314,9 @@
         };
     };
 
-    async function fetchData(page = 1, search = '', planFilter?: string) {
+    async function fetchData() {
         try {
-            const currentPlanFilter = planFilter !== undefined ? planFilter : selectedPlanFilter;
-            const planNameFilter = currentPlanFilter ? `%${currentPlanFilter}%` : undefined;
-
-            // Crear una clave única para el caché basada en los parámetros de búsqueda
-            const cacheKey = `${page}_${pageSize}_${search || ''}_${planNameFilter || ''}`;
-
-            // Verificar si los datos ya están en caché y evitar recarga
-            if (paymentsCache[cacheKey]) {
-                console.log('[PaymentsPage] Using cached data for:', { page, pageSize, search, planNameFilter });
-                paginatedData = paymentsCache[cacheKey];
-                return;
-            }
-
-            console.log('[PaymentsPage] Calling GetPaymentsPaginated:', { page, pageSize, search, planNameFilter });
-
-            const paymentsData = await PaymentService.GetPaymentsPaginated(
-                page,
-                pageSize,
-                search || null,
-                null,
-                planNameFilter ?? null,
-            );
-
-            console.log('[PaymentsPage] Received payments:', paymentsData?.payments?.length, 'total:', paymentsData?.total);
-
-            if (paymentsData) {
-                // Almacenar en caché los datos recibidos
-                paymentsCache[cacheKey] = paymentsData;
-            }
-            paginatedData = paymentsData;
+            payments = (await PaymentService.GetPayments()) ?? [];
         } catch (error) {
             console.error('[PaymentsPage] Error fetching payments:', error);
             toast.error('Error al cargar pagos');
@@ -402,40 +335,47 @@
 
     $effect(() => {
         const trigger = app.refreshTrigger;
-        const p = currentPage;
-        const ps = pageSize;
-        const s = searchTerm;
-        const pf = selectedPlanFilter;
-        console.log('[PaymentsPage] fetchData triggered:', { currentPage: p, searchTerm: s, selectedPlanFilter: pf, refreshTrigger: trigger });
-        // Limpiar caché al refrescar o cambiar filtros para evitar mostrar datos obsoletos o eliminados
-        paymentsCache = {};
-        fetchData(p, s, pf);
+        void trigger;
+        fetchData();
     });
 
     function handlePageChange(page: number) {
-        setCurrentPage(page);
-    }
-
-    function setCurrentPage(page: number) {
         currentPage = page;
     }
 
     function handlePageSizeChange(newSize: number) {
-        // Limpiar caché al cambiar el tamaño de página para evitar inconsistencias
-        paymentsCache = {};
         pageSize = newSize;
         localStorage.setItem('payments_page_size', newSize.toString());
         currentPage = 1;
     }
 
-    // Client-side period filter only (search is server-side)
+    // Filtros y paginación en cliente sobre todos los pagos. Con una búsqueda
+    // activa se ignora el periodo para encontrar el pago aunque no corresponda
+    // al rango seleccionado.
     const filteredPayments = $derived.by(() => {
+        const hasActiveSearch = searchTerm.trim().length > 0;
+        const search = searchTerm.trim().toLowerCase();
+        const planFilter = selectedPlanFilter.trim().toLowerCase();
+
         return payments.filter((payment) => {
+            if (planFilter) {
+                const planName = (payment.plan_name || '').trim().toLowerCase();
+                if (!planName.includes(planFilter)) return false;
+            }
+
+            if (hasActiveSearch) {
+                const fullName = (payment.full_name || '').toLowerCase();
+                const planName = (payment.plan_name || '').toLowerCase();
+                if (!fullName.includes(search) && !planName.includes(search)) return false;
+                return true;
+            }
+
             const paymentDate = parseISO(payment.payment_date);
             const now = new Date();
 
             if (filterPeriod === 'daily') {
-                return isSameDay(paymentDate, now);
+                const date = selectedDate ? parseISO(selectedDate) : new Date();
+                return isSameDay(paymentDate, date);
             }
 
             if (filterPeriod === 'weekly') {
@@ -466,12 +406,34 @@
         });
     });
 
-    function handlePlanFilterChange(value: string) {
-        console.log('[PaymentsPage] handlePlanFilterChange:', { value });
-        selectedPlanFilter = value;
-        localStorage.setItem('payments_selected_plan_filter', value);
-        currentPage = 1;
-    }
+    const paginatedPayments = $derived.by(() => paginate(filteredPayments, currentPage, pageSize));
+
+    // Volver a la primera página cuando cambia cualquier filtro.
+    let lastFiltersKey = '';
+    $effect(() => {
+        const key = [
+            filterPeriod,
+            selectedDate,
+            dateRange.start,
+            dateRange.end,
+            selectedMonthYear.month,
+            selectedMonthYear.year,
+            searchTerm,
+            selectedPlanFilter,
+            pageSize,
+        ].join('|');
+        if (key !== lastFiltersKey) {
+            lastFiltersKey = key;
+            currentPage = 1;
+        }
+    });
+
+    // Mantener la página válida si la colección filtrada se reduce.
+    $effect(() => {
+        if (currentPage > paginatedPayments.totalPages) {
+            currentPage = paginatedPayments.totalPages;
+        }
+    });
 
     const totalAmount = $derived(filteredPayments.reduce((sum, payment) => sum + payment.amount, 0));
 
@@ -486,8 +448,10 @@
 
     const periodLabel = $derived.by(() => {
         switch (filterPeriod) {
-            case 'daily':
-                return 'Hoy';
+            case 'daily': {
+                const date = selectedDate ? parseISO(selectedDate) : new Date();
+                return format(date, 'dd/MM/yyyy');
+            }
             case 'weekly':
                 return 'Semanal';
             case 'biweekly':
@@ -504,8 +468,6 @@
 
     function selectPeriod(value: PeriodMode) {
         filterPeriod = value;
-        // Deja el popover abierto cuando el periodo necesita elegir fechas.
-        showFiltersPopover = value === 'monthly' || value === 'custom';
     }
 
     // Years available in the month filter (current year + years present in payments, desc)
@@ -513,6 +475,19 @@
         const y = new Date().getFullYear();
         return Array.from(new Set([y, ...payments.map((p) => parseISO(p.payment_date).getFullYear())])).sort((a, b) => b - a);
     });
+
+    function sanitizeWeightInput(raw: string): string {
+        let value = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const firstDot = value.indexOf('.');
+        if (firstDot !== -1) {
+            value = value.slice(0, firstDot + 1) + value.slice(firstDot + 1).replace(/\./g, '');
+        }
+        const [integerPart, decimalPart] = value.split('.');
+        if (decimalPart !== undefined) {
+            return `${integerPart || '0'}.${decimalPart.slice(0, 2)}`;
+        }
+        return integerPart;
+    }
 
     function handleInputChange(name: string, value: string) {
         if (name === 'planId') {
@@ -603,6 +578,8 @@
             }
 
             newPayment = { ...newPayment, discount: value, amount };
+        } else if (name === 'weight') {
+            newPayment = { ...newPayment, weight: sanitizeWeightInput(value) };
         } else {
             newPayment = { ...newPayment, [name]: value };
         }
@@ -793,7 +770,6 @@
 
         try {
             await PaymentService.DeletePayment(deleteConfirm.paymentId);
-            paymentsCache = {};
             fetchData();
             app.triggerRefresh();
             toast.success('Pago eliminado correctamente');
@@ -819,8 +795,8 @@
             return;
         }
 
-        if (isSelectedPlanMonthly && (!Number.isInteger(Number(newPayment.quantity)) || Number(newPayment.quantity) < 1)) {
-            toast.error('Indica una cantidad válida de meses para el plan mensual.');
+        if ((isSelectedPlanMonthly || isSelectedPlanDaily) && (!Number.isInteger(Number(newPayment.quantity)) || Number(newPayment.quantity) < 1)) {
+            toast.error(isSelectedPlanDaily ? 'Indica una cantidad válida de días para el plan diario.' : 'Indica una cantidad válida de meses para el plan mensual.');
             playSound('error');
             return;
         }
@@ -909,9 +885,7 @@
             renewalMemberName = '';
             resetNewPayment();
 
-            // Invalidate cache and refresh data
-            paymentsCache = {};
-            fetchData(currentPage, searchTerm, selectedPlanFilter);
+            fetchData();
             app.triggerRefresh();
         } catch (error) {
             console.error('Error saving payment:', error);
@@ -1266,7 +1240,7 @@
         let base = 'Reporte de Membresías';
         const mesesES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         if (filterPeriod === 'daily') {
-            const date = new Date();
+            const date = selectedDate ? parseISO(selectedDate) : new Date();
             return `${base} - ${date.getDate()}/${mesesES[date.getMonth()]}/${date.getFullYear()}`;
         } else if (filterPeriod === 'weekly') {
             return `${base} - Última Semana`;
@@ -1859,38 +1833,31 @@
     <div class="bg-slate-800/50 p-3 rounded-2xl border border-slate-700 flex flex-nowrap items-center gap-2 print:hidden shrink-0 overflow-x-auto">
         <div class="flex flex-nowrap items-center gap-2">
             <!-- Periodo como popover -->
-            <div class="relative shrink-0">
-                <button type="button" bind:this={periodBtnEl} onclick={togglePeriodPopover} class="flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-2 hover:bg-slate-800 transition-colors" title="Periodo del reporte">
-                    <Filter size={15} class="text-slate-400" />
-                    <span class="whitespace-nowrap">{periodLabel}</span>
-                    <ChevronDown size={14} class="text-slate-400 transition-transform {showFiltersPopover ? 'rotate-180' : ''}" />
-                </button>
-                {#if showFiltersPopover}
-                    <!-- svelte-ignore a11y_click_events_have_key_events -->
-                    <!-- svelte-ignore a11y_no_static_element_interactions -->
-                    <div class="fixed inset-0 z-40" onclick={() => (showFiltersPopover = false)}></div>
-                    <div style="position: fixed; top: {popoverPos?.top ?? 0}px; left: {popoverPos?.left ?? 0}px;" class="z-50 w-60 bg-slate-800 border border-slate-700 rounded-xl shadow-xl shadow-black/50 p-1.5 animate-in fade-in zoom-in-95 duration-150 origin-top-left">
-                        {#each periodOptions as option (option.value)}
-                            <button type="button" onclick={() => selectPeriod(option.value)} class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left transition-colors {filterPeriod === option.value ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-slate-100'}">
-                                <span>{option.label}</span>
-                                {#if filterPeriod === option.value}<span class="text-[10px] font-bold uppercase tracking-wider opacity-80">Activo</span>{/if}
-                            </button>
-                        {/each}
-                        {#if filterPeriod === 'monthly'}
-                            <div class="mt-1.5 pt-2 border-t border-slate-700 grid grid-cols-2 gap-1.5 px-1 pb-0.5">
-                                <select value={selectedMonthYear.year} onchange={(e) => (selectedMonthYear = { ...selectedMonthYear, year: parseInt((e.currentTarget as HTMLSelectElement).value) })} class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" aria-label="Año">{#each availableYears as year (year)}<option value={year}>{year}</option>{/each}</select>
-                                <select value={selectedMonthYear.month} onchange={(e) => (selectedMonthYear = { ...selectedMonthYear, month: parseInt((e.currentTarget as HTMLSelectElement).value) })} class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" aria-label="Mes">{#each monthNames as name, i (i)}<option value={i}>{name}</option>{/each}</select>
-                            </div>
-                        {/if}
-                        {#if filterPeriod === 'custom'}
-                            <div class="mt-1.5 pt-2 border-t border-slate-700 px-1 pb-0.5 grid grid-cols-2 gap-1.5">
-                                <label class="block"><span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Desde</span><input type="date" value={dateRange.start} oninput={(e) => (dateRange = { ...dateRange, start: (e.currentTarget as HTMLInputElement).value })} class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" /></label>
-                                <label class="block"><span class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Hasta</span><input type="date" value={dateRange.end} oninput={(e) => (dateRange = { ...dateRange, end: (e.currentTarget as HTMLInputElement).value })} class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-md p-1.5 outline-none focus:border-indigo-500" /></label>
-                            </div>
-                        {/if}
-                    </div>
-                {/if}
-            </div>
+            <PeriodPopover
+                value={filterPeriod}
+                options={periodOptions}
+                label={periodLabel}
+                onChange={(value) => selectPeriod(value as PeriodMode)}
+                dailyValue="daily"
+                monthlyValue="monthly"
+                rangeValue="custom"
+                monthly={{
+                    month: selectedMonthYear.month,
+                    year: selectedMonthYear.year,
+                    months: monthNames,
+                    years: availableYears,
+                    onChange: (month, year) => (selectedMonthYear = { month, year }),
+                }}
+                daily={{
+                    date: selectedDate,
+                    onChange: (date) => (selectedDate = date),
+                }}
+                range={{
+                    start: dateRange.start,
+                    end: dateRange.end,
+                    onChange: (nextRange) => (dateRange = nextRange),
+                }}
+            />
 
             <!-- Filtro por Plan -->
             <div class="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700 shrink-0">
@@ -1904,9 +1871,15 @@
             </div>
 
             <!-- Banner de pagos -->
-            <span class="px-2.5 py-1.5 rounded-lg text-xs font-bold border shrink-0 {!paginatedData ? 'bg-slate-500/10 text-slate-400 border-slate-500/20' : paginatedData.total <= 10 ? 'bg-green-500/10 text-green-400 border-green-500/20' : paginatedData.total <= 30 ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}">
-                {paginatedData?.total || 0} {paginatedData?.total === 1 ? 'pago' : 'pagos'}
+            <span class="px-2.5 py-1.5 rounded-lg text-xs font-bold border shrink-0 {filteredPayments.length <= 10 ? 'bg-green-500/10 text-green-400 border-green-500/20' : filteredPayments.length <= 30 ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}">
+                {filteredPayments.length} {filteredPayments.length === 1 ? 'pago' : 'pagos'}
             </span>
+
+            <!-- Pagos realizados en el periodo y plan actuales -->
+            <div class="flex items-center gap-2 bg-indigo-500/10 px-3 py-1.5 rounded-lg border border-indigo-500/20 shrink-0">
+                <span class="text-[10px] text-indigo-200 font-bold uppercase tracking-wider">Pagos realizados</span>
+                <span class="text-sm font-bold text-indigo-400 leading-none">{filteredPayments.length}</span>
+            </div>
 
             <!-- Total -->
             <div class="flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20 shrink-0">
@@ -2022,7 +1995,7 @@
                                     <td colspan={8} class="px-6 py-12 text-center text-slate-400">No se encontraron pagos</td>
                                 </tr>
                             {:else}
-                                {#each filteredPayments as payment (payment.id)}
+                                {#each paginatedPayments.items as payment (payment.id)}
                                     <tr class="group hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-200 border-b border-slate-700">{payment.full_name}</td>
                                         <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400 border-b border-slate-700">{payment.plan_name || '-'}</td>
@@ -2075,12 +2048,12 @@
                         </tbody>
                     </table>
             </div>
-            {#if paginatedData && paginatedData.total_pages > 1}
+            {#if paginatedPayments.totalPages > 1}
                 <div class="shrink-0 sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
                     <Pagination
                         currentPage={currentPage}
-                        totalPages={paginatedData.total_pages}
-                        totalItems={paginatedData.total}
+                        totalPages={paginatedPayments.totalPages}
+                        totalItems={paginatedPayments.totalItems}
                         pageSize={pageSize}
                         onPageChange={handlePageChange}
                         onPageSizeChange={handlePageSizeChange}
@@ -2200,7 +2173,7 @@
                         </div>
                     </div>
 
-                    <div class="grid gap-4" class:grid-cols-3={isSelectedPlanMonthly} class:grid-cols-2={!isSelectedPlanMonthly}>
+                    <div class="grid gap-4" class:grid-cols-3={isSelectedPlanMonthly || isSelectedPlanDaily} class:grid-cols-2={!isSelectedPlanMonthly && !isSelectedPlanDaily}>
                         {#if isSelectedPlanMonthly}
                             <div>
                                 <label for="paymentMonths" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Meses</label>
@@ -2213,7 +2186,22 @@
                                     required
                                     value={newPayment.quantity}
                                     oninput={(e) => handleInputChange('quantity', (e.currentTarget as HTMLInputElement).value)}
-                                    class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-slate-100 font-bold outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
+                                    class="no-spinner w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-slate-100 font-bold outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
+                                />
+                            </div>
+                        {:else if isSelectedPlanDaily}
+                            <div>
+                                <label for="paymentDays" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Días</label>
+                                <input
+                                    id="paymentDays"
+                                    type="number"
+                                    name="quantity"
+                                    min="1"
+                                    step="1"
+                                    required
+                                    value={newPayment.quantity}
+                                    oninput={(e) => handleInputChange('quantity', (e.currentTarget as HTMLInputElement).value)}
+                                    class="no-spinner w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-slate-100 font-bold outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
                                 />
                             </div>
                         {/if}
@@ -2238,9 +2226,10 @@
                                 <input
                                     type="number"
                                     name="discount"
+                                    step="any"
                                     value={newPayment.discount}
                                     oninput={(e) => handleInputChange('discount', (e.currentTarget as HTMLInputElement).value)}
-                                    class="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-rose-400 font-bold outline-none focus:ring-2 focus:ring-rose-500/50 transition-all"
+                                    class="no-spinner w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-rose-400 font-bold outline-none focus:ring-2 focus:ring-rose-500/50 transition-all"
                                 />
                             </div>
                         </div>
@@ -2258,11 +2247,18 @@
                             <div class="relative">
                                 <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">lb</div>
                                 <input
-                                    type="number"
+                                    type="text"
                                     name="weight"
-                                    placeholder="0.0"
+                                    inputmode="decimal"
+                                    autocomplete="off"
+                                    placeholder="0.00"
                                     value={newPayment.weight}
-                                    oninput={(e) => handleInputChange('weight', (e.currentTarget as HTMLInputElement).value)}
+                                    oninput={(e) => {
+                                        const input = e.currentTarget as HTMLInputElement;
+                                        const sanitized = sanitizeWeightInput(input.value);
+                                        if (input.value !== sanitized) input.value = sanitized;
+                                        handleInputChange('weight', sanitized);
+                                    }}
                                     class="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-2xl text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium"
                                 />
                             </div>
