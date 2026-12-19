@@ -435,6 +435,11 @@
         }
     });
 
+    function handlePlanFilterChange(value: string) {
+        selectedPlanFilter = value;
+        localStorage.setItem('payments_selected_plan_filter', value);
+    }
+
     const totalAmount = $derived(filteredPayments.reduce((sum, payment) => sum + payment.amount, 0));
 
     // Periodo como popover (mismos elementos que ReportsPage).

@@ -25,7 +25,6 @@
     import type {
         Product,
         Category,
-        PaginatedProducts,
         CreateProductDto,
         UpdateProductDto,
         CreateCategoryDto,
@@ -33,6 +32,7 @@
     } from '../lib/types';
     import { app } from '../lib/app-store.svelte';
     import { errMessage } from '../lib/errors';
+    import { paginate } from '../lib/pagination';
     import Pagination from '../components/ui/Pagination.svelte';
 
     // La página se monta desde routes.ts y no recibe props; se declara por convención del port (regla 17).
@@ -40,17 +40,15 @@
     const {} = $props() as Props;
 
     // Estado de datos
-    let paginatedData = $state<PaginatedProducts | null>(null);
+    let products = $state<Product[]>([]);
     let currentPage = $state(1);
-    let pageSize = $state(50);
+    const savedPageSize = localStorage.getItem('inventory_page_size');
+    let pageSize = $state(savedPageSize ? parseInt(savedPageSize) : 25);
     let categories = $state<Category[]>([]);
     let loading = $state(false);
     let searchTerm = $state('');
     let categoryFilter = $state<string>('all');
     let showLowStockOnly = $state(false);
-
-    // Datos derivados (antes de los efectos)
-    const products = $derived(paginatedData?.products || []);
 
     // Estado de modales
     let isModalOpen = $state(false);
@@ -99,11 +97,11 @@
         console.log('InventoryPage initialized:', $state.snapshot({ previewImage, foundImages }));
     });
 
-    // Cargar productos y categorías al montar y cuando cambia refreshTrigger / paginación
+    // Cargar productos y categorías al montar y cuando cambia refreshTrigger
     $effect(() => {
         const trigger = app.refreshTrigger;
         void trigger;
-        fetchProducts(currentPage);
+        fetchProducts();
         fetchCategories();
     });
 
@@ -170,12 +168,10 @@
         return () => clearTimeout(timer);
     });
 
-    async function fetchProducts(page = 1) {
+    async function fetchProducts() {
         loading = true;
         try {
-            // El filtrado por búsqueda/categoría era cliente en React: se pasa null al backend.
-            const data = await ProductService.GetProductsPaginated(page, pageSize, null, null);
-            paginatedData = data;
+            products = (await ProductService.GetProducts()) ?? [];
         } catch (error) {
             console.error('Failed to fetch products:', error);
         } finally {
@@ -192,12 +188,12 @@
     }
 
     function handlePageChange(page: number) {
-        // Cambiar currentPage re-dispara el $effect de carga (equivale a setCurrentPage + fetch).
         currentPage = page;
     }
 
     function handlePageSizeChange(newSize: number) {
         pageSize = newSize;
+        localStorage.setItem('inventory_page_size', newSize.toString());
         currentPage = 1;
     }
 
@@ -308,14 +304,8 @@
 
         try {
             await ProductService.DeleteProduct(deleteConfirm.productId);
-            if (paginatedData) {
-                const removedId = deleteConfirm.productId;
-                const rows = paginatedData.products ?? [];
-                paginatedData = {
-                    ...paginatedData,
-                    products: rows.filter((p) => p.id !== removedId),
-                };
-            }
+            const removedId = deleteConfirm.productId;
+            products = products.filter((p) => p.id !== removedId);
             deleteConfirm = { isOpen: false, productId: null, productName: null };
         } catch (error) {
             console.error('Error deleting product:', error);
@@ -370,16 +360,7 @@
             const amount = Number(stockAdjustment.amount);
             const multiplier = stockAdjustment.type === 'add' ? 1 : -1;
             const change = amount * multiplier;
-
-            if (paginatedData) {
-                const rows = paginatedData.products ?? [];
-                paginatedData = {
-                    ...paginatedData,
-                    products: rows.map((p) =>
-                        p.id === productId ? { ...p, stock: p.stock + change } : p
-                    ),
-                };
-            }
+            products = products.map((p) => (p.id === productId ? { ...p, stock: p.stock + change } : p));
 
             isStockModalOpen = false;
         } catch (error) {
@@ -413,7 +394,26 @@
         })
     );
 
-    // Estadísticas
+    const paginatedProducts = $derived.by(() => paginate(filteredProducts, currentPage, pageSize));
+
+    // Volver a la primera página cuando cambian filtros o tamaño.
+    let lastFiltersKey = '';
+    $effect(() => {
+        const key = `${searchTerm}|${categoryFilter}|${showLowStockOnly}|${pageSize}`;
+        if (key !== lastFiltersKey) {
+            lastFiltersKey = key;
+            currentPage = 1;
+        }
+    });
+
+    // Mantener la página válida si la colección filtrada se reduce.
+    $effect(() => {
+        if (currentPage > paginatedProducts.totalPages) {
+            currentPage = paginatedProducts.totalPages;
+        }
+    });
+
+    // Estadísticas (sobre todo el inventario)
     const totalValue = $derived(products.reduce((sum, p) => sum + p.price * p.stock, 0));
     const lowStockCount = $derived(products.filter((p) => isLowStock(p)).length);
 
@@ -563,7 +563,7 @@
                             <td colspan="5" class="px-6 py-4 text-center text-slate-500">No se encontraron productos.</td>
                         </tr>
                     {:else}
-                        {#each filteredProducts as product (product.id)}
+                        {#each paginatedProducts.items as product (product.id)}
                             <tr class={`transition-colors ${isLowStock(product)
                                     ? 'bg-amber-500/10 hover:bg-amber-500/20'
                                     : 'hover:bg-slate-800/50'}`}>
@@ -646,11 +646,11 @@
     </div>
 
     <!-- Pagination -->
-    {#if paginatedData && paginatedData.total_pages > 1}
+    {#if paginatedProducts.totalPages > 1}
         <Pagination
             {currentPage}
-            totalPages={paginatedData.total_pages}
-            totalItems={paginatedData.total}
+            totalPages={paginatedProducts.totalPages}
+            totalItems={paginatedProducts.totalItems}
             {pageSize}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}

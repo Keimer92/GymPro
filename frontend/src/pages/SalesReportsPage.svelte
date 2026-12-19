@@ -19,6 +19,8 @@
     import { exportTablePdf, money } from '../lib/pdf-table';
     import PrintReport from '../components/PrintReport.svelte';
     import PeriodPopover from '../components/ui/PeriodPopover.svelte';
+    import Pagination from '../components/ui/Pagination.svelte';
+    import { paginate } from '../lib/pagination';
 
     // Fila de venta ya mapeada a la forma que usa esta vista.
     type ReportSale = {
@@ -136,31 +138,14 @@
         }
     });
 
-    // Cache para almacenar datos de ventas y evitar recargas innecesarias
-    let salesCache: Record<string, SaleDetails[]> = {};
-
     $effect(() => {
         const trigger = app.refreshTrigger;
         void trigger;
-        const page = currentPage;
-        const size = pageSize;
-        salesCache = {};
-        fetchData(page);
-        void size;
+        fetchData();
     });
 
-    async function fetchData(page = 1) {
+    async function fetchData() {
         try {
-            // Crear una clave única para el caché basada en los parámetros de búsqueda
-            const cacheKey = `${page}_${pageSize}`;
-
-            // Verificar si los datos ya están en caché y evitar recarga
-            if (salesCache[cacheKey]) {
-                console.log('[SalesReportsPage] Using cached data for:', { page, pageSize });
-                salesDetails = salesCache[cacheKey];
-                return;
-            }
-
             loading = true;
             const [salesDetailsData, usersData, productsData, membersData] = await Promise.all([
                 SaleService.GetSales(null, null),
@@ -169,13 +154,10 @@
                 MemberService.GetMembers(),
             ]);
 
-            const details = salesDetailsData ?? [];
-            // Almacenar en caché los datos recibidos
-            salesCache[cacheKey] = details;
             users = usersData ?? [];
             products = productsData ?? [];
             members = membersData ?? [];
-            salesDetails = details;
+            salesDetails = salesDetailsData ?? [];
         } catch (error) {
             console.error('Error fetching data:', error);
             toast.error('Error al cargar datos de ventas');
@@ -185,19 +167,10 @@
     }
 
     function handlePageChange(page: number) {
-        // Verificar si la página ya tiene datos en caché antes de cambiar
-        const cacheKey = `${page}_${pageSize}`;
-        if (salesCache[cacheKey]) {
-            currentPage = page;
-        } else {
-            currentPage = page;
-            fetchData(page);
-        }
+        currentPage = page;
     }
 
     function handlePageSizeChange(newSize: number) {
-        // Limpiar caché al cambiar el tamaño de página para evitar inconsistencias
-        salesCache = {};
         pageSize = newSize;
         localStorage.setItem('sales_reports_page_size', newSize.toString());
         currentPage = 1;
@@ -259,6 +232,28 @@
 
     const filteredSales = $derived(filteredData as ReportSale[]);
     const filteredProducts = $derived(filteredData as Product[]);
+
+    const paginatedRows = $derived.by(() => paginate(filteredData, currentPage, pageSize));
+    const paginatedSales = $derived(paginatedRows.items as ReportSale[]);
+    const paginatedProducts = $derived(paginatedRows.items as Product[]);
+
+    // Volver a la primera página cuando cambian filtros o tamaño.
+    let lastFiltersKey = '';
+    $effect(() => {
+        const key = `${viewMode}|${reportType}|${selectedDate}|${selectedYear}|${selectedMonth}|${selectedUser}|${statusFilter}|${pageSize}`;
+        if (key !== lastFiltersKey) {
+            lastFiltersKey = key;
+            currentPage = 1;
+        }
+    });
+
+    // Mantener la página válida si la colección filtrada se reduce.
+    $effect(() => {
+        if (currentPage > paginatedRows.totalPages) {
+            currentPage = paginatedRows.totalPages;
+        }
+    });
+
     const totalIncome = $derived(
         viewMode === 'sales' ? filteredSales.reduce((sum, item) => sum + item.total, 0) : 0,
     );
@@ -619,7 +614,7 @@
                                 </td>
                             </tr>
                         {:else if viewMode === 'sales'}
-                            {#each filteredSales as item (item.id)}
+                            {#each paginatedSales as item (item.id)}
                                 <tr>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-200">
                                         <div class="flex flex-col">
@@ -651,7 +646,7 @@
                                 </tr>
                             {/each}
                         {:else}
-                            {#each filteredProducts as item (item.id)}
+                            {#each paginatedProducts as item (item.id)}
                                 <tr>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-200">{item.name}</td>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-400">{item.category || '-'}</td>
@@ -671,6 +666,19 @@
                     </tbody>
                 </table>
             </div>
+            {#if paginatedRows.totalPages > 1}
+                <div class="shrink-0 sticky bottom-0 z-10 bg-slate-900/95 backdrop-blur-sm">
+                    <Pagination
+                        currentPage={currentPage}
+                        totalPages={paginatedRows.totalPages}
+                        totalItems={paginatedRows.totalItems}
+                        pageSize={pageSize}
+                        onPageChange={handlePageChange}
+                        onPageSizeChange={handlePageSizeChange}
+                        pageSizeOptions={[25, 50, 100, 200]}
+                    />
+                </div>
+            {/if}
         </div>
     </div>
 </div>
