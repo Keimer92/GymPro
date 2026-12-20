@@ -91,3 +91,17 @@ func TestVerifyLicenseEmptyKey(t *testing.T) {
 		t.Fatal("aceptó una licencia vacía")
 	}
 }
+
+// Token emitido por Compass Go (Activador → producto gympro) con la semilla
+// histórica: confirma que la clave pública y el dominio embebidos aquí siguen
+// coincidiendo con los del Activador central.
+func TestCompassGoActivatorTokenVerifies(t *testing.T) {
+	const hwid = "a1b2c3d4e5f6"
+	const token = "qeCvIw1Pm7lWHhmEUOPU3QxCrw1yYpeeY7i5z6iHwuh-TymXpnC4nqmezoA7LaqGIRn-F4iZShNXWo_4uxAuAWExYjJjM2Q0ZTVmNg"
+	if !VerifyActivationToken(ActivatorPublicKey(), hwid, token) {
+		t.Fatal("el token emitido por Compass Go no valida con la clave pública de GymPro")
+	}
+	if VerifyActivationToken(ActivatorPublicKey(), hwid+"x", token) {
+		t.Fatal("validó el token con otro HWID")
+	}
+}

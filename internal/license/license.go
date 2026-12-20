@@ -13,15 +13,16 @@ import (
 	"unicode/utf8"
 )
 
-// ACTIVATOR_PUBLIC_KEY_HEX es la clave PÚBLICA del Activator (Ed25519). Solo
-// permite verificar tokens, nunca emitirlos.
+// ActivatorPublicKeyHex es la clave PÚBLICA del Activador central de Compass Go
+// para el producto GymPro (Ed25519). Solo permite verificar tokens, nunca
+// emitirlos; la semilla privada vive únicamente en Compass Go.
 const activatorPublicKeyHex = "AA0442A82558FD164F34A9A2D8C8E02593945686CA1AA393D291A7D625FF37B7"
 
 // activationDomain evita que una firma de otro contexto sea reutilizable.
 var activationDomain = []byte("GYMPRO-ACTIVATION-V1")
 
-// ActivatorPublicKey: clave pública del Activator en bytes, decodificada del hex
-// que usa el Activator al emitir los tokens.
+// ActivatorPublicKey: clave pública del Activador en bytes, decodificada del hex
+// que usa Compass Go (producto gympro) al emitir los tokens.
 func ActivatorPublicKey() []byte { return activatorPublicKey() }
 
 var activatorPublicKey = sync.OnceValue(func() []byte {

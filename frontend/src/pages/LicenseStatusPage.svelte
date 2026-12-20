@@ -11,7 +11,6 @@
     import { toast } from 'svelte-sonner';
     import { LicenseService } from '../../bindings/gympro';
     import { onEvent } from '../lib/events';
-    import { isDevActivationActive } from '../lib/activation-bypass';
 
     let licenseKey = $state<string>('');
     let status = $state<string>('NO ACTIVADA');
@@ -48,16 +47,6 @@
             return;
         }
 
-        // Acceso de pruebas (desarrollo): se reconoce como activación plena sin
-        // necesidad de verificar una firma externa.
-        if (isDevActivationActive()) {
-            status = 'ACTIVADA';
-            loading = false;
-            toast.success('Licencia de pruebas activada');
-            lastVerification = new Date().toLocaleString('es-NI');
-            return;
-        }
-
         const loadingToast = toast.loading('Verificando licencia...');
 
         try {
@@ -90,11 +79,7 @@
     onMount(() => {
         const k = localStorage.getItem('license_key') || '';
         licenseKey = k;
-        if (isDevActivationActive()) {
-            status = 'ACTIVADA';
-        } else if (!k) {
-            status = 'NO ACTIVADA';
-        }
+        status = 'NO ACTIVADA';
         loading = false;
 
         return onEvent('license-updated', () => {
@@ -192,7 +177,7 @@
                         <div>
                             <p class="text-sm text-amber-700 dark:text-amber-300 font-medium mb-1">Nota importante</p>
                             <p class="text-xs text-amber-600/80 dark:text-amber-400/80">
-                                La activación se realiza en la pantalla de Activación del sistema al iniciar el programa.
+                                La licencia se emite desde Compass Go → Activador con el HWID de este equipo. La activación inicial se realiza en la pantalla de Activación al iniciar el programa.
                             </p>
                         </div>
                     </div>

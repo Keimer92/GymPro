@@ -1,7 +1,6 @@
 <script lang="ts">
     import { replace } from 'svelte-spa-router';
     import AutoActivation from '../components/activation/AutoActivation.svelte';
-    import ActivationBypassShortcut from '../components/activation/ActivationBypassShortcut.svelte';
     import { app } from '../lib/app-store.svelte';
 
     function handleActivationSuccess() {
@@ -14,4 +13,3 @@
 </script>
 
 <AutoActivation onActivationSuccess={handleActivationSuccess} />
-<ActivationBypassShortcut />

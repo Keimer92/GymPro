@@ -23,7 +23,6 @@
     import { Dialogs } from '@wailsio/runtime';
     import { AutoStartService, BackupService, CloudService, WhatsappService } from '../../../bindings/gympro';
     import { errMessage } from '../../lib/errors';
-    import { activationBypassStorageKey } from '../../lib/activation-bypass';
     import { app } from '../../lib/app-store.svelte';
     import { GoogleDriveIcon } from '../BrandIcons';
 
@@ -102,7 +101,6 @@
         try {
             localStorage.removeItem('license_key');
             localStorage.removeItem('hwid_check');
-            localStorage.removeItem(activationBypassStorageKey);
         } catch (e) {
             console.error('Error limpiando datos de activación:', e);
         }
@@ -113,9 +111,8 @@
         try {
             localStorage.removeItem('license_key');
             localStorage.removeItem('hwid_check');
-            localStorage.removeItem(activationBypassStorageKey);
             toast.info('🔄 Activación reiniciada.');
-            push('/login');
+            push('/activation');
         } catch (e) {
             console.error('Error resetting activation data:', e);
             toast.error('Error al reiniciar activación');

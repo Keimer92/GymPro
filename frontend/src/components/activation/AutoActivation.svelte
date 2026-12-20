@@ -15,7 +15,6 @@
     import { LicenseService } from '../../../bindings/gympro';
     import { errMessage } from '../../lib/errors';
     import { emitEvent } from '../../lib/events';
-    import { isDevActivationActive } from '../../lib/activation-bypass';
 
     let { onActivationSuccess }: { onActivationSuccess?: () => void } = $props();
 
@@ -43,14 +42,6 @@
                         return;
                     }
                 } catch {}
-            }
-
-            // Acceso de pruebas (desarrollo): el programa ya está "full activado".
-            if (isDevActivationActive()) {
-                status = 'activated';
-                message = 'Licencia de pruebas activada';
-                if (onActivationSuccess) onActivationSuccess();
-                return;
             }
 
             const deviceHwid = await LicenseService.GetHWID();
@@ -185,7 +176,7 @@
                                     class="w-44 h-44 rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-1"
                                 />
                                 <p class="text-xs text-slate-500">
-                                    Escanea este código con la app activadora para obtener el HWID
+                                    Abre Compass Go → Activador e ingresa este HWID (o escanea el QR) para obtener el token
                                 </p>
                             </div>
                         {/if}
@@ -234,7 +225,7 @@
                                 onkeydown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && handleActivate()}
                                 rows={3}
                                 placeholder={hwid
-                                    ? 'Pega aquí el token de activación generado por la app Activator...'
+                                    ? 'Pega aquí el token de activación generado por Compass Go (Activador)...'
                                     : 'Se habilitará al obtener el identificador del equipo.'}
                                 class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-950/30 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all font-mono break-all resize-none disabled:cursor-not-allowed disabled:opacity-70"
                                 autofocus
@@ -243,9 +234,9 @@
                             ></textarea>
                             <p class="text-xs text-slate-500 mt-2">
                                 {#if hwidQr}
-                                    Escanea el QR con la app Activator para obtener el token y pégalo aquí. La licencia queda vinculada a este equipo.
+                                    Abre Compass Go → Activador, pega este HWID y genera el token; luego pégalo aquí. La licencia queda vinculada a este equipo.
                                 {:else if hwid}
-                                    No se pudo generar el QR. Copia el HWID y obtén el token desde la app Activator.
+                                    No se pudo generar el QR. Copia el HWID y genera el token desde Compass Go → Activador.
                                 {:else}
                                     No se pudo obtener el identificador de este equipo. Pulsa «Intentar de Nuevo» para volver a intentarlo.
                                 {/if}

@@ -76,17 +76,25 @@ the repository `.env` via `dotenv`; the release `BUILD_FLAGS` in
 without a `.env` next to the executable. Environment variables still win over
 the embedded defaults. Keep the `.env` out of version control.
 
-## Activation development bypass
+## Activation (Compass Go Activator)
 
-On `/activation`, `Ctrl+Shift+K` opens the development access dialog in both
-development and release builds. The credentials are username `Keimer` and
-password `Keimer92`. When accepted, the app stores the bypass in `localStorage`;
-resetting activation data removes it.
+GymPro is activated offline with Ed25519 tokens issued by the central
+Activator in Compass Go (Menus → Activador, product `gympro`, domain
+`GYMPRO-ACTIVATION-V1`, legacy base key `KEIMER-LABS-210792`). The private
+seed lives only in Compass Go (`activator/keys/gympro.key`); this repository
+embeds only the public key in `internal/license/license.go`
+(`activatorPublicKeyHex`) and verifies the token in `VerifyLicense`
+(`<domain>\x00<hwid>` signed, packaged as `base64url_nopad(sig || hwid)`).
 
-The credentials are included in the compiled frontend so the bypass works in
-release builds. This mechanism is not secure against anyone who can inspect the
-bundle or executable. Do not use it as a substitute for secure activation or
-extend it to other screens.
+`RequireActivation.svelte` gates the app (wrapping both `LoginGate` and
+`AppShell`) and redirects to `/activation` when the stored `license_key` is
+missing or does not verify. `import.meta.env.MODE === 'development'` skips the
+gate so the dev server can run without a token; release builds always verify.
+The old `Ctrl+Shift+K` development bypass, its hardcoded credentials and the
+`GYMPRO_DEV_ACTIVATION_KEY` dev license were removed — do not reintroduce a
+client-side bypass; generate a real token from Compass Go instead.
+`DataManagement.svelte` resets activation by deleting `license_key` and
+`hwid_check` from `localStorage` and navigating to `/activation`.
 
 ## Versioning and automatic updates
 
