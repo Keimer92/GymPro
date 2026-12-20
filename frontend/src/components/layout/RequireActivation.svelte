@@ -4,6 +4,7 @@
     import { replace } from 'svelte-spa-router';
     import { LoaderCircle } from 'lucide-svelte';
     import { LicenseService } from '../../../bindings/gympro';
+    import { syncActivation } from '../../lib/activation';
 
     let { children }: { children?: Snippet } = $props();
 
@@ -47,6 +48,19 @@
                 return false;
             });
             activated = offlineOk;
+
+            // Si hay red, comprueba en segundo plano si Compass Go revocó el equipo.
+            // Sin conexión la licencia sigue siendo válida (verificación offline).
+            if (offlineOk) {
+                void syncActivation()
+                    .then((res) => {
+                        if (res.status === 'revoked') {
+                            localStorage.removeItem('license_key');
+                            activated = false;
+                        }
+                    })
+                    .catch(() => {});
+            }
         } catch (error) {
             console.error('Activation check failed:', error);
             activated = false;

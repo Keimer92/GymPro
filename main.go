@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"log/slog"
@@ -14,6 +15,7 @@ import (
 
 	"gympro/internal/appcfg"
 	"gympro/internal/db"
+	"gympro/internal/license"
 	"gympro/internal/services"
 	"gympro/internal/whatsapp"
 )
@@ -34,6 +36,11 @@ var (
 	DefaultD1WorkerURL = ""
 	DefaultD1SyncKey   = ""
 )
+
+// Worker de activaciones (Cloudflare) inyectado en release con
+// -ldflags "-X main.DefaultActivationURL=https://...". GYMPRO_ACTIVATION_URL
+// en el entorno o .env tiene prioridad sobre el valor compilado.
+var DefaultActivationURL = ""
 
 func setupLogging() {
 	dir := appcfg.LogsDir()
@@ -90,6 +97,13 @@ func main() {
 	// no cuando arranca el motor, para que exista aunque el motor falle.
 	whatsapp.InitDiagnostics()
 
+	// Activaciones: el Worker se fija por ldflags, .env o variable de entorno.
+	activationURL := DefaultActivationURL
+	if v := strings.TrimSpace(os.Getenv("GYMPRO_ACTIVATION_URL")); v != "" {
+		activationURL = v
+	}
+	license.ConfigureActivation(activationURL, "gympro", Version)
+
 	database, err := db.Open()
 	if err != nil {
 		log.Fatalf("failed to open DB: %v", err)
@@ -108,13 +122,13 @@ func main() {
 		log.Printf("⚠️ No se pudo registrar el arranque automático: %v", err)
 	}
 
-core := NewCoreService(database)
+	core := NewCoreService(database)
 
-// El servicio de actualizaciones necesita la app para cerrarla cuando el
-// instalador va a reemplazar el ejecutable, y la app necesita los servicios
-// para construirse: el cierre se resuelve con un puntero diferido.
-var app *application.App
-app = application.New(application.Options{
+	// El servicio de actualizaciones necesita la app para cerrarla cuando el
+	// instalador va a reemplazar el ejecutable, y la app necesita los servicios
+	// para construirse: el cierre se resuelve con un puntero diferido.
+	var app *application.App
+	app = application.New(application.Options{
 		Name:        "GymPro",
 		Description: "Gestión de gimnasio",
 		Services: append(

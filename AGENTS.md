@@ -96,6 +96,34 @@ client-side bypass; generate a real token from Compass Go instead.
 `DataManagement.svelte` resets activation by deleting `license_key` and
 `hwid_check` from `localStorage` and navigating to `/activation`.
 
+### Online activation flow (Cloudflare Worker + Compass Go)
+
+The app does not require the user to receive a key by hand. On `/activation`,
+`AutoActivation.svelte` calls `LicenseService.SyncActivation()`
+(`internal/services/license.go` → `internal/license/activation.go`), which
+POSTs `{product:"gympro", hwid, appVersion, machineName}` to
+`<activationURL>/v1/activate` and interprets the response:
+
+- `pending`: the device is registered; the screen shows "Esperando aprobación"
+  and polls every 5 seconds until Compass Go approves it.
+- `approved`: the returned Ed25519 token is verified locally with the embedded
+  public key, saved to `localStorage.license_key`, and the app enters `/login`.
+- `revoked`: shows the revoked state; a manual token fallback remains available
+  behind a toggle.
+
+`RequireActivation.svelte` still verifies the stored token offline first, then
+checks the Worker in the background: if the device was revoked it clears
+`license_key` and redirects to `/activation`; if offline, the stored token
+remains valid. The activation URL is embedded at build time with
+`-X main.DefaultActivationURL={{.GYMPRO_ACTIVATION_URL}}` (Windows, Linux and
+macOS Taskfiles); `GYMPRO_ACTIVATION_URL` in the environment or `.env` overrides
+it. The Worker and D1 schema live in Compass Go at `activation-worker/`; the
+administrator approves/revokes devices in Compass Go → Activador →
+Dispositivos, which signs the token locally and publishes it to the Worker. The
+frontend calls `SyncActivation` through `Call.ByName('gympro.LicenseService.SyncActivation')`
+in `frontend/src/lib/activation.ts` so it does not depend on regenerated
+bindings.
+
 ## Versioning and automatic updates
 
 GymPro updates itself with a signed-digest NSIS installer. The app checks a
