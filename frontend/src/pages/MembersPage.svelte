@@ -1,10 +1,19 @@
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { User, UserPlus, Phone, Fingerprint, X, ChevronDown, Edit, Trash2, Filter, Users, AlertTriangle } from 'lucide-svelte';
+    import { User, UserPlus, Fingerprint, X, ChevronDown, Edit, Trash2, Filter, Users, AlertTriangle } from 'lucide-svelte';
     import { format, parseISO, isValid, differenceInMonths, isBefore, startOfToday } from 'date-fns';
     import { es } from 'date-fns/locale';
     import { toast } from 'svelte-sonner';
-    import { CoreService, MemberService, AttendanceService } from '../../bindings/gympro';
+    import { CoreService, MemberService, AttendanceService, WhatsappService } from '../../bindings/gympro';
+    import CountryPhoneInput from '../components/ui/CountryPhoneInput.svelte';
+    import {
+        DEFAULT_COUNTRY,
+        composePhone,
+        countryFromPhone,
+        phoneLocalPart,
+        type Country,
+    } from '../lib/countries';
+    import { checkWhatsAppNumber } from '../lib/whatsapp';
     import ExpandableSearch from '../components/ui/ExpandableSearch.svelte';
     import { playSound } from '../lib/audio';
     import { app } from '../lib/app-store.svelte';
@@ -21,6 +30,7 @@
     interface NewClientState {
         fullName: string;
         phone: string;
+        country: Country;
         sex: string;
         fingerprint: string;
         registrationDate: string;
@@ -39,6 +49,7 @@
     const emptyClient = (): NewClientState => ({
         fullName: '',
         phone: '',
+        country: DEFAULT_COUNTRY,
         sex: '',
         fingerprint: '',
         registrationDate: format(new Date(), 'yyyy-MM-dd'),
@@ -57,6 +68,7 @@
     let filterStatus = $state<'active' | 'inactive' | 'all'>('all');
     let inactiveMonths = $state<number | null>(null);
     let newClient = $state<NewClientState>(emptyClient());
+    let editingOriginalPhone = $state('');
     let showFiltersPopover = $state(false);
     // La tarjeta de la tabla usa overflow:hidden (efecto glossy), así que el
     // popover de "Vencidos" se dibuja en una capa fija anclada al botón para que
@@ -310,14 +322,60 @@
         // Fetch full member details including fingerprint_id
         const fullMember = await MemberService.GetMember(member.id);
         if (!fullMember) return;
+        const country = countryFromPhone(fullMember.phone);
+        const local = phoneLocalPart(fullMember.phone, country);
+        editingOriginalPhone = composePhone(country, local);
         newClient = {
             fullName: fullMember.full_name,
-            phone: fullMember.phone || '',
+            phone: local,
+            country,
             sex: fullMember.sex || '',
             fingerprint: fullMember.fingerprint_id || '',
             registrationDate: fullMember.registration_date,
         };
         isModalOpen = true;
+    }
+
+    async function notifyWhatsAppNumber(fullName: string, phone: string) {
+        if (!phone || !app.whatsappEnabled || app.whatsappStatus !== 'connected') return;
+        const toastId = `wa-check-${phone}`;
+        toast.loading('Verificando número en WhatsApp...', { id: toastId });
+        try {
+            const exists = await checkWhatsAppNumber(phone);
+            if (!exists) {
+                toast.warning('El número no está registrado en WhatsApp', { id: toastId });
+                app.addWhatsappLog({
+                    type: 'notice',
+                    recipientName: fullName,
+                    phoneNumber: phone,
+                    status: 'error',
+                    errorMessage: 'El número no está registrado en WhatsApp',
+                    messageText: 'Verificación de número',
+                });
+                return;
+            }
+            const firstName = fullName.trim().split(/\s+/)[0] || fullName;
+            const message =
+                `*${app.receiptSettings.gymName}*\n\n` +
+                `¡Hola ${firstName}! 👋\n\n` +
+                'Tu número fue registrado correctamente. Por aquí te enviaremos recibos y recordatorios de tu membresía.\n\n' +
+                '¡Gracias por preferirnos!';
+            await WhatsappService.SendWhatsAppDirect(phone, message);
+            app.addWhatsappLog({
+                type: 'notice',
+                recipientName: fullName,
+                phoneNumber: phone,
+                status: 'success',
+                messageText: message,
+            });
+            toast.success('Número verificado · aviso enviado por WhatsApp', { id: toastId });
+        } catch (error) {
+            console.error('Error verificando número de WhatsApp:', error);
+            toast.warning('No se pudo verificar el número en WhatsApp', {
+                id: toastId,
+                description: errMessage(error),
+            });
+        }
     }
 
     function handleDelete(id: string) {
@@ -449,12 +507,15 @@
 
         try {
             isSubmitting = true;
+            const wasEditing = !!editingId;
+            const fullName = newClient.fullName;
+            const fullPhone = composePhone(newClient.country, newClient.phone);
             if (editingId) {
                 await MemberService.UpdateMember({
                     id: editingId,
-                    full_name: newClient.fullName,
+                    full_name: fullName,
                     email: null,
-                    phone: newClient.phone || null,
+                    phone: fullPhone || null,
                     sex: newClient.sex || null,
                     fingerprint_id: newClient.fingerprint || null,
                     registration_date: newClient.registrationDate,
@@ -463,9 +524,9 @@
                 playSound('success');
             } else {
                 await MemberService.RegisterMember({
-                    full_name: newClient.fullName,
+                    full_name: fullName,
                     email: null,
-                    phone: newClient.phone || null,
+                    phone: fullPhone || null,
                     sex: newClient.sex || null,
                     fingerprint_id: newClient.fingerprint || null,
                     registration_date: newClient.registrationDate,
@@ -480,6 +541,13 @@
             isModalOpen = false;
             editingId = null;
             newClient = emptyClient();
+
+            // Comprueba el número y envía el aviso solo si es nuevo o cambió.
+            const phoneChanged = !wasEditing || fullPhone !== editingOriginalPhone;
+            editingOriginalPhone = '';
+            if (phoneChanged) {
+                void notifyWhatsAppNumber(fullName, fullPhone);
+            }
         } catch (error) {
             console.error('Error saving member:', error);
             toast.error('Error al guardar cliente');
@@ -492,6 +560,7 @@
     function handleCloseModal() {
         isModalOpen = false;
         editingId = null;
+        editingOriginalPhone = '';
         newClient = emptyClient();
     }
 
@@ -826,21 +895,16 @@
                             />
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-4">
+                    <div class="grid grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] gap-4">
                         <div>
                             <label for="phone" class="block text-sm font-medium text-slate-300 mb-1">Nº de Teléfono (Opcional)</label>
-                            <div class="relative">
-                                <Phone size={18} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                                <input
-                                    type="tel"
-                                    id="phone"
-                                    name="phone"
-                                    value={newClient.phone}
-                                    oninput={(e) => (newClient = { ...newClient, phone: e.currentTarget.value })}
-                                    class="w-full pl-10 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                                    placeholder="Ej: 1122334455"
-                                />
-                            </div>
+                            <CountryPhoneInput
+                                country={newClient.country}
+                                local={newClient.phone}
+                                onCountryChange={(country) => (newClient = { ...newClient, country })}
+                                onLocalInput={(phone) => (newClient = { ...newClient, phone })}
+                                placeholder="Ej: 8888 8888"
+                            />
                         </div>
                         <div>
                             <label for="sex" class="block text-sm font-medium text-slate-300 mb-1">Sexo (Opcional)</label>

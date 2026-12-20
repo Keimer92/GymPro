@@ -1614,7 +1614,9 @@
                                                             ? 'Recibo'
                                                             : log.type === 'reminder'
                                                               ? 'Recordatorio'
-                                                              : 'Prueba'}{" "}
+                                                              : log.type === 'notice'
+                                                                ? 'Aviso'
+                                                                : 'Prueba'}{" "}
                                                         · {log.phoneNumber}
                                                     </span>
                                                     <span>{formatDistanceToNow(log.timestamp)}</span>

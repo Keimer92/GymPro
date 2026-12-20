@@ -38,6 +38,11 @@ func (s *WhatsappService) SendWhatsAppDirect(number string, message string) (str
 	return s.sup.SendDirect(number, message)
 }
 
+// CheckWhatsAppNumber consulta al motor si un número tiene cuenta de WhatsApp.
+func (s *WhatsappService) CheckWhatsAppNumber(number string) (bool, error) {
+	return s.sup.CheckNumber(number)
+}
+
 func (s *WhatsappService) SendWhatsAppImage(number string, imagePath string, caption string) error {
 	return s.sup.SendImage(number, imagePath, caption)
 }

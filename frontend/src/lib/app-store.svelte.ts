@@ -65,7 +65,7 @@ export const emptyCloudStatus = (): CloudStatus => ({
 
 export interface WhatsAppLog {
     id: string;
-    type: "payment" | "reminder" | "test" | "other";
+    type: "payment" | "reminder" | "notice" | "test" | "other";
     recipientName: string;
     phoneNumber: string;
     status: "success" | "error";
