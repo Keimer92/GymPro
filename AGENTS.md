@@ -117,7 +117,8 @@ checks the Worker in the background: if the device was revoked it clears
 remains valid. The activation URL is embedded at build time with
 `-X main.DefaultActivationURL={{.GYMPRO_ACTIVATION_URL}}` (Windows, Linux and
 macOS Taskfiles); `GYMPRO_ACTIVATION_URL` in the environment or `.env` overrides
-it. The Worker and D1 schema live in Compass Go at `activation-worker/`; the
+it. The Worker and D1 schema live in Compass Go at
+`Kit-D1/worker/instances/activations/` (standalone Kit D1 instance); the
 administrator approves/revokes devices in Compass Go → Activador →
 Dispositivos, which signs the token locally and publishes it to the Worker. The
 frontend calls `SyncActivation` through `Call.ByName('gympro.LicenseService.SyncActivation')`
