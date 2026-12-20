@@ -283,6 +283,33 @@
         return { name: info, phone: '', profilePic: null as string | null };
     });
 
+    const waProfileName = $derived(
+        app.whatsappDisplayName ||
+            parsedWaClientInfo?.name ||
+            parsedWaClientInfo?.phone ||
+            '',
+    );
+    let failedWaPhotoUrl = $state<string | null>(null);
+    const waPhotoUrl = $derived(
+        parsedWaClientInfo?.profilePic && parsedWaClientInfo.profilePic !== failedWaPhotoUrl
+            ? parsedWaClientInfo.profilePic
+            : null,
+    );
+    const showWaProfile = $derived(
+        app.whatsappStatus === 'connected' &&
+            !!parsedWaClientInfo &&
+            !app.whatsappSessionError &&
+            (!!waProfileName || !!waPhotoUrl),
+    );
+    const waInitials = $derived(
+        (waProfileName || 'WA')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() ?? '')
+            .join('') || 'WA',
+    );
+
     // ---- Foto del usuario (rutas locales se leen como base64) ----
     let resolvedPhoto = $state<string | null>(null);
     $effect(() => {
@@ -1173,41 +1200,65 @@
                       ? 'Sin conexión a internet'
                       : app.whatsappMessage || 'Historial de WhatsApp'}
             >
-                <div class="relative">
-                    <WhatsAppIcon
-                        size={20}
-                        class="transition-all duration-300 {app.whatsappStatus === 'connected'
-                            ? 'text-emerald-400'
-                            : app.whatsappStatus === 'connecting'
-                              ? 'text-amber-400 animate-pulse'
-                              : app.whatsappStatus === 'qr'
-                                ? 'text-indigo-400'
-                                : 'text-slate-500 hover:text-slate-400'}"
-                    />
-                    <!-- Status Dot -->
-                    <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                        {#if app.whatsappSessionError}
-                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                <div class="relative flex items-center gap-2">
+                    <div class="relative">
+                        {#if showWaProfile}
+                            <div
+                                class="w-6 h-6 rounded-full overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-emerald-400 shrink-0"
+                            >
+                                {#if waPhotoUrl}
+                                    <img
+                                        src={waPhotoUrl}
+                                        alt={waProfileName || 'WhatsApp'}
+                                        class="w-full h-full object-cover"
+                                        onerror={() => (failedWaPhotoUrl = waPhotoUrl)}
+                                    />
+                                {:else}
+                                    {waInitials}
+                                {/if}
+                            </div>
                         {:else}
-                            <span
-                                class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {app.whatsappStatus ===
-                                'connected'
-                                    ? 'bg-emerald-400'
+                            <WhatsAppIcon
+                                size={20}
+                                class="transition-all duration-300 {app.whatsappStatus === 'connected'
+                                    ? 'text-emerald-400'
                                     : app.whatsappStatus === 'connecting'
-                                      ? 'bg-amber-400'
+                                      ? 'text-amber-400 animate-pulse'
                                       : app.whatsappStatus === 'qr'
-                                        ? 'bg-indigo-400'
-                                        : 'bg-slate-500'}"></span>
-                            <span
-                                class="relative inline-flex rounded-full h-2.5 w-2.5 {app.whatsappStatus === 'connected'
-                                    ? 'bg-emerald-500'
-                                    : app.whatsappStatus === 'connecting'
-                                      ? 'bg-amber-500'
-                                      : app.whatsappStatus === 'qr'
-                                        ? 'bg-indigo-500'
-                                        : 'bg-slate-600'}"></span>
+                                        ? 'text-indigo-400'
+                                        : 'text-slate-500 hover:text-slate-400'}"
+                            />
                         {/if}
-                    </span>
+                        <!-- Status Dot -->
+                        <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                            {#if app.whatsappSessionError}
+                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                            {:else}
+                                <span
+                                    class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {app.whatsappStatus ===
+                                    'connected'
+                                        ? 'bg-emerald-400'
+                                        : app.whatsappStatus === 'connecting'
+                                          ? 'bg-amber-400'
+                                          : app.whatsappStatus === 'qr'
+                                            ? 'bg-indigo-400'
+                                            : 'bg-slate-500'}"></span>
+                                <span
+                                    class="relative inline-flex rounded-full h-2.5 w-2.5 {app.whatsappStatus === 'connected'
+                                        ? 'bg-emerald-500'
+                                        : app.whatsappStatus === 'connecting'
+                                          ? 'bg-amber-500'
+                                          : app.whatsappStatus === 'qr'
+                                            ? 'bg-indigo-500'
+                                            : 'bg-slate-600'}"></span>
+                            {/if}
+                        </span>
+                    </div>
+                    {#if showWaProfile && waProfileName}
+                        <span class="text-xs font-semibold text-slate-100 max-w-[140px] truncate">
+                            {waProfileName}
+                        </span>
+                    {/if}
                 </div>
             </div>
 
@@ -1220,9 +1271,27 @@
                 >
                     <!-- Header -->
                     <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-800/50">
-                        <h3 class="font-bold text-slate-100 flex items-center gap-2">
-                            <WhatsAppIcon size={16} class="text-emerald-400" />
-                            WhatsApp
+                        <h3 class="font-bold text-slate-100 flex items-center gap-2 min-w-0">
+                            {#if showWaProfile}
+                                <div
+                                    class="w-6 h-6 rounded-full overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-emerald-400 shrink-0"
+                                >
+                                    {#if waPhotoUrl}
+                                        <img
+                                            src={waPhotoUrl}
+                                            alt={waProfileName || 'WhatsApp'}
+                                            class="w-full h-full object-cover"
+                                            onerror={() => (failedWaPhotoUrl = waPhotoUrl)}
+                                        />
+                                    {:else}
+                                        {waInitials}
+                                    {/if}
+                                </div>
+                                <span class="truncate">{waProfileName || 'WhatsApp'}</span>
+                            {:else}
+                                <WhatsAppIcon size={16} class="text-emerald-400" />
+                                WhatsApp
+                            {/if}
                         </h3>
                         <div class="flex items-center gap-3">
                             {#if app.whatsappStatus === 'connected' && app.whatsappHistory.length > 0}
