@@ -19,10 +19,11 @@ import (
 
 const (
 	envUpdateURL = "GYMPRO_UPDATE_URL"
-	// El manifiesto vive en el mismo Worker de sincronización: una ruta estática
-	// (/updates/latest) que devuelve la última versión publicada. Es una URL
-	// pública, no una credencial: se mantiene independiente de la conexión D1.
-	defaultUpdateURL = "https://gympro-d1-sync.pedroluisnfc.workers.dev/updates/latest"
+	// El manifiesto por defecto es la última release de GitHub, donde publica
+	// el workflow de Compass Go (`.github/workflows/compass-release.yml`): el
+	// parser acepta tanto la respuesta de la API de releases de GitHub como el
+	// manifiesto plano {version,notes,url,sha256,mandatory} del Worker.
+	defaultUpdateURL = "https://api.github.com/repos/Keimer92/GymPro/releases/latest"
 )
 
 // UpdateInfo es el estado que consume la UI: versión actual y, si hay una
@@ -38,13 +39,73 @@ type UpdateInfo struct {
 	Mandatory  bool   `json:"mandatory"`
 }
 
-// updateManifest es el JSON publicado por el Worker (o cualquier CDN estática).
+// updateManifest es el JSON publicado por el Worker (o cualquier CDN estática)
+// o la respuesta de la API de releases de GitHub (`releases/latest`).
 type updateManifest struct {
 	Version   string `json:"version"`
 	Notes     string `json:"notes"`
 	URL       string `json:"url"`
 	SHA256    string `json:"sha256"`
 	Mandatory bool   `json:"mandatory"`
+
+	// Forma de la API de releases de GitHub.
+	TagName string    `json:"tag_name"`
+	Body    string    `json:"body"`
+	HTMLURL string    `json:"html_url"`
+	Assets  []ghAsset `json:"assets"`
+}
+
+// ghAsset es un asset de la API de releases de GitHub.
+type ghAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+	Size               int64  `json:"size"`
+	Digest             string `json:"digest"`
+}
+
+// normalizeGitHubManifest traduce la respuesta de GitHub al manifiesto plano:
+// versión desde el tag, notas del cuerpo y URL del instalador NSIS (no del
+// binario crudo que el workflow también adjunta al release).
+func normalizeGitHubManifest(m *updateManifest) error {
+	m.Version = strings.TrimPrefix(strings.TrimSpace(m.TagName), "v")
+	if m.Notes == "" {
+		m.Notes = m.Body
+	}
+	if m.URL == "" {
+		m.URL = m.HTMLURL
+	}
+	best := -1
+	for _, a := range m.Assets {
+		low := strings.ToLower(a.Name)
+		if !strings.HasSuffix(low, ".exe") || a.BrowserDownloadURL == "" {
+			continue
+		}
+		if strings.Contains(low, "arm64") {
+			continue
+		}
+		score := 1
+		if strings.Contains(low, "installer") || strings.Contains(low, "setup") {
+			score = 3
+		}
+		if score > best {
+			best = score
+			m.URL = a.BrowserDownloadURL
+			m.SHA256 = digestHex(a.Digest)
+		}
+	}
+	if best < 0 {
+		return errors.New("la release de GitHub no incluye un instalador .exe")
+	}
+	return nil
+}
+
+// digestHex extrae el hexadecimal de un digest de GitHub ("sha256:<hex>").
+func digestHex(d string) string {
+	d = strings.TrimSpace(d)
+	if strings.HasPrefix(strings.ToLower(d), "sha256:") {
+		return strings.TrimSpace(d[len("sha256:"):])
+	}
+	return ""
 }
 
 // UpdateService consulta el manifiesto de actualizaciones al arrancar y, si el
@@ -117,10 +178,12 @@ func (s *UpdateService) fetchManifest() (*updateManifest, error) {
 	if err != nil {
 		return nil, fmt.Errorf("URL de actualizaciones inválida: %w", err)
 	}
-	q := u.Query()
-	q.Set("version", s.current)
-	q.Set("platform", "windows")
-	u.RawQuery = q.Encode()
+	if !strings.EqualFold(u.Host, "api.github.com") {
+		q := u.Query()
+		q.Set("version", s.current)
+		q.Set("platform", "windows")
+		u.RawQuery = q.Encode()
+	}
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
@@ -146,8 +209,13 @@ func (s *UpdateService) fetchManifest() (*updateManifest, error) {
 	}
 
 	var manifest updateManifest
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 64*1024)).Decode(&manifest); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 256*1024)).Decode(&manifest); err != nil {
 		return nil, fmt.Errorf("manifiesto de actualizaciones inválido: %w", err)
+	}
+	if manifest.Version == "" && manifest.TagName != "" {
+		if err := normalizeGitHubManifest(&manifest); err != nil {
+			return nil, err
+		}
 	}
 	return &manifest, nil
 }

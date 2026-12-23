@@ -26,7 +26,7 @@ var assets embed.FS
 // Version es la versión publicada de GymPro. En release se inyecta con
 // -ldflags "-X main.Version=1.2.0"; el valor por defecto sólo aplica en
 // desarrollo.
-var Version = "1.1.0"
+var Version = "1.2.5"
 
 // Conexión D1 por defecto, inyectada en release desde el .env del repo con
 // -ldflags "-X main.DefaultD1WorkerURL=... -X main.DefaultD1SyncKey=..."

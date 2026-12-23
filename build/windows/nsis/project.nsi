@@ -31,6 +31,11 @@ Unicode true
 ## !define REQUEST_EXECUTION_LEVEL "admin"            # Default "admin"  see also https://nsis.sourceforge.io/Docs/Chapter4.html
 ## !define WAILS_INSTALL_SCOPE     "user"             # Default "machine" - set to "user" for per-user install ($LOCALAPPDATA) without UAC prompt
 ####
+## Identidad y versión de la app (las actualiza la tarjeta Version de Compass).
+!define INFO_COMPANYNAME "Keimer"
+!define INFO_PRODUCTNAME "GymPro"
+!define INFO_PRODUCTVERSION "1.2.5"
+
 ## Include the wails tools
 ####
 !include "wails_tools.nsh"

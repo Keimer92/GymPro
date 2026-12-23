@@ -145,12 +145,16 @@ download and install it silently.
 ### Update check flow
 
 - `UpdateService.Check()` (`internal/services/update.go`) fetches a JSON
-  manifest at `GYMPRO_UPDATE_URL` (`.env` override), defaulting to
-  `https://gympro-d1-sync.pedroluisnfc.workers.dev/updates/latest`.
-- Requests include `?version=<current>&platform=windows`. The endpoint returns
-  `200` with the manifest, `204` when there is nothing new, or `404` when no
-  manifest is published (treated as an error, not as "up to date").
-- Manifest shape:
+  manifest at `GYMPRO_UPDATE_URL` (`.env` override), defaulting to the GitHub
+  release API `https://api.github.com/repos/Keimer92/GymPro/releases/latest`
+  (published by Compass Go's CI workflow). Both that GitHub shape
+  (`tag_name`/`body`/`assets[]`, preferring the NSIS `installer.exe` and using
+  the asset `digest` as sha256 when present) and the flat Worker manifest
+  below are accepted. For non-GitHub hosts the request includes
+  `?version=<current>&platform=windows`; the endpoint returns `200` with the
+  manifest, `204` when there is nothing new, or `404` when no manifest is
+  published (treated as an error, not as "up to date").
+- Flat Worker manifest shape:
 
 ```json
 {
@@ -173,16 +177,27 @@ download and install it silently.
 
 ### Publishing a release
 
-1. Bump `APP_VERSION` in `build/windows/Taskfile.yml` and `ProductVersion` /
-   `file_version` in `build/windows/info.json`.
-2. Build and package the installer (`wails3 package`), which produces
-   `bin\GymPro-amd64-installer.exe` including `bin\resources\` (Node runtime and
-   WhatsApp engine bundle, staged there by Compass from the canonical engine).
-3. Compute the SHA-256 of the installer and publish it with the canonical
-   helper (`node scripts/publish-update.mjs --dir worker/instances/gympro
-   --manifest update.json --file <installer>`). It uploads the artifact to the
-   `RELEASES` KV, fills `url`/`sha256`, and writes the `updates/latest` key.
-4. The route is served by the canonical Worker
+1. Bump the version with Compass Go's Version card (it updates `main.go`
+   `var Version`, `APP_VERSION` in `build/windows/Taskfile.yml` and
+   `build/linux/Taskfile.yml`, `build/windows/info.json`,
+   `build/windows/nsis/project.nsi`, `build/config.yml`, Gradle and nfpm).
+2. Release from Compass Go with **Build in GitHub Actions**: the workflow
+   compiles the Windows installers (plus the raw `.exe`), Linux binary and
+   Android APK and publishes them to the GitHub release. Add the keys from
+   `.env.example` (`GYMPRO_D1_WORKER_URL`, `GYMPRO_D1_SYNC_KEY`,
+   `GYMPRO_ACTIVATION_URL`), `frontend/.env.example`
+   (`VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_SECRET`) and the
+   `ANDROID_KEYSTORE_*` values as GitHub Actions secrets so the workflow can
+   rebuild `.env`/`frontend/.env` and sign the APK; Compass Go's
+   "Secretos de GitHub Actions" screen generates them from the local `.env`
+   and keystore.
+3. Local alternative: build and package the installer (`wails3 package`),
+   which produces `bin\GymPro-amd64-installer.exe` including `bin\resources\`.
+   Compute its SHA-256 and publish it with the canonical helper
+   (`node scripts/publish-update.mjs --dir worker/instances/gympro
+   --manifest update.json --file <installer>`), which writes the
+   `updates/latest` key on the Worker.
+4. The Worker route lives in the canonical Worker
    (`D:\Mis Proyectos\Go + Wails v3\Compass Go UX\kit-d1`,
    `worker/template/src/releases.ts`, deployed as `gympro-d1-sync`). Keep route/protocol changes there first,
    deploy from that source directory, then validate the app check against the
