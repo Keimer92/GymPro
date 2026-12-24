@@ -233,22 +233,7 @@ jobs:
             wails3 task package ARCH="$arch"
             src="$(ls -t bin/*-${arch}-installer.exe | head -n1)"
             cp "$src" "dist/${APP_NAME} v${VERSION} Windows ${label} installer.exe"
-            raw="bin/${APP_NAME}.exe"
-            if [ ! -f "$raw" ]; then
-              raw="$(ls -t bin/*.exe 2>/dev/null | grep -v -- '-installer.exe' | head -n1 || true)"
-            fi
-            if [ -n "$raw" ] && [ -f "$raw" ]; then
-              cp "$raw" "dist/${APP_NAME} v${VERSION} Windows ${label}.exe"
-            fi
           done
-          wails3 task build ARCH=386
-          raw="bin/${APP_NAME}.exe"
-          if [ ! -f "$raw" ]; then
-            raw="$(ls -t bin/*.exe 2>/dev/null | grep -v -- '-installer.exe' | head -n1 || true)"
-          fi
-          if [ -n "$raw" ] && [ -f "$raw" ]; then
-            cp "$raw" "dist/${APP_NAME} v${VERSION} Windows x86.exe"
-          fi
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
@@ -311,10 +296,6 @@ jobs:
           src="$(ls -t bin/${APP_NAME}.apk 2>/dev/null | head -n1 || true)"
           if [ -z "$src" ]; then src="$(ls -t build/android/app/build/outputs/apk/release/*.apk 2>/dev/null | head -n1 || true)"; fi
           cp "$src" "dist/${APP_NAME} v${VERSION} Android arm64-v8a.apk"
-          wails3 task android:package ARCH=amd64
-          src="$(ls -t bin/${APP_NAME}.apk 2>/dev/null | head -n1 || true)"
-          if [ -z "$src" ]; then src="$(ls -t build/android/app/build/outputs/apk/release/*.apk 2>/dev/null | head -n1 || true)"; fi
-          cp "$src" "dist/${APP_NAME} v${VERSION} Android x86_64.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: release-android
@@ -363,4 +344,15 @@ jobs:
           else
             gh release create "$APP_VERSION" --title "$APP_NAME $APP_VERSION" --notes-file "$NOTES"
           fi
-          find dist -type f ! -name '.release-notes.md' -print0 | xargs -0 -r gh release upload "$APP_VERSION" --clobber
+          find dist -type f ! -name '.release-notes.md' ! -name 'latest.json' -print0 | xargs -0 -r gh release upload "$APP_VERSION" --clobber
+          # Deja solo el release actual: borra releases y tags anteriores.
+          gh release list --limit 100 --json tagName -q '.[].tagName' | while IFS= read -r old; do
+            [ -z "$old" ] && continue
+            [ "$old" = "$APP_VERSION" ] && continue
+            gh release delete "$old" --yes --delete-tag >/dev/null 2>&1 || true
+          done
+          (gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name' 2>/dev/null || true) | while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            [ "$tag" = "$APP_VERSION" ] && continue
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" >/dev/null 2>&1 || true
+          done
