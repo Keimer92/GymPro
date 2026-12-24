@@ -49,9 +49,12 @@ scan the QR once.
 **No fallback.** There is no Node engine any more: the native engine is the only
 one, and it is compiled into `GymPro.exe`.
 
-**Versioning.** `go.mod` pins a published kit version for builds without
-`go.work`; bump it after tagging the kit (`Kit-Whatsapp/go/whatsapp/vX.Y.Z`) so
-release builds pick up the native engine.
+**Versioning y CI.** `go.mod` declara `replace` hacia `third_party/kit-d1/syncengine`
+y `third_party/kit-whatsapp/whatsapp`, copias versionadas de los kits de
+Compass Go. Así GitHub Actions compila sin `go.work` ni acceso al repo privado
+de Compass Go. En local, `go.work` (no versionado) sigue apuntando a los kits
+vivos de Compass Go y tiene prioridad. Al cambiar un kit, recopiar su carpeta
+en `third_party/` y ejecutar `GOWORK=off go mod tidy`.
 
 ## Cloudflare D1 worker source of truth
 
@@ -214,11 +217,11 @@ Los builds, releases y tareas de desarrollo de este proyecto se lanzan
 con Compass Go. Si algo falla en un build o en una tarea, revisa el codigo
 de Compass **antes** de culpar a este proyecto.
 
-- Raíz de Compass: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro` (variable `COMPASS_HOME`).
-- Documentación completa y mapa de código: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/AGENTS.md`.
-- Entrypoint GUI: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/cmd/compass-web/main.go`.
-- Puente Go/UI: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/internal/webui`.
-- Tareas por plataforma: `/run/media/keimer/6CB24F77B24F4534/Mis Proyectos/GymPro/internal/tasks`.
+- Raíz de Compass: `/mnt/coding/Mis Proyectos/GymPro` (variable `COMPASS_HOME`).
+- Documentación completa y mapa de código: `/mnt/coding/Mis Proyectos/GymPro/AGENTS.md`.
+- Entrypoint GUI: `/mnt/coding/Mis Proyectos/GymPro/cmd/compass-web/main.go`.
+- Puente Go/UI: `/mnt/coding/Mis Proyectos/GymPro/internal/webui`.
+- Tareas por plataforma: `/mnt/coding/Mis Proyectos/GymPro/internal/tasks`.
 
 **Empaquetado Wails v3 en Linux (fallo conocido):**
 - `build/linux/Taskfile.yml` debe entrecomillar `"{{.ROOT_DIR}}"` en `-out`, `-builddir`,

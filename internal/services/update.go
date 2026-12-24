@@ -240,7 +240,10 @@ func (s *UpdateService) DownloadAndInstall() (string, error) {
 	}
 
 	name := filepath.Base(manifest.URL)
-	if name == "" || name == "." || name == "/" || !strings.HasSuffix(strings.ToLower(name), ".exe") {
+	if decoded, err := url.PathUnescape(name); err == nil {
+		name = decoded
+	}
+	if name == "" || name == "." || name == "/" || name == ".." || !strings.HasSuffix(strings.ToLower(name), ".exe") {
 		name = "GymPro-Setup-" + manifest.Version + ".exe"
 	}
 	dest := filepath.Join(dir, name)
