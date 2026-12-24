@@ -174,9 +174,11 @@ download and install it silently.
   a neutral modal with notes and progress, and exposes a manual "Buscar
   actualizaciones" action in Settings → Info.
 - `DownloadAndInstall()` downloads to `%TEMP%\gympro-update`, verifies the
-  SHA-256 digest when present, launches the installer with `ShellExecute
-  "runas" /S` (UAC only when installed under Program Files), then quits the app
-  so the installer can replace `GymPro.exe` and `resources\`.
+  SHA-256 digest when present, launches an elevated PowerShell
+  (`ShellExecute "runas"`, UAC only when installed under Program Files) that
+  waits for this process to exit and then runs the NSIS installer with `/S`
+  (NSIS cannot overwrite a running `.exe`), then quits the app so the
+  installer can replace `GymPro.exe` and `resources\`.
 
 ### Publishing a release
 
