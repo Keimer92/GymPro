@@ -212,27 +212,107 @@ jobs:
         run: |
           go install github.com/wailsapp/wails/v3/cmd/wails3@latest
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      - name: Install NSIS
+      - name: Install Inno Setup 7
         shell: pwsh
-        run: choco install nsis --no-progress -y
+        run: choco install innosetup --no-progress -y
       - name: Install frontend dependencies
         shell: bash
         run: |
           if [ -f frontend/package.json ]; then
             cd frontend && (npm ci || npm install)
           fi
-      - name: Package Windows installers
+      - name: Package Windows installers (Inno Setup 7)
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${APP_VERSION#v}"
           mkdir -p dist
-          for arch in amd64 arm64; do
-            label="x64"
-            if [ "$arch" = "arm64" ]; then label="ARM64"; fi
-            wails3 task package ARCH="$arch"
-            src="$(ls -t bin/*-${arch}-installer.exe | head -n1)"
-            cp "$src" "dist/${APP_NAME} v${VERSION} Windows ${label} installer.exe"
+          ISCC=""
+          for p in "/c/Program Files (x86)/Inno Setup 7/ISCC.exe" "/c/Program Files/Inno Setup 7/ISCC.exe" "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/c/Program Files/Inno Setup 6/ISCC.exe"; do
+            if [ -f "$p" ]; then ISCC="$p"; break; fi
+          done
+          if [ -z "$ISCC" ] && command -v iscc >/dev/null 2>&1; then ISCC="$(command -v iscc)"; fi
+          if [ -z "$ISCC" ]; then echo "No se encontró ISCC.exe (Inno Setup 7)" >&2; exit 1; fi
+          winpath() {
+            if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else echo "$1"; fi
+          }
+          ISS=""
+          for cand in installer/*.iss build/windows/inno/*.iss build/windows/*.iss *.iss; do
+            if [ -f "$cand" ]; then ISS="$cand"; break; fi
+          done
+          for spec in "amd64:x64:AppX64" "arm64:ARM64:AppArm64" "386:x86:AppX86"; do
+            IFS=: read -r arch label define <<< "$spec"
+            wails3 task build ARCH="$arch"
+            raw="bin/${APP_NAME}.exe"
+            if [ ! -f "$raw" ]; then
+              raw="$(ls -t bin/*.exe 2>/dev/null | grep -v -- '-installer.exe' | head -n1 || true)"
+            fi
+            if [ -z "$raw" ] || [ ! -f "$raw" ]; then
+              echo "No se generó el .exe para $arch" >&2
+              exit 1
+            fi
+            stage="$(mktemp -d)"
+            cp "$raw" "$stage/${APP_NAME}.exe"
+            base="${APP_NAME} v${VERSION} Windows ${label} installer"
+            if [ -n "$ISS" ]; then
+              "$ISCC" "/DAppVersion=$VERSION" "/D$define=1" "/DSourceDir=$(winpath "$stage")" "/DOutputDir=$(winpath "$(pwd)/dist")" "/DOutputBaseFilename=$base" "$(winpath "$ISS")"
+            else
+              icon=""
+              for cand in build/windows/icon.ico windows/runner/resources/app_icon.ico assets/app_icon.ico; do
+                if [ -f "$cand" ]; then icon="$(winpath "$(pwd)/$cand")"; break; fi
+              done
+              iss="$stage/compass-installer.iss"
+              cat > "$iss" <<ISS_EOF
+          [Setup]
+          AppId=CompassGo-${APP_NAME}
+          AppName=${APP_NAME}
+          AppVersion=$VERSION
+          AppVerName=${APP_NAME} $VERSION
+          AppPublisher=Compass Go
+          DefaultDirName={autopf}\\${APP_NAME}
+          DefaultGroupName=${APP_NAME}
+          DisableProgramGroupPage=yes
+          OutputDir={#OutputDir}
+          OutputBaseFilename={#OutputBaseFilename}
+          Compression=lzma2/max
+          SolidCompression=yes
+          WizardStyle=modern
+          PrivilegesRequired=admin
+          CloseApplications=force
+          RestartApplications=no
+          UninstallDisplayIcon={app}\\${APP_NAME}.exe
+          #ifdef AppArm64
+          ArchitecturesAllowed=arm64
+          ArchitecturesInstallIn64BitMode=arm64
+          #endif
+          #ifdef AppX86
+          ArchitecturesAllowed=x86compatible
+          #endif
+          #ifndef AppArm64
+          #ifndef AppX86
+          ArchitecturesAllowed=x64compatible
+          ArchitecturesInstallIn64BitMode=x64compatible
+          #endif
+          #endif
+          #ifdef SetupIcon
+          SetupIconFile={#SetupIcon}
+          #endif
+          
+          [Files]
+          Source: "{#SourceDir}\\${APP_NAME}.exe"; DestDir: "{app}"; Flags: ignoreversion
+          
+          [Icons]
+          Name: "{group}\\${APP_NAME}"; Filename: "{app}\\${APP_NAME}.exe"
+          Name: "{autodesktop}\\${APP_NAME}"; Filename: "{app}\\${APP_NAME}.exe"
+          
+          [Run]
+          Filename: "{app}\\${APP_NAME}.exe"; Description: "Abrir ${APP_NAME}"; Flags: nowait postinstall skipifsilent
+          ISS_EOF
+              extra=""
+              if [ -n "$icon" ]; then extra="/DSetupIcon=$icon"; fi
+              "$ISCC" "/DAppVersion=$VERSION" "/D$define=1" "/DSourceDir=$(winpath "$stage")" "/DOutputDir=$(winpath "$(pwd)/dist")" "/DOutputBaseFilename=$base" $extra "$(winpath "$iss")"
+            fi
+            rm -rf "$stage"
           done
       - uses: actions/upload-artifact@v4
         with:

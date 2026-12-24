@@ -130,9 +130,10 @@ bindings.
 
 ## Versioning and automatic updates
 
-GymPro updates itself with a signed-digest NSIS installer. The app checks a
-manifest on every launch and, when a newer version is published, offers to
-download and install it silently.
+GymPro updates itself with a signed-digest **Inno Setup 7** installer. The app
+checks a manifest on every launch and, when a newer version is published,
+offers to download and install it silently. Every Windows release builds three
+Inno Setup 7 installers: **x64**, **x86 (32 bits)** and **ARM64**.
 
 ### Version source of truth
 
@@ -176,9 +177,14 @@ download and install it silently.
 - `DownloadAndInstall()` downloads to `%TEMP%\gympro-update`, verifies the
   SHA-256 digest when present, launches an elevated PowerShell
   (`ShellExecute "runas"`, UAC only when installed under Program Files) that
-  waits for this process to exit and then runs the NSIS installer with `/S`
-  (NSIS cannot overwrite a running `.exe`), then quits the app so the
-  installer can replace `GymPro.exe` and `resources\`.
+  waits for this process to exit and then runs the Inno Setup 7 installer with
+  `/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS
+  /NORESTART` (Inno cannot overwrite a running `.exe`), then quits the app so
+  the installer can replace `GymPro.exe` and `resources\`.
+- Installer source: `build/windows/inno/installer.iss` (AppId fixed, admin
+  install in `{autopf}\GymPro`, WebView2 bootstrapper if missing). The
+  Taskfile task `package` defaults to `FORMAT=inno`; NSIS/MSIX remain only as
+  legacy `FORMAT` options.
 
 ### Publishing a release
 
