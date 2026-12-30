@@ -53,8 +53,8 @@ class UpdateStore {
             if (result?.available) {
                 if (prevVersion && prevVersion !== result.version) {
                     this.background = false;
+                    this.dismissed = false;
                 }
-                this.dismissed = false;
             }
             return result;
         } catch (err) {
