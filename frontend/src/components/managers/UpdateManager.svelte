@@ -64,7 +64,13 @@
                     </p>
                 {/if}
 
-                {#if update.downloading || update.installing}
+                {#if update.background}
+                    <p class="text-xs text-slate-600 dark:text-slate-400 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg px-3 py-2 leading-relaxed">
+                        La actualización se está descargando en segundo plano. Puedes cerrar la app: al terminar se abrirá el instalador automáticamente.
+                    </p>
+                {/if}
+
+                {#if (update.downloading || update.installing) && !update.background}
                     <div class="space-y-2">
                         <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                             <div
@@ -88,24 +94,34 @@
             </div>
 
             <footer class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
-                {#if !update.info.mandatory}
+                {#if update.background}
                     <button
                         type="button"
                         onclick={() => update.dismiss()}
-                        disabled={update.downloading || update.installing}
-                        class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                        class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
-                        Más tarde
+                        Cerrar
+                    </button>
+                {:else}
+                    {#if !update.info.mandatory}
+                        <button
+                            type="button"
+                            onclick={() => update.dismiss()}
+                            disabled={update.downloading || update.installing}
+                            class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                        >
+                            Más tarde
+                        </button>
+                    {/if}
+                    <button
+                        type="button"
+                        onclick={() => update.install()}
+                        disabled={update.downloading || update.installing}
+                        class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white transition-colors"
+                    >
+                        {update.downloading ? 'Descargando…' : update.installing ? 'Reiniciando…' : 'Actualizar ahora'}
                     </button>
                 {/if}
-                <button
-                    type="button"
-                    onclick={() => update.install()}
-                    disabled={update.downloading || update.installing}
-                    class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white transition-colors"
-                >
-                    {update.downloading ? 'Descargando…' : update.installing ? 'Reiniciando…' : 'Actualizar ahora'}
-                </button>
             </footer>
         </div>
     </div>

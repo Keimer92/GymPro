@@ -12,6 +12,8 @@ class UpdateStore {
     checking = $state(false);
     downloading = $state(false);
     installing = $state(false);
+    /** Android: la descarga sigue en segundo plano con notificación del sistema. */
+    background = $state(false);
     progress = $state(0);
     error = $state('');
     dismissed = $state(false);
@@ -45,9 +47,15 @@ class UpdateStore {
         this.error = '';
         try {
             const result = await UpdateService.Check();
+            const prevVersion = this.info?.version;
             this.info = result;
             this.loaded = true;
-            if (result?.available) this.dismissed = false;
+            if (result?.available) {
+                if (prevVersion && prevVersion !== result.version) {
+                    this.background = false;
+                }
+                this.dismissed = false;
+            }
             return result;
         } catch (err) {
             if (manual) this.error = errMessage(err);
@@ -58,15 +66,21 @@ class UpdateStore {
     }
 
     async install() {
-        if (this.downloading || this.installing) return;
+        if (this.downloading || this.installing || this.background) return;
         this.downloading = true;
         this.progress = 0;
         this.error = '';
         try {
-            await UpdateService.DownloadAndInstall();
-            // El backend lanza el instalador y cierra la app: esta vista queda
-            // en "Reiniciando…" hasta que el proceso termina.
-            this.installing = true;
+            const result = await UpdateService.DownloadAndInstall();
+            if (result === 'background') {
+                // Android: el servicio en primer plano descarga con su propia
+                // notificación y al terminar instala solo.
+                this.background = true;
+            } else {
+                // El backend lanza el instalador y cierra la app: esta vista
+                // queda en "Reiniciando…" hasta que el proceso termina.
+                this.installing = true;
+            }
         } catch (err) {
             this.error = errMessage(err);
         } finally {

@@ -103,6 +103,22 @@ public class MainActivity extends AppCompatActivity {
 
         // Load the application
         loadApplication();
+
+        // APK pendiente de permiso de instalación (actualizador en segundo plano).
+        try {
+            UpdateInstallHelper.handleIntent(this, getIntent());
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        try {
+            UpdateInstallHelper.handleIntent(this, intent);
+        } catch (Exception ignored) {
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -879,6 +895,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        try {
+            UpdateInstallHelper.onResume(this);
+        } catch (Exception ignored) {
+        }
         if (bridge != null) {
             bridge.onResume();
         }

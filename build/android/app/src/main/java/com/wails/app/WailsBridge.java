@@ -1251,11 +1251,29 @@ public class WailsBridge {
         mainHandler.post(() -> {
             try {
                 String title = "Wails", text = "Running in the background";
+                JSONObject opts = null;
                 try {
-                    JSONObject o = new JSONObject(json);
-                    title = o.optString("title", title);
-                    text = o.optString("text", text);
+                    opts = new JSONObject(json);
+                    title = opts.optString("title", title);
+                    text = opts.optString("text", text);
                 } catch (Exception ignored) {
+                }
+                // Actualizador: descarga en segundo plano con notificación de
+                // progreso (mismo flujo que ELA Academy).
+                if (opts != null && opts.has("updateUrl")) {
+                    if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
+                            "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                        activity.requestPermissions(
+                                new String[]{"android.permission.POST_NOTIFICATIONS"}, 1003);
+                    }
+                    UpdateDownloadService.start(
+                            activity,
+                            opts.optString("updateUrl", ""),
+                            opts.optString("fileName", ""),
+                            opts.optString("sha256", ""),
+                            opts.optString("versionLabel", ""));
+                    emitEvent("android:foregroundService", "{\"running\":true}");
+                    return;
                 }
                 if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
                         "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {

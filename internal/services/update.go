@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -64,8 +65,9 @@ type ghAsset struct {
 }
 
 // normalizeGitHubManifest traduce la respuesta de GitHub al manifiesto plano:
-// versión desde el tag, notas del cuerpo y URL del instalador NSIS (no del
-// binario crudo que el workflow también adjunta al release).
+// versión desde el tag, notas del cuerpo y URL del instalador (NSIS en
+// Windows; APK en Android, prefiriendo el universal). Evita el binario crudo
+// que el workflow también adjunta al release.
 func normalizeGitHubManifest(m *updateManifest) error {
 	m.Version = strings.TrimPrefix(strings.TrimSpace(m.TagName), "v")
 	if m.Notes == "" {
@@ -75,6 +77,29 @@ func normalizeGitHubManifest(m *updateManifest) error {
 		m.URL = m.HTMLURL
 	}
 	best := -1
+	if runtime.GOOS == "android" {
+		for _, a := range m.Assets {
+			low := strings.ToLower(a.Name)
+			if !strings.HasSuffix(low, ".apk") || a.BrowserDownloadURL == "" {
+				continue
+			}
+			score := 1
+			if strings.Contains(low, "universal") {
+				score = 3
+			} else if strings.Contains(low, "arm64") {
+				score = 2
+			}
+			if score > best {
+				best = score
+				m.URL = a.BrowserDownloadURL
+				m.SHA256 = digestHex(a.Digest)
+			}
+		}
+		if best < 0 {
+			return errors.New("la release de GitHub no incluye un APK para Android")
+		}
+		return nil
+	}
 	for _, a := range m.Assets {
 		low := strings.ToLower(a.Name)
 		if !strings.HasSuffix(low, ".exe") || a.BrowserDownloadURL == "" {
@@ -181,7 +206,11 @@ func (s *UpdateService) fetchManifest() (*updateManifest, error) {
 	if !strings.EqualFold(u.Host, "api.github.com") {
 		q := u.Query()
 		q.Set("version", s.current)
-		q.Set("platform", "windows")
+		platform := "windows"
+		if runtime.GOOS == "android" {
+			platform = "android"
+		}
+		q.Set("platform", platform)
 		u.RawQuery = q.Encode()
 	}
 
@@ -229,6 +258,9 @@ func (s *UpdateService) DownloadAndInstall() (string, error) {
 	s.mu.Unlock()
 	if manifest == nil {
 		return "", errors.New("no hay una actualización pendiente")
+	}
+	if runtime.GOOS == "android" {
+		return s.downloadAndInstallAndroid(manifest)
 	}
 	if strings.TrimSpace(manifest.URL) == "" {
 		return "", errors.New("el manifiesto no incluye una URL de descarga")
