@@ -295,7 +295,7 @@ public class UpdateDownloadService extends Service {
             }
         }
         StringBuilder sb = new StringBuilder();
-        for (byte b : digest.digest()) sb.append(String.format("%02x", b));
+        for (byte b : digest.digest()) sb.append(String.format(java.util.Locale.US, "%02x", b));
         return sb.toString();
     }
 }

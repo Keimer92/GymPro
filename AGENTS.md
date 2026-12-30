@@ -181,6 +181,16 @@ Inno Setup 7 installers: **x64**, **x86 (32 bits)** and **ARM64**.
   `/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS
   /NORESTART` (Inno cannot overwrite a running `.exe`), then quits the app so
   the installer can replace `GymPro.exe` and `resources\`.
+- **Android**: `normalizeGitHubManifest` picks the release `.apk` (universal
+  preferred, then arm64) and `DownloadAndInstall()` returns `"background"`
+  after calling `application.Android.StartForegroundService` with an
+  `updateUrl` payload. `WailsBridge.startForegroundService` detects that key
+  and starts `UpdateDownloadService` (foreground service with progress
+  notification and Cancelar action); on completion `UpdateInstallHelper`
+  verifies the sha256, installs via `PackageInstaller`/classic installer and
+  relaunches with `PackageReplacedReceiver`. The UI shows a "descarga en
+  segundo plano" message instead of the desktop progress bar. Same signing
+  and permission rules as School Tracker/ELA.
 - Installer source: `build/windows/inno/installer.iss` (AppId fixed, admin
   install in `{autopf}\GymPro`, WebView2 bootstrapper if missing). The
   Taskfile task `package` defaults to `FORMAT=inno`; NSIS/MSIX remain only as
@@ -232,11 +242,12 @@ certificate so Windows SmartScreen does not block the silent update.
   `dist/*.apk` y fallar si aparece `CN=Android Debug` con
   `ANDROID_KEYSTORE_BASE64` configurado. Los cuatro secretos
   `ANDROID_KEYSTORE_*` deben estar en GitHub Actions.
-- **Actualizador Android.** Antes de descargar, reutilizar el APK en caché si
-  coinciden tamaño y `sha256`. Si falta el permiso «Instalar apps
-  desconocidas», guardar el APK pendiente, abrir Ajustes y devolver
-  `needs_permission`; en `onResume`, si el permiso ya está concedido, relanzar
-  el instalador automáticamente con ese archivo sin volver a descargarlo.
+- **Actualizador Android.** La descarga corre en un servicio en primer plano
+  con notificación de progreso (y botón Cancelar) y al terminar instala el APK
+  automáticamente; el servicio reutiliza un APK ya descargado si coincide el
+  `sha256`. Si falta el permiso «Instalar apps desconocidas», deja una
+  notificación que abre la app/Ajustes y en `onResume`, una vez concedido, el
+  instalador se lanza solo sin volver a descargar.
 
 <!-- compass-go:begin -->
 ## Compass Go (herramienta del entorno)
