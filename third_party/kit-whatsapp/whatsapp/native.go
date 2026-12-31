@@ -94,14 +94,15 @@ type nativeMotor struct {
 	closeOne sync.Once
 	exitCode int
 
-	mu         sync.Mutex
-	client     *whatsmeow.Client
-	container  *sqlstore.Container
-	connected  bool
-	closing    bool
-	connecting bool
-	retries    int
-	generation uint64
+	mu             sync.Mutex
+	client         *whatsmeow.Client
+	container      *sqlstore.Container
+	connected      bool
+	closing        bool
+	connecting     bool
+	refreshingName bool
+	retries        int
+	generation     uint64
 
 	watchdog *time.Timer
 
@@ -473,6 +474,18 @@ func (m *nativeMotor) handleEvent(raw any) {
 		if client != nil {
 			m.emitConnected(client)
 		}
+	case *events.AppStateSyncComplete:
+		// El push name llega con el sync de regular_high; al completarse puede
+		// que los eventos de mutación no se hayan despachado (full sync), así que
+		// reemitimos connected con lo que haya en el store.
+		if evt.Name == appstate.WAPatchRegularHigh {
+			m.mu.Lock()
+			client := m.client
+			m.mu.Unlock()
+			if client != nil {
+				m.emitConnected(client)
+			}
+		}
 	case *events.Disconnected:
 		m.mu.Lock()
 		m.connected = false
@@ -547,21 +560,53 @@ func ownPushName(client *whatsmeow.Client) string {
 }
 
 // refreshOwnName fuerza una sincronización del app state para obtener el push
-// name si todavía no estaba guardado (p. ej. justo después de vincular). Al
-// terminar vuelve a emitir "connected" con el nombre ya relleno.
+// name si todavía no estaba guardado (p. ej. justo después de vincular). El
+// nombre real suele llegar con el primer history sync, que puede tardar más de
+// un minuto, así que reintenta en segundo plano hasta encontrarlo y entonces
+// reemite "connected" con el nombre ya relleno.
 func (m *nativeMotor) refreshOwnName(client *whatsmeow.Client) {
 	if client == nil || m.ctx.Err() != nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(m.ctx, 20*time.Second)
-	err := client.FetchAppState(ctx, appstate.WAPatchRegularHigh, false, false)
-	cancel()
-	if err != nil {
-		m.logf("no se pudo sincronizar el app state para leer el nombre: %v", err)
+	m.mu.Lock()
+	if m.refreshingName {
+		m.mu.Unlock()
 		return
 	}
-	if name := ownPushName(client); name != "" {
-		m.emitConnected(client)
+	m.refreshingName = true
+	m.mu.Unlock()
+	defer func() {
+		m.mu.Lock()
+		m.refreshingName = false
+		m.mu.Unlock()
+	}()
+
+	deadline := time.Now().Add(2 * time.Minute)
+	for {
+		m.mu.Lock()
+		current := m.client == client && !m.closing
+		m.mu.Unlock()
+		if !current || m.ctx.Err() != nil {
+			return
+		}
+		ctx, cancel := context.WithTimeout(m.ctx, 20*time.Second)
+		err := client.FetchAppState(ctx, appstate.WAPatchRegularHigh, false, false)
+		cancel()
+		if err != nil {
+			m.logf("no se pudo sincronizar el app state para leer el nombre: %v", err)
+		}
+		if name := ownPushName(client); name != "" {
+			m.emitConnected(client)
+			return
+		}
+		if time.Now().After(deadline) {
+			return
+		}
+		select {
+		case <-time.After(5 * time.Second):
+		case <-m.ctx.Done():
+			return
+		}
 	}
 }
 

@@ -67,8 +67,6 @@
     let switchError = $state('');
     let selectedSwitchUser = $state<UserSwitchInfo | null>(null);
     let expandedLogId = $state<string | null>(null);
-    let editingName = $state(false);
-    let tempName = $state('');
     // Confirmación en dos pasos del "Volver a vincular" del estado conectado.
     let confirmRelink = $state(false);
 
@@ -284,10 +282,7 @@
     });
 
     const waProfileName = $derived(
-        app.whatsappDisplayName ||
-            parsedWaClientInfo?.name ||
-            parsedWaClientInfo?.phone ||
-            '',
+        parsedWaClientInfo?.name || parsedWaClientInfo?.phone || '',
     );
     let failedWaPhotoUrl = $state<string | null>(null);
     const waPhotoUrl = $derived(
@@ -1467,49 +1462,11 @@
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-[10px] text-slate-500 font-medium">Cuenta conectada</p>
-                                        {#if editingName}
-                                            <div class="flex items-center gap-1">
-                                                <!-- svelte-ignore a11y_autofocus -->
-                                                <input
-                                                    type="text"
-                                                    value={tempName}
-                                                    oninput={(e) => (tempName = e.currentTarget.value)}
-                                                    onkeydown={(e) => {
-                                                        if (e.key === 'Enter') {
-                                                            app.setWhatsappDisplayName(tempName);
-                                                            editingName = false;
-                                                        } else if (e.key === 'Escape') editingName = false;
-                                                    }}
-                                                    class="flex-1 text-sm font-bold text-slate-100 bg-slate-800 border border-slate-600 rounded px-2 py-0.5 outline-none focus:border-emerald-500 text-xs"
-                                                    placeholder="Nombre del perfil"
-                                                    autofocus
-                                                />
-                                                <button
-                                                    onclick={() => {
-                                                        app.setWhatsappDisplayName(tempName);
-                                                        editingName = false;
-                                                    }}
-                                                    class="text-emerald-400 hover:text-emerald-300 text-xs font-bold"
-                                                >
-                                                    OK
-                                                </button>
-                                            </div>
-                                        {:else}
-                                            <!-- svelte-ignore a11y_click_events_have_key_events -->
-                                            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-                                            <p
-                                                class="text-sm font-bold text-slate-100 truncate cursor-pointer hover:text-emerald-400 transition-colors"
-                                                onclick={() => {
-                                                    tempName = app.whatsappDisplayName || parsedWaClientInfo?.phone || '';
-                                                    editingName = true;
-                                                }}
-                                            >
-                                                {app.whatsappDisplayName ||
-                                                    parsedWaClientInfo?.name ||
-                                                    parsedWaClientInfo?.phone ||
-                                                    'WhatsApp Activo'}
-                                            </p>
-                                        {/if}
+                                        <p class="text-sm font-bold text-slate-100 truncate">
+                                            {parsedWaClientInfo?.name ||
+                                                parsedWaClientInfo?.phone ||
+                                                'WhatsApp Activo'}
+                                        </p>
                                     </div>
                                 </div>
 
@@ -1642,10 +1599,6 @@
                         <!-- Service Stats -->
                         <div class="p-3 border-t border-slate-800">
                             <div class="bg-slate-800/40 rounded-xl p-3 border border-slate-800 text-[11px] space-y-1.5">
-                                <div class="flex justify-between">
-                                    <span class="text-slate-500">Motor:</span>
-                                    <span class="text-slate-300 font-bold">GymPro Sidecar v2</span>
-                                </div>
                                 <div class="flex justify-between">
                                     <span class="text-slate-500">Mensajes:</span>
                                     <span class="text-slate-300 font-medium">{app.whatsappHistory.length}</span>
