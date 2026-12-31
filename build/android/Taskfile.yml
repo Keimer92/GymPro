@@ -9,10 +9,10 @@ vars:
   TARGET_SDK: '35'
   # The emulator runs the host architecture; physical devices are arm64
   HOST_ARCH:
-    sh: '[ "$(uname -m)" = "x86_64" ] && echo "amd64" || echo "arm64"'
+    sh: 'go env GOARCH'
   # System-image ABI for the host, used in the "create an AVD" hint below.
   ANDROID_ABI:
-    sh: '[ "$(uname -m)" = "arm64" ] && echo "arm64-v8a" || echo "x86_64"'
+    sh: '[ "$(go env GOARCH)" = "arm64" ] && echo "arm64-v8a" || echo "x86_64"'
   # SDK location: $ANDROID_HOME / $ANDROID_SDK_ROOT, else the per-OS default
   # (macOS: ~/Library/Android/sdk, Linux/other: ~/Android/Sdk)
   SDK_ROOT:
@@ -364,6 +364,49 @@ tasks:
       - '"{{.ADB}}" uninstall {{.APP_ID}} 2>/dev/null || true'
       - '"{{.ADB}}" install "{{.BIN_DIR}}/{{.APP_NAME}}.apk"'
       - '"{{.ADB}}" shell am start -n {{.APP_ID}}/com.wails.app.MainActivity'
+
+  dev:
+    summary: >
+      HMR en Android: compila un APK de debug (Wails v3.2.0), publica el puerto
+      del Vite de la PC con `adb reverse`, instala el APK y arranca la app
+      pasando el servidor de desarrollo por Intent extras. La WebView carga
+      directo http://127.0.0.1:{{.VITE_PORT}}/ y el WebSocket de Vite llega por
+      adb reverse. Requiere `npm run dev` corriendo en frontend/ (otra terminal).
+      Por defecto compila arm64 (teléfono físico); para emulador usar
+      `wails3 task android:dev DEV_ARCH=amd64`.
+    vars:
+      DEV_ARCH: '{{.DEV_ARCH | default "arm64"}}'
+      DEV_ABI: '{{if or (eq .DEV_ARCH "amd64") (eq .DEV_ARCH "x86_64")}}x86_64{{else}}arm64-v8a{{end}}'
+    preconditions:
+      - sh: 'command -v java >/dev/null || [ -n "$JAVA_HOME" ]'
+        msg: "Java not found. Install a JDK and/or set JAVA_HOME"
+      - sh: 'curl -fsS --max-time 3 http://127.0.0.1:{{.VITE_PORT}}/ >/dev/null 2>&1'
+        msg: >-
+          Vite no está corriendo. Abrí otra terminal, andá a frontend/ y corré
+          `npm run dev` (puerto {{.VITE_PORT}}) antes de lanzar android:dev.
+    cmds:
+      - task: build
+        vars:
+          PRODUCTION: "false"
+          ARCH: '{{.DEV_ARCH}}'
+      - task: assemble:apk
+        vars:
+          ABI: '{{.DEV_ABI}}'
+      - echo "Publicando el puerto de Vite en el teléfono (adb reverse)..."
+      - '"{{.ADB}}" reverse tcp:{{.VITE_PORT}} tcp:{{.VITE_PORT}}'
+      # `install -r` conserva los datos; el `uninstall` de `android:run` los borra.
+      - '"{{.ADB}}" install -r build/android/app/build/outputs/apk/debug/app-debug.apk'
+      # Protocolo de dev de Wails v3.2.0: WailsBridge lee estos extras en
+      # debug builds, exige 127.0.0.1 y configura FRONTEND_DEVSERVER_URL en Go
+      # antes de nativeInit. El ready URL solo se usa para avisar a `wails3 dev`
+      # (acá no hay CLI esperando; el POST falla en silencio).
+      - '"{{.ADB}}" shell am start -S -n {{.APP_ID}}/com.wails.app.MainActivity --es FRONTEND_DEVSERVER_URL http://127.0.0.1:{{.VITE_PORT}} --es WAILS_INTERNAL_DEV_READY_URL http://127.0.0.1:{{.VITE_PORT}}/__wails_ready --es WAILS_INTERNAL_DEV_READY_TOKEN wails-dev'
+      - |
+        echo ""
+        echo "HMR activo: guardá un .svelte/.vue/.ts/.css y se aplica al instante."
+        echo "Los cambios en Go (comandos, DB, nativo) siguen necesitando"
+        echo "volver a correr 'wails3 task android:dev'."
+        echo "Si el teléfono se desconecta, repetí: adb reverse tcp:{{.VITE_PORT}} tcp:{{.VITE_PORT}}"
 
   device:list:
     summary: Lists connected Android devices and emulators (serials)
